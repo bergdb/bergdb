@@ -100,13 +100,14 @@ Open
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
-| [028-65](65-idle-db-space-amplification.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3) | none | open |
+| [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB | none | measured on main; the fix to try is 028-89 |
 | [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
 | [028-72](72-action-room-lean-count/readme.md) | Investigate | The action's 7/8: Java's count 76.5 % at worst; A: the text, 10 a level at 14, a test | A | A done; B open |
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data: (c) | decision | open (designed: a record format change) |
 | [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | open |
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
+| [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes (028-65) | none | open |
 
 
 Closed
@@ -809,3 +810,10 @@ Moved to Closed.
 2026-11-28. 028-79 done: E (`a40a39c6`), (F) and (G) (`6ef2c7dd`,
 `3560f331`) on `main`. 028-88 done (`c2b1c826`, `d5bf7ba0`): the second
 review of the start path's three S4. Moved to Closed.
+
+2026-11-28. 028-65 measured on `main` (78b05863) and on 028-75's (c1)
+prototype: the review's case 1.65 times its live bytes; up to 6.6 at sd
+50 MB with small values and after mass deletes, from key nodes that the
+take writes after a pass's start; (c1) the same. The entry is a
+directory since. 028-89 registered from it: the take's index nodes that
+a pass keeps, two candidate rules.

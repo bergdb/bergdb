@@ -1,0 +1,51 @@
+bergdb 028-65: the stream kept after the calls, record by record (Census, -Dcensus.records=true), summed by
+stretch of the pass: a, its records (pStart to pEnd) whose startup pos is before pStart; b, its records
+whose startup pos is at or after it; c, pEnd to pSafe; d, after pSafe. Main 78b05863, 2026-11-28. Bytes only.
+
+== IdleShapeProbe 3000 2 100 50000000 20 (ns 30), the review's case
+kept 1053 kB; w 9844904 fp 12304816; iterations 1 [pStart 12304816 rewritten 695843 pEnd 12921776 pSafe 13290544]
+a pass, sp before pStart   records   41 bytes     616576 key nodes     137936 (dead     137936) values    456356 (copies    443788)
+c pEnd to pSafe            records    3 bytes     368512 key nodes     363056 (dead     176960) values      1304 (copies       296)
+d after pSafe              records    3 bytes      67544 key nodes      64864 (dead      57792) values      1044 (copies         0)
+
+== -Dns=8 IdleShapeProbe 3000 2 100 50000000 20
+kept 2352 kB; w 10313432 fp 14140784; iterations 1 [pStart 14140784 rewritten 812275 pEnd 15250776 pSafe 16289152]
+a pass, sp before pStart   records   41 bytes    1109224 key nodes     578560 (dead     578560) values    456364 (copies    443788)
+c pEnd to pSafe            records    6 bytes    1037736 key nodes    1009424 (dead     839616) values      2344 (copies       296)
+d after pSafe              records    3 bytes     203752 key nodes     199008 (dead     191008) values      1044 (copies         0)
+
+== -Dns=8 IdleShapeProbe 30000 2 0 50000000 20
+kept 19078 kB; w 53760576 fp 84502688; iterations 1 [pStart 84502688 rewritten 4218499 pEnd 98474864 pSafe 102837912]
+a pass, sp before pStart   records   73 bytes   10672712 key nodes    9716176 (dead    9716176) values    499572 (copies    477012)
+b pass, sp after pStart    records  145 bytes    3290504 key nodes    1929408 (dead    1880912) values   1005960 (copies    960720)
+c pEnd to pSafe            records   21 bytes    4360232 key nodes    4257552 (dead    2886560) values      9564 (copies      2352)
+d after pSafe              records    6 bytes     743008 key nodes     704016 (dead     675136) values      2112 (copies         0)
+
+== -Dns=8 LiveProbe 200000 20 1000 50000000, after the deletes of 90 %
+row pStart 395147216 pCut 395147216 rewritten 3648508 kvCount 20005 pEnd-pCut 7493792 pSafe-pCut 11920968 cut true
+a pass, sp before pStart   records  170 bytes    7488928 key nodes    5504288 (dead    5504288) values   1404976 (copies   1355864)
+c pEnd to pSafe            records   22 bytes    4424360 key nodes    4280736 (dead    2990736) values     15532 (copies      4328)
+d after pSafe              records    8 bytes    1159224 key nodes    1074944 (dead    1038992) values      3996 (copies         0)
+  its first records:
+    record at 395147216 sp 368716288 size 66584 key nodes 63584 (dead 63584) values 488 (copies 0)
+    record at 395213928 sp 370987120 size 635232 key nodes 600208 (dead 600208) values 8116 (copies 7832)
+    record at 395849544 sp 372803920 size 490448 key nodes 459216 (dead 459216) values 8308 (copies 8024)
+    record at 396340248 sp 374363392 size 400000 key nodes 373520 (dead 373520) values 8308 (copies 8024)
+
+== LiveProbe 1000000 20 1000 50000000 (ns 30), after the deletes of all but 50
+row pStart 1547817736 pCut 1547817736 rewritten 16100 kvCount 55 pEnd-pCut 544 pSafe-pCut 1565984 cut true
+a pass, sp before pStart   records    1 bytes        544 key nodes          0 (dead          0) values       500 (copies         0)
+c pEnd to pSafe            records    7 bytes    1564544 key nodes    1542176 (dead    1533136) values      7044 (copies      3592)
+d after pSafe              records    3 bytes     187856 key nodes     181520 (dead     180288) values      1376 (copies         0)
+  its records:
+    record at 1547817736 sp 1538455872 size 544 key nodes 0 (dead 0) values 500 (copies 0)
+    record at 1547818280 sp 1538956264 size 118576 key nodes 112608 (dead 112608) values 3876 (copies 3592)
+    record at 1547936856 sp 1540203464 size 238912 key nodes 236528 (dead 236528) values 528 (copies 0)
+    record at 1548175896 sp 1541674024 size 245312 key nodes 242672 (dead 242672) values 528 (copies 0)
+    record at 1548421464 sp 1542897592 size 233760 key nodes 230832 (dead 230832) values 528 (copies 0)
+    record at 1548655352 sp 1544384664 size 248672 key nodes 246000 (dead 246000) values 528 (copies 0)
+    record at 1548904152 sp 1545868952 size 250992 key nodes 248432 (dead 248432) values 528 (copies 0)
+    record at 1549155272 sp 1547818280 size 228320 key nodes 225104 (dead 216064) values 528 (copies 0)
+    record at 1549383720 sp 1547818280 size 664 key nodes 0 (dead 0) values 536 (copies 0)
+    record at 1549384384 sp 1549383720 size 186744 key nodes 181520 (dead 180288) values 536 (copies 0)
+    record at 1549571256 sp 1549384384 size 448 key nodes 0 (dead 0) values 304 (copies 0)
