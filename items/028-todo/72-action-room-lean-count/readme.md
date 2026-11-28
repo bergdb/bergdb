@@ -1,10 +1,11 @@
 028-72. Investigate: the action's 7/8 against the worst action by the Lean's node count
 =======================================================================================
 
-Status: open: A done (2026-11-28), B open, with the next change of
-`Bound.lean`. Kind: Investigate. Frans: A, gone ahead by default at
-10:00 on 2026-11-28 (the lead's decision of class 2, no objection).
-Created 2026-11-27 by Frans Lundberg.
+Status: done (2026-11-28): A and B done. Kind: Investigate. Frans: A,
+gone ahead by default at 10:00 on 2026-11-28 (the lead's decision of
+class 2, no objection); B with the next change of `Bound.lean`, which
+came that day with 031-06's O1 (`0c9d95c3`). Created 2026-11-27 by
+Frans Lundberg.
 
 What: since 031-06's step 2 (on `main` since `5b88cc80`), an action's
 index nodes are admitted up to 7/8 of the record limit
@@ -408,9 +409,93 @@ state it:
   1,623, 13,789 and 127,628 at node size 8).
 * **The other small slips** were fixed by O1 (`DbTesterLimits`, and
   `ReclaimRoomTester`'s long key, which L9 now refuses).
-* **B is open.** The Lean's `nodesALevel` restated from Java's count,
-  with a theorem that an action fits its 7/8, waits for the next change
-  of `SIS/Tree/Bound.lean`.
+* **B was left** for the next change of `SIS/Tree/Bound.lean`, which
+  came the same day with 031-06's O1 (`Limits.release.maxSegs`,
+  `0c9d95c3`): B, done, below.
+
+
+B, done
+-------
+
+Done on 2026-11-28 in `lean/SIS/Tree/Bound.lean` (branch `028-72-b`):
+
+* **The count restated.** `Params.nodesALevel` is the least whole
+  number c with Java's count of a middle segment on the worst path at
+  most c (H + 2), H the height bound: (`pathSegment` + H + 1) / (H + 2).
+  The count on that path is restated from what `dirtyNodeBound` adds
+  for each node of it, with the file's own `overflows`, `cutPartsBound`
+  and `rootsAbove` (`pathOv`, `pathParts`, `pathRoots`, `pathTree`,
+  `pathIn`, `pathDelete`, `pathSegment`). At the release's node sizes it
+  is 14, 10, 8 and 8 a level (`nodesALevel_java`): the c that
+  `DagTester.testDirtyNodeBoundOfTheWorstPath` checks. The Options' form
+  of B, 6 + p*, gives 9 at node sizes 30 and 62; 8 suffices there, as
+  Java counts a middle segment 186 and 137 nodes, within 8 (H + 2) = 192
+  and 144: the collapses' climb and the new roots are 2 and 1 nodes a
+  tree there, and weigh only at q = 2 and 4 (node sizes 8 and 14). From
+  028-21 to B it was 19, 13, 11 and 11.
+* **Java's numbers.** The restated count gives the probe's: 869, 365,
+  186 and 137 nodes a middle segment (`pathSegment_java`), and 754,
+  1,623, 13,789 and 127,628 for one delete of 1, 2, 16 and 147 segments
+  at node size 8 (`pathDelete_java8`). The model's `dirtyNodeBound`
+  itself, on the worst path made as a view (`worstPathView`), gives the
+  same counts: `#guard`s that `lake build` runs, for deletes of 1, 2 and
+  3 segments at the four node sizes and of 16 at node size 8, and for a
+  value transformation (a put and a delete of one key); and 127,628 for
+  147 segments at node size 8 (a run of 40 s, not in the build).
+* **Proved** (the kernel's `decide`, and induction; no `sorry`, no new
+  axiom: `propext` and `Quot.sound` at most):
+  * `Params.pathSegment_le`: a middle segment within `nodesALevel` a
+    level, at every node size and height bound.
+  * `worstPathCovered8`, `worstPathCovered14`, `worstPathCovered30` and
+    `worstPathCovered62` (`WorstPathCovered M H`, by
+    `Params.pathDelete_le`): on the worst path, Java's count of one
+    delete, and of one value transformation, of any number s of
+    segments is at most c (H + 2) s + 14, at the four node sizes with
+    H = 61, 38, 22 and 16. The klongs that a segment tree's leaf gets
+    from below repeat from the third tree from the bottom
+    (`Params.pathIn_stable`), so every tree above it counts the same.
+  * `actionFits8`, `actionFits14`, `actionFits30` and `actionFits62`
+    (`ActionFits M H`): `Limits.dirtyNodes` at the release's limits
+    (L1 = 500; the segments L3's sum, 8,692, with L9's 147 a key), each
+    node at its largest, and the two top nodes fit 7/8 of the record
+    limit, `StoredTrans.actionDirtyLimit()`, 1,879,048,185 bytes
+    (`actionDirtyLimit_release`): 78.4, 53.4, 48.5 and 70.7 % of it.
+  * `nineteenALevelDoesNotFit8`: by 028-21's count the worst action was
+    10,411,324 nodes at node size 8, 106.4 % of the 7/8.
+  * `releaseFits8` to `releaseFits62` hold as before, now by the
+    kernel's `decide` (the elaborator's reaches its recursion limit on
+    the new count).
+* **Assumed, not proved.** (a) That the worst path is the worst tree for
+  Java's count, and that a transaction's count is at most the sum of
+  its operations' counts on paths apart: this entry's argument (The
+  count), checked by the probe's variants and on PE's trees
+  (`RealTreeProbe`), not stated in the model; TP26
+  (`DirtyBoundFromLimits`) stays stated, checked by treetest and C-T8.
+  (b) H from V1 (TP30). (c) That the count bounds what PE writes,
+  TP23: proved in the contract package for puts and for deletes in
+  part (030-29, 030-36, 030-37), tested otherwise. With them, no
+  transaction within L1 to L5 and L9 is refused by the action's 7/8 at
+  the release's node sizes, and the Lean's count shows it.
+* **Puts** are not restated: on the worst path Java counts 4 a level for
+  a put (The count), under a delete's 13.8;
+  `DagTester.testDirtyNodeBoundOfTheWorstPath` checks them.
+* **The model's test sizes.** At H = 8, `treetest`'s height bound,
+  `nodesALevel` is 15 at node sizes 4 and 5, 14 at 6 to 10, 10 at 12 and
+  9 at 14 and 16 (19, 19, 14 and 13 before). `treetest` and C-T8 check
+  TP26 with it on every transaction: none above it in `treetest`'s
+  default set (its merges' and thetas' sets check TP26) or in
+  `level2.sh`'s tree conformance (C-T8 on the small, drain and reclaim
+  sets).
+* **Touches:** of the code, lean/SIS/Tree/Bound.lean only; nothing in
+  lean/contract/ uses `nodesALevel`, `Limits.dirtyNodes` or the theorems
+  above, and Bound.lean is not pinned (`statements.pin`). Documents:
+  024-17, 5.2a; 031-06, sections 3 and 9; lean/README.md; this entry;
+  028-todo's row.
+* **Gates:** `lake build` in lean/ (`Build completed successfully (204
+  jobs).`, the `#guard`s with it), `java/stress/tree-tests.sh` (`TREE
+  TESTS OK`, 3,208 s) and `java/stress/level2.sh` (`LEVEL 2 OK`). The
+  contract package's `gate.sh` was not run: it uses nothing that changed.
+  java/ unchanged.
 
 
 Log
@@ -432,3 +517,10 @@ entry became a directory, with the probes.
 clone): 024-17's 10 a level at node size 14, the figures of 024-17 and
 031-06, sections 3 and 9, and `DagTester.testDirtyNodeBoundOfTheWorstPath`
 (A, done). B open, with the next change of `Bound.lean`.
+
+2026-11-28. B done by an agent of lead-1127 (20:15 to 21:25, in a clone,
+branch `028-72-b`): the Lean's `nodesALevel` restated from Java's count
+on the worst path, 14, 10, 8 and 8 nodes a level; `actionFits8` to
+`actionFits62` and `worstPathCovered8` to `worstPathCovered62` proved;
+024-17, 5.2a, 031-06, sections 3 and 9, and lean/README.md (B, done).
+Status: done.

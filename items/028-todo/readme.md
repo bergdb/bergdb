@@ -102,7 +102,6 @@ Open
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
 | [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB | none | measured on main; the fix to try is 028-89 |
 | [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
-| [028-72](72-action-room-lean-count/readme.md) | Investigate | The action's 7/8: Java's count 76.5 % at worst; A: the text, 10 a level at 14, a test | A | A done; B open |
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data: (c) | decision | open (designed: a record format change) |
 | [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | open |
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
@@ -115,6 +114,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-72](72-action-room-lean-count/readme.md) | Investigate | The action's 7/8: Java's count 76.5 % at worst; A: the text, a test; B: the Lean's count restated | A | done | 2026-11-28 |
 | [028-79](79-other-bytes-at-first-block.md) | Fix | Other bytes at a meta block's position, once taken, refuse a later start; E, F and G | none; by default 10:30 | done | 2026-11-28 |
 | [028-88](88-created-txt-lost-stream-and-ways-out.md) | Fix | created.txt beside a stream that lost bytes; two refusals without a way out | none | done | 2026-11-28 |
 | [028-87](87-g5-st6-slots-vary.md) | Investigate | G5's ST6 varies by run with eviction's timing; its pass does not | none | done | 2026-11-28 |
@@ -817,3 +817,10 @@ prototype: the review's case 1.65 times its live bytes; up to 6.6 at sd
 take writes after a pass's start; (c1) the same. The entry is a
 directory since. 028-89 registered from it: the take's index nodes that
 a pass keeps, two candidate rules.
+
+2026-11-28. 028-72, B done by an agent of lead-1127 (branch `028-72-b`):
+the Lean's `nodesALevel` restated from Java's count on the worst path,
+14, 10, 8 and 8 nodes a level; `actionFits8` to `actionFits62` prove the
+action's 7/8 by it, and `worstPathCovered8` to `worstPathCovered62` that
+on the worst path it covers Java's count of one delete or value
+transformation of any length. Moved to Closed.

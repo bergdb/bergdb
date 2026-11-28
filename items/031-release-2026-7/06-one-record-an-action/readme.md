@@ -345,10 +345,14 @@ code and the decision:
   500 deletes at L3 and a step of 401 puts of 2,147 segments, walked
   together as `recordDirtyFits` walks them) takes 76.5 % of 15/16 at node
   size 8 (49.8, 49.0 and 70.0 % at 14, 30 and 62), and 73.7 % of the
-  record limit with its own bytes (028-72's `ActionRoomProbe`). The
-  Lean's count of nodes a level (`Params.nodesALevel`, 19 at node size
-  8 since 028-21) is a looser bound of the same count, by which the
-  figures are higher; the row and the table together are at most 128 KiB
+  record limit with its own bytes (028-72's `ActionRoomProbe`). Since
+  2026-11-28 the Lean's count of nodes a level (`Params.nodesALevel`) is
+  the count with q, restated from Java's count on that path (028-72, B;
+  19 at node size 8 from 028-21 to then): on that path it covers Java's
+  count of one delete or value transformation of any length
+  (`worstPathCovered8` to `worstPathCovered62`, proved; that the path is
+  the worst tree is 028-72's argument). Assumed too: the row and the
+  table together are at most 128 KiB
   (`STEP_FIXED_ROOM` / 2; 240 kB until landing step 3), which the code
   does not bound: the table's rows are removed at cuts, and the serializer's check fails the database if a
   record passes its cap (P7).
@@ -928,10 +932,15 @@ trees 62 key nodes high) counts 7,488,343 nodes at node size 8,
 024-17's count with q bounds Java's count at every node size, with 10
 nodes a level at node size 14 since 028-21 (9 before): 78.4 % at node
 size 8 (53.4, 48.5 and 70.7 %), checked by
-`DagTester.testDirtyNodeBoundOfTheWorstPath`. The Lean's 19 a level is
-a looser bound of the same count, so `releaseFits8` shows only that the
-worst action fits 15/16; its restatement from Java's count (028-72, B)
-waits for the next change of `Bound.lean`.
+`DagTester.testDirtyNodeBoundOfTheWorstPath`. Since 028-72, B
+(2026-11-28), the Lean's `nodesALevel` is that count with q, restated
+from Java's count on the worst path (19 a level at node size 8 from
+028-21 to then, a looser bound of the same count): `actionFits8` to
+`actionFits62` prove that by it the worst action fits the 7/8, 78.4 % at
+node size 8 (53.4, 48.5 and 70.7 % at 14, 30 and 62), given TP26
+(stated; on the worst path proved for one delete or value transformation
+of any length, `worstPathCovered8` to `worstPathCovered62`), that path
+being the worst tree (028-72's argument) and H from V1 (TP30).
 
 **The review of the landed diff is done** (2026-11-27, 18:20 to 19:15,
 an agent on Fable; `review-main.md`, its probes in `review-main-probes/`,
@@ -1133,3 +1142,9 @@ a level (since 028-21), not 9: 1.00 GB, 249 MB and a record of 1.30 GB
 (1.90 GB for a commit's step of 128 KiB); section 3's mixed record and
 section 9's action by Java's count, which `Db` compares: 76.5 % of
 15/16 and of the 7/8 at node size 8, at worst.
+
+2026-11-28. 028-72, B: sections 3 and 9: the Lean's `nodesALevel`
+restated from Java's count on the worst path, 14, 10, 8 and 8 nodes a
+level; `actionFits8` to `actionFits62` (the action's 7/8) and
+`worstPathCovered8` to `worstPathCovered62` proved in
+`SIS/Tree/Bound.lean`.

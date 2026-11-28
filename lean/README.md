@@ -73,7 +73,10 @@ had 747 files and 279,136 lines in this package, at the tag
   (`treeSpec`: the tree as an instance of `Spec`, so that `step` is BergDB
   whole), Inv.lean (the tree's invariants, as a walk that can be run),
   Top.lean (the search through the top nodes' skip pointers), Bound.lean
-  (`Dag.dirtyNodeBound`), and Props.lean, MergeProps.lean and
+  (`Dag.dirtyNodeBound`; the user's limits and the count with q, restated
+  from Java's count on the worst path, bergdb 028-72; `ReleaseFits` and
+  `ActionFits`, the record's 15/16 and the action's 7/8 at the release's
+  limits, proved by `decide`), and Props.lean, MergeProps.lean and
   DeadProps.lean (properties of the tree as definitions of type `Prop`,
   which the checkers and the contract package use; their proofs, where
   there were any, are at the tag). The design: bergdb 024-12.

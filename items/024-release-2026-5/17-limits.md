@@ -25,7 +25,8 @@ decided by Frans that day (031-06, section 8, O1). **Corrected
 size 14 since 028-21, not 9; Java's counts of a delete are today's
 (record format 8, since 028-21); and since 031-06 an action's index
 nodes are admitted up to 7/8 of the record limit (5.2a, "The action's
-7/8"); sections 5.2, 5.2a, 5.3, 8 and 9.
+7/8"); sections 5.2, 5.2a, 5.3, 8 and 9. The Lean's count restated from
+Java's the same day (028-72, B; 5.2a).
 
 
 ## 0. Summary
@@ -795,12 +796,17 @@ segments, and L3 = 56 KiB (6.1). Restated 17:45 from
   path at H = 61: 7,488,343 nodes at node size 8, 76.5 % of the 7/8; at
   14, 30 and 62 (H = 38, 22, 16), 48.2, 46.8 and 66.9 %. So no
   transaction within L1 to L5 is refused by it. The count with q (14,
-  10, 8, 8 a level) gives 78.4, 53.4, 48.5 and 70.7 %. The Lean's
-  `Params.nodesALevel` (19, 13, 11, 11 since 028-21) is a looser bound
-  of the same count, by which the worst action is 106.4 % of the 7/8 at
-  node size 8, so `releaseFits8` shows only that it fits 15/16; its
-  restatement from Java's count waits for the next change of
-  `Bound.lean` (028-72, B).
+  10, 8, 8 a level) gives 78.4, 53.4, 48.5 and 70.7 %. Since
+  2026-11-28 (028-72, B) the Lean's `Params.nodesALevel` is the count
+  with q, restated from Java's count on the worst path: 14, 10, 8 and 8
+  a level. `actionFits8` to `actionFits62` prove by `decide` that by it
+  the worst action fits the 7/8 at the four node sizes, and
+  `worstPathCovered8` to `worstPathCovered62` that on the worst path it
+  covers Java's count of one delete or value transformation of any
+  length; that path being the worst tree is 028-72's argument (TP26
+  stays stated), and H rests on V1 (TP30). From 028-21 to then it was
+  19, 13, 11 and 11, a looser bound of the same count, by which the
+  worst action was 106.4 % of the 7/8 at node size 8.
 * **L3 = 56 KiB** (57,344 bytes, 516 keys of 111 bytes): by the rule of
   6.1, L1 keys of L2 bytes never meet it (500 x 111 = 55,500 bytes,
   54.2 KiB); 54 KiB (55,296) would refuse 500 keys of 111 bytes, so 56

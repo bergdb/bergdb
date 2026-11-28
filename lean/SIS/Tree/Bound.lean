@@ -322,27 +322,134 @@ def Limits.segments (lim : Limits) : Nat := min lim.maxTxSegs (lim.maxOps * lim.
 /-- L9 leaves the transaction's segments L3's sum, as before L9 (8,692). -/
 theorem release_segments : Limits.release.segments = 57344 / 7 + 500 := by decide
 
-/-- The count with q (bergdb 024-17, 5.2 and 5.2a; QL8 (a)): the key nodes that
-one level of an operation's path can dirty or create in record format 7. The
-node itself, four for the merges, and its overflows: a node on a delete's path
-gets four klongs, its overflows and one of the child below, and after a
-replacement has at least q of room (`roomAfterReplacement`), so it overflows at
-most x = 2 + (4 + x) / q times, x = 2 (q + 2) / (q - 1), rounded up. At q = 2
-(node size 8, and the model's test sizes) one more, for the root collapses,
-H / (q - 1) klongs a segment, which weigh there (024-17, 5.2a: Java's count of
-one delete on a full path, 13,685 nodes at 16 segments and H = 61, is over 13 a
-level). So 14 a level at node size 8, 9 at 14, 8 at 30 and 62, until bergdb
-028-21. Since 028-21 the count of the writer PE: a node's list is cut into
-parts (`cutPartsBound`), at most two more than its overflows with the klongs it
-gets, and its parent gets a klong for each part, so a node gets four klongs
-and at most x + 2 of the child below, and overflows at most x = 2 + (6 + x) / q
-times, x = (2 q + 6) / (q - 1), rounded up, (3 q + 4) / (q - 1); its parts are at
-most x + 2, and the new roots above a cut root of a segment tree are counted
-as one more a level. So 8 + (3 q + 4) / (q - 1), one more at q = 2: 19 a level
-at node size 8, 13 at 14, 11 at 30 and 62. -/
-def Params.nodesALevel (p : Params) : Nat :=
-  let q := p.roomAfterReplacement
-  8 + (3 * q + 4) / (q - 1) + (if q ≤ 2 then 1 else 0)
+/-! ## Java's count on the worst path (bergdb 028-72, B)
+
+The count of `dirtyNodeBound` for one delete on the worst path of 028-72's
+Finding: every segment tree on the key's path H + 1 key nodes high and every
+node of the path full (M klongs, so no room), the path apart from the other
+operations' paths. The definitions below restate what the walk and the last
+fold of `dirtyNodeBound` add for each node of such a path, with this file's
+`overflows`, `cutPartsBound` and `rootsAbove`. They give Java's count on that
+path (028-72's `ActionRoomProbe`, `DagTester.testDirtyNodeBoundOfTheWorstPath`):
+`pathDelete_java8` and `pathSegment_java`; and `dirtyNodeBound` itself on that
+path, made as a view (`worstPathView`), gives the same, by the `#guard`s below.
+That this path is the worst for the count is 028-72's argument (The count: a
+node with room overflows less, a node that several operations share overflows
+less than they would apart, a delete counts more than a put), not proved
+here. -/
+
+/-- The overflows of a full node of a delete's path that gets x klongs
+(`overflows` at size M, `merged`, no dead klongs). -/
+def Params.pathOv (p : Params) (x : Nat) : Nat :=
+  overflows p.M p.roomAfterReplacement x p.M true p.theta 0
+
+/-- Its parts in the last fold of `dirtyNodeBound`: its overflows and one, or
+PE's cut of its M + x klongs, the more; its parent in the same segment tree gets
+a klong for each. -/
+def Params.pathParts (p : Params) (x : Nat) : Nat :=
+  max (p.pathOv x + 1) (p.cutPartsBound (p.M + x))
+
+/-- At a segment tree's root, the new roots above its parts. -/
+def Params.pathRoots (p : Params) (x : Nat) : Nat :=
+  max (p.pathOv x) (p.rootsAbove (p.pathParts x) (p.pathParts x))
+
+/-- One segment tree of the path, from its segment leaf, which gets x klongs,
+`h` levels up to its root: for each node 1 (walked), 4 (its level of the merges'
+`mergeLevels`) and its parts; the node above gets the delete's 4 klongs
+(`markDelete`) and the parts; the root adds its new roots. Returns the count and
+the klongs that the root gives the segment leaf above it, its overflows and
+one. -/
+def Params.pathTree (p : Params) : Nat → Nat → Nat × Nat
+  | 0, x => (5 + p.pathParts x + p.pathRoots x, p.pathOv x + 1)
+  | h + 1, x =>
+    let r := p.pathTree h (4 + p.pathParts x)
+    (5 + p.pathParts x + r.1, r.2)
+
+/-- The klongs of the segment leaf of the n-th segment tree from the bottom of
+the path, each tree H + 1 key nodes high: b at the bottom (4 for a delete, 5
+for a value transformation, walked as a put and a delete, whose put adds a
+klong there), and above it the delete's 4, what the root below gives and the
+root collapses of the tree below, its H inner nodes on the path. -/
+def Params.pathIn (p : Params) (b H : Nat) : Nat → Nat
+  | 0 => b
+  | n + 1 => 4 + (p.pathTree H (p.pathIn b H n)).2 + H
+
+/-- Java's count of one delete of s segments on the worst path, trees H + 1 key
+nodes high: the trees' counts, and 8 for the merges' two levels more. -/
+def Params.pathDelete (p : Params) (b H : Nat) : Nat → Nat
+  | 0 => 8
+  | n + 1 => p.pathDelete b H n + (p.pathTree H (p.pathIn b H n)).1
+
+/-- Java's count of a middle segment on the worst path at the height bound H:
+the third tree from the bottom, where the klongs from below no longer change at
+the release's node sizes (`pathIn_stable`). -/
+def Params.pathSegment (p : Params) : Nat := (p.pathTree p.H (p.pathIn 4 p.H 2)).1
+
+/-- The count with q (bergdb 024-17, 5.2 and 5.2a; QL8 (a)), restated from
+Java's count on the worst path (bergdb 028-72, B, 2026-11-28): the key nodes
+that one level of an operation's path can dirty or create, the least whole
+number c with Java's count of a middle segment at most c (H + 2), H the height
+bound (`pathSegment`). A level of a delete's path counts 1 + 4 + its parts,
+where the parts settle at the largest fixed point of p = 2 + max((4 + p) / q,
+ceil((4 + p) / (M / 2))): 8 at node size 8 (q = 2), 4 at 14, 3 at 30 and 62. A
+tree adds the root collapses' climb and the new roots above its root. So 14 a
+level at node size 8 (869 nodes a segment at H = 61), 10 at 14 (365 at H =
+38), 8 at 30 (186 at H = 22) and 8 at 62 (137 at H = 16), as 024-17 states and
+`DagTester.testDirtyNodeBoundOfTheWorstPath` checks (`nodesALevel_java`). Until
+028-21 it was 14, 9, 8 and 8 by 024-17's argument; from 028-21 to 028-72, B, 8
++ (3 q + 4) / (q - 1), one more at q = 2, a bound for every q with two margins
+of a klong a level: 19, 13, 11 and 11, by which the worst action within L1 to
+L5 was 106 % of its 7/8 at node size 8 (028-72, Finding). -/
+def Params.nodesALevel (p : Params) : Nat := (p.pathSegment + p.H + 1) / (p.H + 2)
+
+/-- The count of a middle segment is within `nodesALevel` a level, at every
+node size and height bound. -/
+theorem Params.pathSegment_le (p : Params) : p.pathSegment ≤ p.nodesALevel * (p.H + 2) := by
+  unfold Params.nodesALevel
+  have hd := Nat.div_add_mod (p.pathSegment + p.H + 1) (p.H + 2)
+  have hm := Nat.mod_lt (p.pathSegment + p.H + 1) (by omega : p.H + 2 > 0)
+  generalize (p.pathSegment + p.H + 1) / (p.H + 2) = c at hd ⊢
+  generalize (p.pathSegment + p.H + 1) % (p.H + 2) = r at hd hm
+  rw [Nat.mul_comm]
+  generalize (p.H + 2) * c = t at hd ⊢
+  omega
+
+/-- Once the klongs from below repeat, at the third tree from the bottom, every
+tree above gets the same. -/
+theorem Params.pathIn_stable (p : Params) (b H : Nat) (h : p.pathIn b H 3 = p.pathIn b H 2) :
+    ∀ n, p.pathIn b H (n + 2) = p.pathIn b H 2 := by
+  intro n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    show 4 + (p.pathTree H (p.pathIn b H (n + 2))).2 + H = p.pathIn b H 2
+    rw [ih]
+    exact h
+
+/-- c (H + 2) s + 14 covers Java's count of one delete of s segments on the
+worst path, for every s, if it covers one and two segments and the trees from
+the third up, whose klongs from below repeat. -/
+theorem Params.pathDelete_le (p : Params) (b H c : Nat)
+    (hst : p.pathIn b H 3 = p.pathIn b H 2)
+    (hW : (p.pathTree H (p.pathIn b H 2)).1 ≤ c * (H + 2))
+    (h1 : p.pathDelete b H 1 ≤ c * (H + 2) * 1 + 14)
+    (h2 : p.pathDelete b H 2 ≤ c * (H + 2) * 2 + 14) :
+    ∀ s, p.pathDelete b H s ≤ c * (H + 2) * s + 14 := by
+  have hn : ∀ n, p.pathDelete b H (n + 2) ≤ c * (H + 2) * (n + 2) + 14 := by
+    intro n
+    induction n with
+    | zero => exact h2
+    | succ n ih =>
+      show p.pathDelete b H (n + 2) + (p.pathTree H (p.pathIn b H (n + 2))).1 ≤ _
+      rw [p.pathIn_stable b H hst n]
+      have e : c * (H + 2) * (n + 1 + 2) = c * (H + 2) * (n + 2) + c * (H + 2) := by
+        rw [show n + 1 + 2 = (n + 2) + 1 by omega, Nat.mul_add, Nat.mul_one]
+      omega
+  intro s
+  match s with
+  | 0 => show 8 ≤ c * (H + 2) * 0 + 14; omega
+  | 1 => exact h1
+  | n + 2 => exact hn n
 
 /-- The index nodes that a transaction within the limits can make dirty or
 create, from the limits and the tree's height bound alone, as a sum over its
@@ -351,10 +458,11 @@ and the path two levels more for the merges and new roots. 2026.4's writer:
 eight nodes a level of a segment (the nodes walked, their splits and the splits
 above them, a delete's klongs and collapses, the new segment trees) and two an
 operation. Record format 7 (bergdb 024-21, 024-22), restated with q for the
-limits of 2026.5 (024-17, QL8 (a); 024-24): `nodesALevel` a level, and 14 an
-operation (the merges' four nodes of the two levels more, the new roots). Until
-then it was 20 a level with every operation at the longest key, which does not
-cover 500 operations of 111-byte keys within a record (024-17, 5.2a). -/
+limits of 2026.5 (024-17, QL8 (a); 024-24): `nodesALevel` a level (since
+028-72, B, from Java's count on the worst path), and 14 an operation (the
+merges' four nodes of the two levels more, the new roots). Until then it was 20
+a level with every operation at the longest key, which does not cover 500
+operations of 111-byte keys within a record (024-17, 5.2a). -/
 def Limits.dirtyNodes (p : Params) (lim : Limits) : Nat :=
   if p.format7 then p.nodesALevel * (p.H + 2) * lim.segments + 14 * lim.maxOps
   else 8 * (p.H + 2) * lim.segments + 2 * lim.maxOps
@@ -366,7 +474,9 @@ the bytes of its record's index part (each node at most M klongs), are bounded
 by the limits, the node size and the height bound, whatever the database
 holds. Stated, not proved (bergdb 024-22, section 6); `treetest` and the
 Java traces (C-T8, `treeconf.sh`) check it on every transaction, with the
-transaction's own sizes as its limits. -/
+transaction's own sizes as its limits. On 028-72's worst path, at the
+release's node sizes, its count for one delete or value transformation of any
+length is proved within it (`WorstPathCovered`). -/
 def DirtyBoundFromLimits (p : Params) : Prop :=
   ∀ ts, Within p ts → ∀ (lim : Limits) (tx : Tx), tx.within lim = true →
     dirtyNodeBound p (viewOf (treeRun p ts)) ts.length tx.ops ≤ lim.dirtyNodes p
@@ -383,22 +493,157 @@ def nodeBytes (M : Nat) : Nat := 32 + 16 * (M + 1) + 16
 with q, the index nodes of one transaction, each at its largest, and the two
 top nodes (48 + 16 x 48 bytes at most since CRC32C, 024-25, and a got-dirty entry
 of 16 each, as `Db.checkDirtyNodes` counts them) fit 15/16 of the record limit
-2^31 - 9 (`Db.dirtyLimit`) at every node
+2^31 - 9 (`StoredTrans.dirtyLimit()`) at every node
 size of the builder, with H the height bound 1 + log_m(2^60) of any database
 (024-17, 5.2: 61, 38, 21 and 16 at node sizes 8, 14, 30 and 62; 22, m = 7's,
 kept at 30 as the safe figure, 5.2a). Arithmetic
-only: with TP23 and TP26 proved, and H from V1 (TP30), it makes 005-31's
+only: with TP23 and TP26 proved, and H from V1 (TP30), it made 005-31's
 refusal unreachable within the limits for a transaction without key or value
 transformations, whose KVs Java counts coarsely (024-24's review, R3), so a `Bug`
-(QL5) once those are counted within this bound. -/
+(QL5) once those are counted within this bound. Since bergdb 031-06 an action
+alone is admitted within 7/8 of the record limit (`ActionFits`), and 15/16
+bounds a record's index nodes, its action's and its maintenance's together
+(`Db.recordDirtyFits`). -/
 abbrev ReleaseFits (M H : Nat) : Prop :=
   (Limits.release.dirtyNodes (Params.java M H)) * nodeBytes M + 2 * (48 + 16 * 48 + 16) ≤
     (2 ^ 31 - 9) - (2 ^ 31 - 9) / 16
 
-theorem releaseFits8 : ReleaseFits 8 61 := by decide
-theorem releaseFits14 : ReleaseFits 14 38 := by decide
-theorem releaseFits30 : ReleaseFits 30 22 := by decide
-theorem releaseFits62 : ReleaseFits 62 16 := by decide
+theorem releaseFits8 : ReleaseFits 8 61 := by decide +kernel
+theorem releaseFits14 : ReleaseFits 14 38 := by decide +kernel
+theorem releaseFits30 : ReleaseFits 30 22 := by decide +kernel
+theorem releaseFits62 : ReleaseFits 62 16 := by decide +kernel
+
+/-! ## The action's 7/8 (bergdb 031-06, section 9; 028-72, B) -/
+
+/-- The count with q at the release's node sizes and height bounds: 14, 10, 8
+and 8 nodes a level, the c of `DagTester.testDirtyNodeBoundOfTheWorstPath`. -/
+theorem nodesALevel_java :
+    (Params.java 8 61).nodesALevel = 14 ∧ (Params.java 14 38).nodesALevel = 10 ∧
+      (Params.java 30 22).nodesALevel = 8 ∧ (Params.java 62 16).nodesALevel = 8 := by
+  decide +kernel
+
+/-- Java's count of a middle segment on the worst path, as 028-72's probe
+counts it: 869, 365, 186 and 137 nodes at node sizes 8, 14, 30 and 62. -/
+theorem pathSegment_java :
+    (Params.java 8 61).pathSegment = 869 ∧ (Params.java 14 38).pathSegment = 365 ∧
+      (Params.java 30 22).pathSegment = 186 ∧ (Params.java 62 16).pathSegment = 137 := by
+  decide +kernel
+
+/-- Java's counts of one delete on the worst path at node size 8 and H = 61,
+as `DagTester.testDirtyNodeBoundOfTheWorstPath` measures them (028-72, A): keys
+of 6, 7, 105 and 1,022 bytes, 1, 2, 16 and 147 segments; and the value
+transformation of 105 bytes counts as the delete. -/
+theorem pathDelete_java8 :
+    (Params.java 8 61).pathDelete 4 61 1 = 754 ∧ (Params.java 8 61).pathDelete 4 61 2 = 1623 ∧
+      (Params.java 8 61).pathDelete 4 61 16 = 13789 ∧
+      (Params.java 8 61).pathDelete 4 61 147 = 127628 ∧
+      (Params.java 8 61).pathDelete 5 61 16 = 13789 := by
+  decide +kernel
+
+/-- The worst path of one key with compare values `key` at node size M, its
+segment trees H + 1 key nodes high, as a view at time 0 for `dirtyNodeBound`:
+node (g, h), of segment g at height h, has the id 2 + g (H + 1) + (H - h), and
+its klongs are a time klong, the path's key klong (to the node below, to the
+next segment tree's root, or at the key's end to no node) and M - 2 key klongs
+above it that point to no node, as `DagTester`'s `worstTree` makes them; the
+root's entry names top node 1, whose root key node is node (0, H). -/
+def worstPathView (M H : Nat) (key : List Nat) : View BVal := fun x =>
+  if x == root then some { level := 0, isData := false, hist := [⟨0, .top 1⟩] }
+  else if x == 1 then some { level := 0, isData := false, hist := [⟨0, .rootKey 2⟩] }
+  else
+    let i := x - 2
+    let g := i / (H + 1)
+    let h := H - i % (H + 1)
+    match key[g]? with
+    | none => none
+    | some c =>
+      let nowhere := 2 + key.length * (H + 1)
+      let below := if h > 0 || g + 1 < key.length then x + 1 else nowhere
+      let fill := (List.range (M - 2)).map (fun j =>
+        (⟨0, .key (c + 8 * (j + 1)) nowhere⟩ : Entry BVal))
+      some { level := 1 + h, isData := false, hist := ⟨0, .key c below⟩ :: fill }
+
+/-- A key of s segments for `worstPathView`. -/
+def worstPathKey (s : Nat) : List Nat := (List.range s).map (fun i => 7 + 64 * i)
+
+-- The model's `dirtyNodeBound` on the worst path is `pathDelete`: for a delete
+-- of 1, 2 and 3 segments at the four node sizes (16 at node size 8, Java's
+-- 13,789), and for a value transformation, a put and a delete of one key.
+#guard [1, 2, 3, 16].all (fun s => dirtyNodeBound (Params.java 8 61)
+  (worstPathView 8 61 (worstPathKey s)) 0 [.del (worstPathKey s)] ==
+    (Params.java 8 61).pathDelete 4 61 s)
+#guard [(14, 38), (30, 22), (62, 16)].all (fun (M, H) => [1, 2, 3].all (fun s =>
+  dirtyNodeBound (Params.java M H) (worstPathView M H (worstPathKey s)) 0
+    [.del (worstPathKey s)] == (Params.java M H).pathDelete 4 H s))
+#guard [(8, 61), (14, 38), (30, 22), (62, 16)].all (fun (M, H) => [1, 3].all (fun s =>
+  dirtyNodeBound (Params.java M H) (worstPathView M H (worstPathKey s)) 0
+    [.put (worstPathKey s) 5, .del (worstPathKey s)] == (Params.java M H).pathDelete 5 H s))
+
+/-- The count with q covers Java's count of one delete, and of one value
+transformation, of any number of segments on the worst path at node size M and
+height bound H: c (H + 2) s + 14 for s segments, c = `nodesALevel`. -/
+abbrev WorstPathCovered (M H : Nat) : Prop :=
+  ∀ s, (Params.java M H).pathDelete 4 H s ≤ (Params.java M H).nodesALevel * (H + 2) * s + 14 ∧
+    (Params.java M H).pathDelete 5 H s ≤ (Params.java M H).nodesALevel * (H + 2) * s + 14
+
+theorem worstPathCovered (M H : Nat)
+    (h4 : (Params.java M H).pathIn 4 H 3 = (Params.java M H).pathIn 4 H 2 ∧
+      ((Params.java M H).pathTree H ((Params.java M H).pathIn 4 H 2)).1 ≤
+        (Params.java M H).nodesALevel * (H + 2) ∧
+      (Params.java M H).pathDelete 4 H 1 ≤ (Params.java M H).nodesALevel * (H + 2) * 1 + 14 ∧
+      (Params.java M H).pathDelete 4 H 2 ≤ (Params.java M H).nodesALevel * (H + 2) * 2 + 14)
+    (h5 : (Params.java M H).pathIn 5 H 3 = (Params.java M H).pathIn 5 H 2 ∧
+      ((Params.java M H).pathTree H ((Params.java M H).pathIn 5 H 2)).1 ≤
+        (Params.java M H).nodesALevel * (H + 2) ∧
+      (Params.java M H).pathDelete 5 H 1 ≤ (Params.java M H).nodesALevel * (H + 2) * 1 + 14 ∧
+      (Params.java M H).pathDelete 5 H 2 ≤ (Params.java M H).nodesALevel * (H + 2) * 2 + 14) :
+    WorstPathCovered M H := fun s =>
+  ⟨Params.pathDelete_le _ 4 H _ h4.1 h4.2.1 h4.2.2.1 h4.2.2.2 s,
+    Params.pathDelete_le _ 5 H _ h5.1 h5.2.1 h5.2.2.1 h5.2.2.2 s⟩
+
+theorem worstPathCovered8 : WorstPathCovered 8 61 :=
+  worstPathCovered 8 61 (by decide +kernel) (by decide +kernel)
+theorem worstPathCovered14 : WorstPathCovered 14 38 :=
+  worstPathCovered 14 38 (by decide +kernel) (by decide +kernel)
+theorem worstPathCovered30 : WorstPathCovered 30 22 :=
+  worstPathCovered 30 22 (by decide +kernel) (by decide +kernel)
+theorem worstPathCovered62 : WorstPathCovered 62 16 :=
+  worstPathCovered 62 16 (by decide +kernel) (by decide +kernel)
+
+/-- L8 for an action alone (bergdb 031-06, section 9; 028-72, B): with the count
+with q, the index nodes of one transaction within L1 to L5 and L9, each at its
+largest, and the two top nodes fit 7/8 of the record limit,
+`StoredTrans.actionDirtyLimit()`, 1,879,048,185 bytes (the limit less two
+sixteenths: `dirtyLimit()` less `stepDirtyRoom()`), within which `Db` admits an
+action's index nodes; at the height bounds of `ReleaseFits`. 78.4 % of it at
+node size 8, 53.4 % at 14, 48.5 % at 30 and 70.7 % at 62. Arithmetic, as
+`ReleaseFits`: that no such transaction is refused also needs that
+`dirtyNodeBound` of the transaction is at most `Limits.dirtyNodes` (TP26,
+stated: on the worst path `WorstPathCovered` proves it for one delete or value
+transformation of any length; that the worst path is the worst tree and that
+the count is a sum over the operations is 028-72's argument) and H from V1
+(TP30). -/
+abbrev ActionFits (M H : Nat) : Prop :=
+  (Limits.release.dirtyNodes (Params.java M H)) * nodeBytes M + 2 * (48 + 16 * 48 + 16) ≤
+    (2 ^ 31 - 9) - (2 ^ 31 - 9) / 16 - (2 ^ 31 - 9) / 16
+
+theorem actionFits8 : ActionFits 8 61 := by decide +kernel
+theorem actionFits14 : ActionFits 14 38 := by decide +kernel
+theorem actionFits30 : ActionFits 30 22 := by decide +kernel
+theorem actionFits62 : ActionFits 62 16 := by decide +kernel
+
+/-- The limit of `ActionFits` is `StoredTrans.actionDirtyLimit()` at the
+release's record limit, 2^31 - 9. -/
+theorem actionDirtyLimit_release :
+    (2 ^ 31 - 9) - (2 ^ 31 - 9) / 16 - (2 ^ 31 - 9) / 16 = 1879048185 := by
+  decide
+
+/-- The count from 028-21 to 028-72, B (19 a level at node size 8 and H = 61)
+did not show the action's 7/8 there: 10,411,324 nodes, 106.4 % of it. -/
+theorem nineteenALevelDoesNotFit8 :
+    ¬ (19 * (61 + 2) * (57344 / 7 + 500) + 14 * 500) * 192 + 2 * (48 + 16 * 48 + 16) ≤
+      (2 ^ 31 - 9) - (2 ^ 31 - 9) / 16 - (2 ^ 31 - 9) / 16 := by
+  decide
 
 /-- The count of 20 a level, every operation at the longest key, did not fit at
 node size 30 and H = 22 (024-17, 5.2a: 481 operations). -/
