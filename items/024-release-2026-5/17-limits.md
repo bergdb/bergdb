@@ -1031,7 +1031,17 @@ on, as today's two refusals do.
   a KV set in `Trans.kvs` and in `Db.transformKeys` for a key that a key
   transformation gives (`DbException`), before the go point; not at
   reclaim's copies or at a start, which take a longer own key that a
-  stream written before L9 holds. The longest own key BergDB writes is
+  stream written before L9 holds. Such a stream is of record format 9,
+  written before L9 by tests only, on `main` from 2026-11-27 to
+  2026-11-28: no stream that the Pub wrote holds such a key, its
+  longest own key being 496 bytes (below), and 2026.7 opens no stream
+  of an earlier format. In such a stream reclaim copies the key and a
+  start reads it, but BergDB's own calls can no longer delete or
+  overwrite it: `deleteLongKey` and `putLongKey` throw the
+  `IllegalArgumentException`; for one that is a Pub index entry,
+  `IndexManager.startCleanup` would end on that exception with its
+  marker kept, and every start would retry it (028-90, from the review
+  of O1, 2026-11-29). The longest own key BergDB writes is
   a Pub index entry, 275 + L6 + L2 - 1 = 496 bytes, 71 segments (11 +
   255 + 1 + 8 + 111 + 110; 6.2 (a) counted the file part as 111, 497
   bytes: the file part of an ikey of 111 bytes has at most 110, its

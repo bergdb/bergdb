@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import bergdb.pub.util.Clock;
+import bergdb.pub.util.DbFailedException;
 import bergdb.pub.util.LookupTimeNotAvailableException;
 import bergdb.pub.util.SyncLevel;
 import bergdb.storage.StreamIoException;
@@ -17,13 +18,16 @@ import bergdb.stream.FileStream;
  * Interrupts everywhere (2026-10-27, bergdb 005-46). A database on a FileStream with reclaim
  * (a retention of 2 s on a test clock, a startup distance of 20 KB, so that it cuts often),
  * eviction (a small budget, so that gets read the stream), a writer with a sync every tenth
- * commit, readers of random keys, and a restart now and then; meanwhile a thread interrupts
- * the workers at random, about every 100 microseconds, and BergDB's storage threads every
- * 100 ms. The rule: no interrupt fails the database or hangs it; only a sync throws for an
- * interrupt (a StreamIoException whose cause is an InterruptedIOException); a read may expire
- * as a cut overtakes it (LookupTimeNotAvailableException, 011-04, W1); every value read names
- * its key; and a call that began with the interrupt flag set, or got it during the call, ends
- * with the flag set.
+ * commit, readers of random keys, a maintainer that calls maintain(budget) without a pause
+ * (since 2026-11-29, bergdb 028-90), and a restart now and then; meanwhile a thread
+ * interrupts the workers at random, about every 100 microseconds, and BergDB's storage
+ * threads every 100 ms. The rule: no interrupt fails the database or hangs it; only a sync
+ * throws for an interrupt (a StreamIoException whose cause is an InterruptedIOException),
+ * also maintain()'s sync of a cut's table (Db.maintain()); a maintain() call that the restart
+ * comes into is refused with DbStoppingException, the database not active (Db.maintain();
+ * bergdb 028-83); a read may expire as a cut overtakes it (LookupTimeNotAvailableException,
+ * 011-04, W1); every value read names its key; and a call that began with the interrupt flag
+ * set, or got it during the call, ends with the flag set.
  *
  * Usage: java -ea -cp bergdb.jar:stress bergdb.core.InterruptStress [seconds [dir]]
  * Prints INTERRUPT STRESS OK, or an error and exits 1.
@@ -201,9 +205,41 @@ public class InterruptStress {
                 }
             };
         }
-        final Worker[] all = new Worker[readers.length + 1];
+        // maintain(budget) beside the writer and the readers (bergdb 028-90): its handover of
+        // the write lock keeps the flag (Db.giveWayToWriters, 028-83), and its sync of a cut's
+        // table is the one wait in it that an interrupt ends.
+        final long[] maintainSyncsInterrupted = new long[1];
+        final long[] maintainRefused = new long[2];
+        Worker maintainer = new Worker("maintainer") {
+            final Random r = new Random(2);
+            final int[] budgets = {100, 1000, 10000};
+
+            void once() {
+                final int budget = budgets[r.nextInt(budgets.length)];
+                final Db d = db;
+                call(() -> {
+                    try {
+                        d.maintain(budget);
+                    } catch (StreamIoException e) {
+                        if (!(e.getCause() instanceof InterruptedIOException)) throw e;
+                        maintainSyncsInterrupted[0]++;
+                    } catch (DbFailedException e) {
+                        throw e;
+                    } catch (DbStoppingException e) {
+                        if (d.internal().isActive()) throw e;
+                        maintainRefused[0]++;       // The restart stopped it.
+                        if (e.getCause() instanceof StreamIoException) maintainRefused[1]++;
+                    }
+                });
+                // After a refusal, the next call is on the restarted database; a flag that an
+                // interrupt sets meanwhile is there at that call.
+                while (db == d && !d.internal().isActive() && !stop) Thread.yield();
+            }
+        };
+        final Worker[] all = new Worker[readers.length + 2];
         all[0] = writer;
         System.arraycopy(readers, 0, all, 1, readers.length);
+        all[all.length - 1] = maintainer;
         final long[] storageInterrupts = new long[1];
         Thread interrupter = new Thread(new Runnable() {
             public void run() {
@@ -257,8 +293,15 @@ public class InterruptStress {
                 + " of them with an interrupt, the flag kept by all; syncs ended by an interrupt "
                 + syncsInterrupted[0] + "; reads expired by a cut " + expired.get() + "; restarts "
                 + restarts[0] + "; storage threads interrupted " + storageInterrupts[0]
+                + "; maintain() calls " + maintainer.calls + ", " + maintainer.interruptsSeen
+                + " of them with an interrupt, " + maintainSyncsInterrupted[0]
+                + " ended by one at a cut's sync, " + maintainRefused[0] + " refused at a restart ("
+                + maintainRefused[1] + " with the storage's exception as the cause)"
                 + "; first available lookup time " + first);
         if (first == 0) throw new AssertionError("reclaim made no cut");
+        if (maintainer.interruptsSeen == 0) {
+            throw new AssertionError("no maintain() call had an interrupt");
+        }
     }
 
     public static void main(String[] args) {

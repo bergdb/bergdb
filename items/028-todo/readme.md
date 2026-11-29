@@ -112,6 +112,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-90](90-review-of-028-83-and-o1.md) | Fix | The review of 028-83 and O1: maintain() in "Interrupts", a stop's flush, older own keys over L9, InterruptStress's maintainer | none | done | 2026-11-29 |
 | [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB; the fix is 028-89 | none | done | 2026-11-29 |
 | [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | done | 2026-11-29 |
 | [028-72](72-action-room-lean-count/readme.md) | Investigate | The action's 7/8: Java's count 76.5 % at worst; A: the text, a test; B: the Lean's count restated | A | done | 2026-11-28 |

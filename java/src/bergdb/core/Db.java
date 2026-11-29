@@ -957,14 +957,18 @@ public class Db implements AutoCloseable {
      *      that comes during the call ends it so, a DbStoppingException, also when the
      *      call's warm-up or the sync of a cut's table met the storage as it closes, whose
      *      StreamIoException is then the cause (bergdb 028-83; 031-08, UA-2): the parts that
-     *      ran before stay written, each a record of its own, and the database has not
-     *      failed.
+     *      ran before are kept, each a record of its own, as transactions that have returned
+     *      are, and the database has not failed; what the stop's final flush does not make
+     *      durable, as at an I/O error, close() reports (bergdb 028-90).
      * @throws DbException  If the database has used its top node ordinals, or has no time
      *      left after the last one's, Klong.MAX_TIME (bergdb 005-02, 015-55): as a
      *      transaction is refused.
      *      Nothing more is written then.
      * @throws StreamIoException  If the sync of a cut's table is interrupted (its cause an
      *      InterruptedIOException): the parts that ran stay written, the cut is made later.
+     *      Also when the flag was set before the sync: the call keeps the flag
+     *      (giveWayToWriters()), so a call made with the flag set ends at its first sync of
+     *      a cut's table that waits (bergdb 028-90).
      *      Until bergdb 028-83 also at a stop, "Storage is closing.".
      */
     public void maintain(int budget) {
@@ -1095,13 +1099,15 @@ public class Db implements AutoCloseable {
      * so the wait ends when they have it; a part then waits for the commit that runs, as
      * any part does.
      * 
-     * <p>An interrupt is kept and not acted on: maintain() ignores it until it is done, and
-     * the flag is set when the call returns or throws (Database, "Interrupts"; bergdb
-     * 005-46). parkNanos returns at once while the flag is set, so the wait clears it before
-     * a park and sets it again when the wait ends, also when an interrupt comes during the
-     * wait. Until bergdb 028-83 it left the flag as it was, and the wait of a thread whose
-     * flag was set spun on a core as long as commits came (031-08, UA-9: MaintainSpins,
-     * 3,961 ms of CPU in 5 s beside 8 writers).</p>
+     * <p>An interrupt is kept and not acted on here: maintain() ignores it in this wait and
+     * in its parts, and ends on it only at a sync of a cut's table that waits (syncForCut(),
+     * a StreamIoException whose cause is an InterruptedIOException), which a flag kept from
+     * before ends at once (bergdb 028-90); the flag is set when the call returns or throws
+     * (Database, "Interrupts"; bergdb 005-46). parkNanos returns at once while the flag is
+     * set, so the wait clears it before a park and sets it again when the wait ends, also
+     * when an interrupt comes during the wait. Until bergdb 028-83 it left the flag as it
+     * was, and the wait of a thread whose flag was set spun on a core as long as commits
+     * came (031-08, UA-9: MaintainSpins, 3,961 ms of CPU in 5 s beside 8 writers).</p>
      */
     private void giveWayToWriters() {
         if (writersWaiting.get() == 0) {

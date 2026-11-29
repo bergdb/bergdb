@@ -862,6 +862,14 @@ Decision: Frans, 2026-11-28, 07:27: (b), the cap of 1,024 bytes as the
 limit L9. Not built yet: until it is, section 3's 60 segments for the
 step's last KV stay an assumption.
 
+What an older stream may hold (2026-11-29, 028-90, from the review of
+O1): 2026.7 opens no database of 2026.5 or 2026.6 (A3), so the streams
+that can hold an own key over 1,024 bytes are those of record format 9
+written before L9, by tests only, on `main` from 2026-11-27 to
+2026-11-28; no stream that the Pub wrote holds one. In such a stream
+reclaim copies the key and a start reads it, but BergDB's own calls can
+no longer delete or overwrite it (024-17, L9).
+
 
 ## 9. The landing
 

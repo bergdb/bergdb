@@ -136,7 +136,12 @@ import bergdb.pub.util.SyncLevel;
  * database. Three calls only wait, and an interrupt ends the wait: sync() throws a
  * DbException, and the transaction stays committed; a Job's join() returns the job's
  * status; and a transaction that waits to run again after a conflict throws a DbException,
- * not run. Every other call ignores an interrupt until it is done. Either way, the
+ * not run. maintain() ignores an interrupt in its parts and in its wait for commits, and
+ * ends on it only at a sync of a cut's table that waits, which it makes when the table is
+ * not yet durable: it throws a DbException (a StreamIoException whose cause is an
+ * InterruptedIOException), the parts that ran written and the cut made later; as the flag
+ * is kept through the call, a call made with the flag set ends at its first such sync
+ * (bergdb 028-90). Every other call ignores an interrupt until it is done. Either way, the
  * thread's interrupt flag is set when the call returns or throws, if it was set before or
  * during the call.</p>
  * 
@@ -186,7 +191,9 @@ public interface Database extends AutoCloseable {
      * the database's own reads before the commit (of the keys it writes, of the old values
      * whose index entries it deletes) meet the storage as it closes, whose StreamIoException
      * is then the cause (bergdb 028-83; 031-08, UA-10). It holds for maintain() too: a call
-     * that the stop comes into ends with it, and the parts that it ran before stay written.
+     * that the stop comes into ends with it, and the parts that it ran before are kept as a
+     * transaction that has returned is: the stop's final flush writes them, and what it does
+     * not make durable, as at an I/O error, close() reports (bergdb 028-90).
      * And it holds for a read: get(), exists(), useIndex(), and a scan's iterator at its next
      * read from the database, which hasNext() or next() makes after the values it read before
      * (U3-5). A read that loads from the storage as the storage closes may throw another
@@ -661,13 +668,16 @@ public interface Database extends AutoCloseable {
      * @param budget  The work allowed in this call, in cost units of about 1 kB written.
      * @throws IllegalDbStateException  If the database is stopping or stopped, as a
      *     transaction does; also when the stop comes during the call, which then ends, the
-     *     parts that it ran before written, the database not failed (stop(); bergdb 028-83).
+     *     database not failed, the parts that it ran before kept as returned transactions
+     *     are: what the stop's final flush does not make durable, close() reports (stop();
+     *     bergdb 028-83, 028-90).
      * @throws DbFailedException  If the database has failed, as a transaction does.
      * @throws bergdb.pub.util.DbException  If the database takes no more transactions (its
      *     top node ordinals or its times are used up), as a transaction is refused; nothing
-     *     more is written then. Or if the thread is interrupted during a sync: a
-     *     StreamIoException whose cause is an InterruptedIOException, the parts that ran
-     *     written ("Interrupts" above).
+     *     more is written then. Or if the thread is interrupted during a sync of a cut's
+     *     table, or was before it, as a call made with the flag set: a StreamIoException
+     *     whose cause is an InterruptedIOException, the parts that ran written ("Interrupts"
+     *     above; bergdb 028-90).
      */
     public void maintain(int budget);
     

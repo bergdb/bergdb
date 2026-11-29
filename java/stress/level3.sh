@@ -56,11 +56,13 @@
 #      crashes of the traced run, each iteration that spans a restart checked
 #      (C-STEP's STEP-resume). It needs the checker (cd ../lean && lake build,
 #      Lean 4 v4.34.1), which the step builds.
-#   9. InterruptStress (bergdb 005-46): a writer with syncs, readers, reclaim's
-#      cuts, eviction and restarts on a FileStream, while a thread interrupts
-#      them at random every 100 microseconds and the storage threads every
-#      100 ms. No interrupt may fail or hang the database, and every call keeps
-#      the thread's interrupt flag. 10 s quick, 60 s full.
+#   9. InterruptStress (bergdb 005-46): a writer with syncs, readers, calls of
+#      maintain(budget) (since bergdb 028-90), reclaim's cuts, eviction and
+#      restarts on a FileStream, while a thread interrupts them at random every
+#      100 microseconds and the storage threads every 100 ms. No interrupt may
+#      fail or hang the database, every call keeps the thread's interrupt flag,
+#      and a maintain() call throws only what Db.maintain()'s Javadoc allows.
+#      10 s quick, 60 s full.
 # Logs go to build/level3/. Set JAVA_HOME or PATH for the JDK; the build
 # needs javac too.
 #

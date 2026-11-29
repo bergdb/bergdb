@@ -140,6 +140,12 @@ InterruptedIOException when the flag is set, as its Javadoc says.
 Eviction's own thread clears the flag the same way (019-41), without
 setting it again, as no caller waits for it.
 
+Corrected on 2026-11-29 by 028-90 (the review of 028-83): maintain() is
+not among the calls that ignore an interrupt until they are done. Its
+sync of a cut's table ends on one, and since the wait sets the flag
+again, a call made with the flag set ends at its first such sync that
+waits; `Database`'s "Interrupts" names maintain() since 028-90.
+
 The test, `ReclaimMaintainTester.testInterruptedCallWaits`: the write
 lock held with a commit waiting for it, a call of `maintain()` started
 with its flag set, the lock held 200 ms after the call begins to give
