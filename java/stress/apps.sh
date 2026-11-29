@@ -41,7 +41,8 @@
 #                      the last synced transaction, and no fewer than the one before.
 #   Readers (a5)       3 reader threads at older times while a writer deletes: each read
 #                      against the oracle at its actual time; a cut read only before the
-#                      first available time.
+#                      first available time. The oracle keeps the last 5,000 to 10,000
+#                      transactions and up to 16 whole states over the run (028-91).
 #   IndexChurn (a6)    Pub objects with two indexes, long keys and levels, reclaim and
 #                      restarts: primary and index scans against the oracle, also at older
 #                      times.

@@ -112,6 +112,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-91](91-readers-oracle-heap.md) | Fix | Readers (a5) out of a 2 GB heap: the app's oracle, now a window and anchors | none | done | 2026-11-29 |
 | [028-90](90-review-of-028-83-and-o1.md) | Fix | The review of 028-83 and O1: maintain() in "Interrupts", a stop's flush, older own keys over L9, InterruptStress's maintainer | none | done | 2026-11-29 |
 | [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB; the fix is 028-89 | none | done | 2026-11-29 |
 | [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | done | 2026-11-29 |
@@ -830,3 +831,10 @@ transformation of any length. Moved to Closed.
 the fix to try are 028-89. 028-76 done: the first block fixed on `main`
 (`05bf46e3`..`27267148`), the files before a gap decided (a) by Frans
 (2026-11-28). Moved to Closed.
+
+2026-11-29. 028-91 registered and done by an agent of the lead (branch
+`028-91`, to land): the soak round 30's OutOfMemoryError in Readers
+(a5) came from the app's oracle, which kept every version since the
+start; BergDB's objects were about 1 MB of it at that seed, the same
+on 2026.6 and before and after 031-06. The oracle now keeps a window
+of transactions and anchors. Moved to Closed.
