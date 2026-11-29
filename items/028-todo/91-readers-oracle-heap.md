@@ -47,12 +47,12 @@ of its own, 2026-11-29, F53 under other sessions' load:
   transactions in 60 s), the heap after the last full GC 1,741 to 1,841
   MB of 2,048.
 
-So it fails when the writer is fast enough, which a second JVM beside
-it prevents.
+So it fails when the writer is fast enough; a second JVM beside it
+slowed the writer below that.
 
 **What held the heap: the app's oracle.** The dump at the
-OutOfMemoryError of the run of 75 s, by an HPROF reader in the scratch
-directory: 5,470,327 `Common$K`, one key each of the oracle's
+OutOfMemoryError of the run of 75 s, counted by a small HPROF reader
+(not kept): 5,470,327 `Common$K`, one key each of the oracle's
 `Common.Model.hist`, each with its `ConcurrentSkipListMap` (5,470,099,
 and as many `LongAdder`s), 17,099,409 skip-list nodes (the versions),
 11,493,083 byte arrays (keys and values); BergDB's classes 19,357
@@ -135,4 +135,10 @@ Log
 from the soak round 30's failure; a clone of its own, branch `028-91`.
 
 2026-11-29. Done by that agent: reproduced, the heap's holder, the
-comparison and the fix as above; the gates in the next entry.
+comparison and the fix as above. `java/src` is unchanged. Gates on the
+branch (on `main`'s `754ae4ad`): `java/before-commit.sh` printed
+`BEFORE COMMIT OK (83 s)`; `ONLY=a sh java/stress/apps.sh soak 30`
+printed `APPS OK`, its Readers runs at seeds 3001 and 3002 (node size
+8, retain 0: 155,359 and 149,338 transactions, 438 and 451 reads at
+anchors) and 3011 and 3012 (node size 30, retain 1,000 ms: 209,338 and
+215,220 transactions, 1,843 and 1,641 cut reads).
