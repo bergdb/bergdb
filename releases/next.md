@@ -195,7 +195,9 @@ maintain(int budget) and reclaim
   `StreamIoException` when the stop closed the storage during the call's
   reads; nothing is written in either case. A `maintain(int budget)` call
   whose thread has its interrupt flag set waits for the commits it gives
-  way to, where it kept a core busy, and keeps the flag set.
+  way to, where it kept a core busy, and keeps the flag set; it ends,
+  with a `StreamIoException`, at the first sync of a cut's table that
+  has to wait (bergdb 028-90).
 * **Every accepted action appends one record, and reclaim's work rides
   in the commits' records** (bergdb 031-06, one record an action;
   Frans, 2026-11-27). A transaction, a change of a setting that the
