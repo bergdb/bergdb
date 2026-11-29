@@ -127,7 +127,18 @@ changed.
 Gates
 -----
 
-(to be filled in)
+On F53 beside other sessions' runs, 2026-11-29, on the branch rebased
+onto `main` at `cacfb641`, at its first commit (all but this section):
+
+* `java/before-commit.sh`: BEFORE COMMIT OK (76 s; unit 1,783 tests, f
+  98).
+* `java/stress/level3.sh`: LEVEL 3 OK (07:19 to 07:32); InterruptStress:
+  "60 s, 13350386 calls, 376683 of them with an interrupt, the flag kept
+  by all; syncs ended by an interrupt 34665; reads expired by a cut 0;
+  restarts 17; storage threads interrupted 592; maintain() calls 37950,
+  1175 of them with an interrupt, 446 ended by one at a cut's sync, 17
+  refused at a restart (10 with the storage's exception as the cause);
+  first available lookup time 34393000002".
 
 
 Log
@@ -138,3 +149,6 @@ taken by an agent of lead-1127, in a clone, branch `028-90`.
 
 2026-11-29. Built: the Javadoc, the items and InterruptStress's
 maintainer.
+
+2026-11-29. The gates passed (above), on the branch rebased onto
+`main` at `cacfb641`; to land.
