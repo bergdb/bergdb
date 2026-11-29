@@ -1,8 +1,8 @@
 028-76. Fix and decide: a stream whose first meta block is recovery's fill
 ========================================================================
 
-Status: fixed on `main` for the stream's first block; the files before a
-gap decided (a). Kind: Fix, then Decide. Frans: decided.
+Status: done (2026-11-29): fixed on `main` for the stream's first block;
+the files before a gap decided (a). Kind: Fix, then Decide. Frans: decided.
 Created 2026-11-28 by Frans Lundberg.
 
 What: `week.sh` of 2026-11-28 on `main` at `8a0897cf` failed its step
@@ -117,3 +117,6 @@ path (F5): the refusal also meets a first block cut inside and
 completed; the kill lands at a file's first block for the time of the
 file switch's forces; `StartChain` met the decided case 212 times in
 21,000 starts.
+
+2026-11-29. Done: the fix on `main`, the decision (a) recorded; closed by
+lead-1127.

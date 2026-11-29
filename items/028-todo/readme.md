@@ -100,10 +100,8 @@ Open
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
-| [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB | none | measured on main; the fix to try is 028-89 |
 | [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data: (c) | decision | open (designed: a record format change) |
-| [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | open |
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
 | [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes (028-65) | none | open |
@@ -114,6 +112,8 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB; the fix is 028-89 | none | done | 2026-11-29 |
+| [028-76](76-first-block-a-fill.md) | Fix, Decide | A stream whose first meta block is recovery's fill: fixed; the files before a gap: (a) | decided | done | 2026-11-29 |
 | [028-72](72-action-room-lean-count/readme.md) | Investigate | The action's 7/8: Java's count 76.5 % at worst; A: the text, a test; B: the Lean's count restated | A | done | 2026-11-28 |
 | [028-79](79-other-bytes-at-first-block.md) | Fix | Other bytes at a meta block's position, once taken, refuse a later start; E, F and G | none; by default 10:30 | done | 2026-11-28 |
 | [028-88](88-created-txt-lost-stream-and-ways-out.md) | Fix | created.txt beside a stream that lost bytes; two refusals without a way out | none | done | 2026-11-28 |
@@ -824,3 +824,8 @@ the Lean's `nodesALevel` restated from Java's count on the worst path,
 action's 7/8 by it, and `worstPathCovered8` to `worstPathCovered62` that
 on the worst path it covers Java's count of one delete or value
 transformation of any length. Moved to Closed.
+
+2026-11-29. 028-65 done: measured on `main` (2026-11-28), the cause and
+the fix to try are 028-89. 028-76 done: the first block fixed on `main`
+(`05bf46e3`..`27267148`), the files before a gap decided (a) by Frans
+(2026-11-28). Moved to Closed.

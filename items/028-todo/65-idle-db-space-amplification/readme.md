@@ -1,8 +1,8 @@
 028-65. Investigate: a database not written to keeps several times its live values
 ==================================================================================
 
-Status: measured on main (2026-11-28); the cause and a fix to try are
-028-89. Kind: Investigate. Frans: none.
+Status: done (2026-11-29): measured on main (2026-11-28); the cause and a
+fix to try are 028-89. Kind: Investigate. Frans: none.
 Created 2026-11-26 by Frans Lundberg.
 
 What: a database written only while its stream is below twice the
@@ -223,3 +223,6 @@ values and after mass deletes, up to 6.6, from the key nodes that the
 takes write after the pass's start; (c1) the same. The entry moved from
 a file into this directory; the cause and the fix to try are 028-89.
 Status measured on main.
+
+2026-11-29. Done: its "Done when" met (measured on `main`, the cause and
+a fix to try as 028-89); closed by lead-1127.
