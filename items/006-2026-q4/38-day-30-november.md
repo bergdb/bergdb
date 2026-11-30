@@ -305,6 +305,13 @@ The lead:
   of 030-26, the title and the claim's sentence unchanged, the three
   findings of substance as dated facts; a review of the draft by a
   second agent (Fable high) before Frans reads it. Not landed.
+* 20:45 028-97's draft reviewed against the code, the Lean files and
+  the scripts: no named theorem, method or script wrong; twelve
+  points fixed on the branch, among them 2.7 after 028-96 (not proved,
+  tested on purpose since 2026-11-30), a finding stated more strongly
+  than 028-67 gives, and three unchanged sentences that read stronger
+  than the draft. The branch `028-97-030-26-current` (local, not
+  pushed) at `c8766816`, on `main` at `e48db475`: for Frans to read.
 
 
 ## 4. Waiting for Frans
