@@ -13,10 +13,12 @@ import bergdb.pubimp.ObjectFormat;
 /**
  * <p>A stored object: an immutable set of named, typed fields, as BergDB stores an object
  * at a key, in the stored object format, format 2 (bergdb 020-07). A get as DbObject.class
- * gives the stored object exactly, whatever class put it; a put of a DbObject stores its
- * bytes as they are. An object has no schema: the fields of two objects are independent.
- * The format is the same in every language that reads or writes a database, not a detail
- * of Java.</p>
+ * gives the stored object exactly, whatever class put it; a put of a DbObject checks its
+ * bytes by the format's full check and stores a copy of them as they are. An object has no
+ * schema: the fields of two objects are independent. The format is the same in every
+ * language that reads or writes a database, not a detail of Java. toDbObject() and
+ * toJavaObject() convert to and from an object of a Data Object class, as a put and a get
+ * do (the package's {@linkplain bergdb.pub##objects Objects}; bergdb 020-09).</p>
  *
  * <p><b>The model.</b> A field has a name, 1 to 255 bytes of well-formed UTF-8, unique in
  * its object, and a value of one of seven types, each with its type char:</p>
@@ -25,8 +27,8 @@ import bergdb.pubimp.ObjectFormat;
  * n - boolean    true or false.
  * l - integer    A signed 64-bit integer, the one integer type: Java's byte, short, char,
  *                int and long are each stored as an integer, in the fewest bytes.
- * d - double     A 64-bit floating point number (IEEE 754); every NaN is one value, and
- *                -0.0 is kept.
+ * d - double     A 64-bit floating point number (IEEE 754); every NaN is one value, its
+ *                payload not kept, and -0.0 is kept.
  * s - string     Unicode text, stored as well-formed UTF-8.
  * b - byteArray  Bytes, any.
  * a - array      A list of values, each of any type (DbArray).
@@ -34,29 +36,23 @@ import bergdb.pubimp.ObjectFormat;
  * </pre>
  *
  * <p>The char 'z' is not a type: getType() gives it for a field that the object does not
- * have. INT, 'i', is not a stored type either: has(name, INT) is true, and getInt() gives
- * the value, for an integer within int's range. An object has at most 32,767 fields, at
- * most 16 levels of objects and arrays (the top object is level 1, a scalar is no level),
- * and its stored bytes at most 2^31 - 1 bytes by the format; in Java at most 2^31 - 9, the
- * most that an array holds.</p>
- *
- * <p><b>No null.</b> No value is null: a field without a value is absent, and an array has
- * no absent element (the package's {@linkplain bergdb.pub##null Null and absent fields}).
- * The Builder and the value classes refuse null, and toDbObject() leaves a null field
- * out.</p>
+ * have. INT, 'i', is not a stored type either: it is an integer within int's range, for
+ * has() and getInt(). An object has at most 32,767 fields, at most 16 levels of objects and
+ * arrays (the top object is level 1, a scalar is no level), and its stored bytes at most
+ * 2^31 - 1 bytes by the format; in Java at most 2^31 - 9, the most that an array holds. No
+ * value is null: a field without a value is absent, and an array has no absent element; the
+ * Builders and the value classes refuse null, and toDbObject() leaves a null field out (the
+ * package's {@linkplain bergdb.pub##null Null and absent fields}).</p>
  *
  * <p><b>The bytes.</b> getBytes() gives the stored bytes, the bytes of the value at a key:
  * the header, HEADER (0x82), then the object. One object has one byte string: the fields
  * in the order of their names' unsigned bytes, every number in its fewest bytes, so two
- * objects with the same fields and values have equal bytes, and comparing getBytes() with
- * java.util.Arrays.equals() compares the objects. DbObject, like the other value classes,
- * does not override equals() and hashCode(): two objects with equal bytes are not equal(),
- * and a Set or a Map tells them apart; compare getBytes() with Arrays.equals(), and hash it
- * with Arrays.hashCode(). Nor does toString() give the fields: it gives "o" (DbValue's
- * toString(); bergdb 020-24-05, U5-10). new DbObject(bytes) checks every rule
- * of the format and refuses any other bytes with BadFormatException, also an object of
- * BergDB 2026.3 and before (format 1). No UTF-8 string starts with the byte 0x82, so a
- * String value is never taken for an object.</p>
+ * objects with the same fields and values have equal bytes. DbObject, like the other value
+ * classes, does not override equals() and hashCode(), and its toString() gives "o", not the
+ * fields (DbValue.toString()): two objects with equal bytes are not equal(), and a Set or a
+ * Map tells them apart. Compare two objects by their getBytes() with
+ * java.util.Arrays.equals(), and hash one with Arrays.hashCode(). No UTF-8 string starts
+ * with the byte 0x82, so a String value is never taken for an object.</p>
  *
  * <p><b>The lookups.</b> A field is found by its name with a binary search on the object's
  * table of fields, so a lookup takes a time logarithmic in the number of fields, with no
@@ -70,31 +66,18 @@ import bergdb.pubimp.ObjectFormat;
  * String[] follow a path of nested objects, one name per level; a part that is absent or
  * not an object makes the field absent.</p>
  *
- * <p><b>Views.</b> getObject() gives a view on this object's bytes: no copy is made, and the
- * nested object's getBytes() gives its own stored bytes with the header, a new array. The
- * other getters give copies: a byte[] from getByteArray() is the caller's, and a DbArray
- * holds its own bytes.</p>
+ * <p><b>Views and copies.</b> getObject() gives a view on this object's bytes: no copy is
+ * made, and the nested object's getBytes() gives its own stored bytes with the header, a
+ * new array. The other getters give copies: a byte[] from getByteArray() is the caller's,
+ * and a DbArray holds its own bytes. A DbObject never changes, and any number of threads
+ * may read one at the same time without synchronization (DbValue): new DbObject(bytes)
+ * copies the bytes, and getBytes() gives a copy.</p>
  *
- * <p><b>Immutable and thread-safe.</b> A DbObject never changes, and any number of threads
- * may read one at the same time without synchronization: new DbObject(bytes) copies the
- * bytes, and getBytes() gives a copy. No class outside BergDB extends DbValue: its
- * constructor is not public, and the package is sealed in BergDB's jars. A put of a
- * DbObject checks its bytes by the format's full check and stores a copy. The Builders
- * are not thread-safe: use one from one thread.</p>
- *
- * <p><b>Strings.</b> A string, and a field's name, is Unicode text stored as well-formed
- * UTF-8, as every string BergDB stores (the package's
- * {@linkplain bergdb.pub##strings Strings}). A Java String with a lone surrogate, a char
- * of U+D800 to U+DFFF that is not part of a surrogate pair, cannot be stored so:
- * toDbObject(), the Builder and DbString refuse it with IllegalArgumentException; the
- * message of toDbObject() names its place, the field and an array element's index
- * ("inner.names[3]"). A char[] field keeps any chars, as an array of integers; a byte[]
- * field keeps any bytes.</p>
- *
- * <p><b>Data Objects.</b> toDbObject() makes a DbObject from an object of a Data Object
- * class, exactly, as a put stores it; toJavaObject() makes an object of a Data Object class
- * from a DbObject, best effort, as a get does (the package's
- * {@linkplain bergdb.pub##objects Objects}; bergdb 020-09).</p>
+ * <p><b>Strings.</b> A string, and a field's name, is well-formed UTF-8, as every string
+ * BergDB stores (the package's {@linkplain bergdb.pub##strings Strings}): toDbObject(), the
+ * Builder and DbString refuse a Java String with a lone surrogate with
+ * IllegalArgumentException. A char[] field keeps any chars, as an array of integers; a
+ * byte[] field keeps any bytes.</p>
  *
  * @author Frans Lundberg
  */
@@ -189,9 +172,8 @@ public final class DbObject extends DbValue {
     /**
      * Returns the stored bytes, the header first: the bytes that a put of this object stores
      * and that new DbObject(bytes) reads back. A new array each time, the caller's: a change
-     * of it changes neither this object nor what a put of it stored (2026-11-09, the review
-     * of bergdb 020-10, B3: the object's own array, so a change after a put changed the
-     * committed value in memory).
+     * of it changes neither this object nor what a put of it stored (bergdb 020-10, the
+     * review of B3).
      *
      * @return A copy of the stored bytes.
      */
@@ -320,35 +302,35 @@ public final class DbObject extends DbValue {
     }
     
     /**
-     * Converts a Data Object to a DbObject, exactly (bergdb 020-09, section 4): a Data Object
+     * Converts a Data Object to a DbObject, exactly (the package's
+     * {@linkplain bergdb.pub##objects Objects}; bergdb 020-09, section 4): a Data Object
      * class stores its public, non-static, non-transient fields, each by its declared type; a
      * null field is left out (absent); an array put at the top is wrapped in the field
      * "array", a primitive, a wrapper or a String in the field "p". A DbObject is returned as
      * it is. A byte[] is refused: a put stores it as it is, its bytes, not as an object.
      *
-     * @throws IllegalArgumentException  If 'object' is null, or is not a Data Object, or a
-     *      class it reaches is not (bergdb 020-09, section 3); if an array in it has a null
-     *      element (bergdb 020-04, section 2.1); if a value's class is not its field's type;
-     *      if a String in the object, at any depth, has a lone surrogate (see "Strings" above;
-     *      bergdb 021-04); if the object has a reference cycle (bergdb 005-23), or is nested
-     *      deeper than 16 levels of objects and arrays (bergdb 020-07, R14); if its bytes
-     *      would pass 2^31 - 9, the largest Java array, counted before anything is copied
-     *      (bergdb 021-23). The message names the class or the place: the field, and an
-     *      array element's index. If 'object' is a byte[].
+     * @throws IllegalArgumentException  If 'object' is null or a byte[]; if it is not a Data
+     *      Object, or a class it reaches is not (bergdb 020-09, section 3); if an array in it
+     *      has a null element (bergdb 020-04, section 2.1); if a value's class is not its
+     *      field's type; if a String in the object, at any depth, has a lone surrogate (bergdb
+     *      021-04); if the object has a reference cycle (bergdb 005-23), or is nested deeper
+     *      than 16 levels of objects and arrays (bergdb 020-07, R14); if its bytes would pass
+     *      2^31 - 9, the largest Java array, counted before anything is copied (bergdb
+     *      021-23). The message names the class or the place: the field, and an array
+     *      element's index.
      */
     public static DbObject toDbObject(Object object) {
         return DataObjects.toDbObject(object);
     }
     
     /**
-     * Converts this DbObject to an object of the class 'c', best effort (bergdb 020-09,
-     * section 5): each stored field with a matching field of the class is converted to the
-     * field's type, the nearest value where it does not fit (but a double into an integer
-     * field is cut toward zero, as Java's (long) cast cuts it, then clamped: 12.7 is 12,
-     * section 5.4), the type's zero where no sensible conversion exists; a field of the class
-     * that is not stored keeps the value its constructor gives. A primitive class, a wrapper
-     * or String reads the field "p", an array class the field "array", byte[] too, as an
-     * array of integers, not a byte string in "p"; null if it is absent.
+     * Converts this DbObject to an object of the class 'c', best effort, as a get does (the
+     * package's {@linkplain bergdb.pub##objects Objects}; bergdb 020-09, section 5): each
+     * stored field with a matching field of the class is converted to the field's type, and a
+     * field of the class that is not stored keeps the value its constructor gives. A
+     * primitive class, a wrapper or String reads the field "p", an array class the field
+     * "array", byte[] too, as an array of integers, not a byte string in "p"; null if it is
+     * absent.
      * 
      * @param c     The wanted Class of the Java object that is created and returned: a Data
      *              Object class, a primitive, a wrapper or String, or an array class.
@@ -628,9 +610,7 @@ public final class DbObject extends DbValue {
      * not thread-safe: use it from one thread.
      *
      * <p>Each add refuses, with IllegalArgumentException, a name that is null, empty, longer
-     * than 255 bytes in UTF-8 or that has a lone surrogate; a null value; a 32,768th field.
-     * build() refuses an object of more than 16 levels, or of more than 2^31 - 9 bytes, the
-     * most that a Java array holds (the format allows 2^31 - 1).</p>
+     * than 255 bytes in UTF-8 or that has a lone surrogate; a null value; a 32,768th field.</p>
      */
     public static final class Builder {
         private final ArrayList<DbField> fields = new ArrayList<DbField>();

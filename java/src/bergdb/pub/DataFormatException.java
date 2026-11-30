@@ -4,11 +4,10 @@ import bergdb.pub.util.DbException;
 
 /**
  * Thrown when data in the database has an illegal format: a stored object that cannot be
- * read when its index entries are updated or built; a value read as a String that is not
- * well-formed UTF-8 (bergdb 021-06). A get never throws it for a value that does not fit
- * the field it is read into: it converts best effort (bergdb 020-09, section 5). It belongs
- * to the objects and the user indexes (see Connection.get(), WBuilder.execute() and
- * IndexBuilder), and to String values.
+ * read when its index entries are updated or built (WBuilder.execute(), IndexBuilder); a
+ * value read as a String that is not well-formed UTF-8 (Connection.get(); bergdb 021-06). A
+ * get never throws it for a value that does not fit the field it is read into: it converts
+ * best effort (bergdb 020-09, section 5).
  * 
  * @author Frans Lundberg
  */

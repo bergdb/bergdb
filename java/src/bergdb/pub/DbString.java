@@ -9,11 +9,10 @@ import bergdb.nanotest.Nano;
 import bergdb.pubimp.ObjectFormat;
 
 /**
- * A string value: the type char 's', DbObject.STRING. Immutable.
- *
- * <p>A string is Unicode text, stored as well-formed UTF-8 (RFC 3629), as every string
- * BergDB stores: one with a lone surrogate is refused (bergdb 021-04; the package's
- * {@linkplain bergdb.pub##strings Strings}).</p>
+ * A string value: the type char 's', DbObject.STRING. Immutable. A string is Unicode text,
+ * stored as well-formed UTF-8 (RFC 3629), as every string BergDB stores: one with a lone
+ * surrogate is refused (bergdb 021-04; the package's
+ * {@linkplain bergdb.pub##strings Strings}).
  * 
  * @author Frans Lundberg
  */
@@ -25,10 +24,9 @@ public final class DbString extends DbValue {
      * A string value.
      *
      * @throws IllegalArgumentException  If 'value' is null: BergDB stores no null, a field
-     *      without a value is left out (bergdb 020-04). If 'value' has a lone surrogate, a
-     *      char of U+D800 to U+DFFF that is not part of a surrogate pair: UTF-8 cannot hold it
-     *      (bergdb 021-04). If its UTF-8 is too long for a stored value (bergdb 020-07,
-     *      R15).
+     *      without a value is left out (bergdb 020-04). If 'value' has a lone surrogate
+     *      (the package's {@linkplain bergdb.pub##strings Strings}). If its UTF-8 is too long
+     *      for a stored value (bergdb 020-07, R15).
      */
     public DbString(String value) {
         super('s');

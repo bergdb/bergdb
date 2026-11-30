@@ -13,23 +13,10 @@ import bergdb.pubimp.ObjectFormat;
 
 /**
  * <p>An array value: a list of elements, each of any of the seven types of the stored
- * object format, independent of the others; the type char 'a', DbObject.ARRAY. A DbArray is
- * immutable and may be read by any number of threads at the same time; its builder is not
- * thread-safe. The element types:</p>
- * 
- * <pre>
- * n - boolean
- * l - integer, 64 bits
- * d - double
- * s - string
- * b - byteArray
- * a - array, nested array, a DbArray.
- * o - object, a DbObject.
- * </pre>
- * 
- * <p>The array may be of zero length. It is never null, and no element is null: an array has
- * no absent element (bergdb 020-04, section 2.1). Its bytes are Binson's: 0x42, the
- * elements, 0x43 (bergdb 020-07, section 4.1).</p>
+ * object format (DbObject, "The model"), independent of the others; the type char 'a',
+ * DbObject.ARRAY. Immutable (DbValue). The array may be of zero length. It is never null,
+ * and no element is null: an array has no absent element (bergdb 020-04, section 2.1). Its
+ * bytes are Binson's: 0x42, the elements, 0x43 (bergdb 020-07, section 4.1).</p>
  *
  * @author Frans Lundberg
  */
@@ -175,9 +162,8 @@ public final class DbArray extends DbValue implements Iterable<DbValue> {
          * Adds an element.
          * 
          * @throws IllegalArgumentException  If 'value' is null: an array has no absent
-         *      element, and BergDB stores no null (bergdb 020-04, section 2.1). If the array
-         *      would be too large for a stored value (bergdb 020-07, R15), checked before
-         *      anything is allocated.
+         *      element. If the array would be too large for a stored value (bergdb 020-07,
+         *      R15), checked before anything is allocated.
          */
         public Builder add(DbValue value) {
             if (value == null) {

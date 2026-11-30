@@ -50,8 +50,7 @@ public final class DbByteArray extends DbValue {
     }
     
     /**
-     * The bytes, a new array: a change of it does not change this value (2026-11-09, bergdb
-     * 020-10, B3: the value's own array, so a DbByteArray could change).
+     * The bytes, a new array: a change of it does not change this value (bergdb 020-10, B3).
      *
      * @return A copy of the bytes.
      */

@@ -6,18 +6,17 @@ import bergdb.pubimp.ObjectFormat;
 
 /**
  * <p>A value in a stored object: a field's value or an array's element, of one of the seven
- * types of the stored object format (bergdb 020-07), each a final class of this package:
- * DbBoolean, DbLong (the one integer, 64 bits), DbDouble, DbString, DbByteArray, DbArray
- * and DbObject. getType() gives its type char, one of DbObject's BOOLEAN to OBJECT. No value
- * is null (bergdb 020-02, section 4.1).</p>
+ * types of the stored object format (DbObject, "The model"; bergdb 020-07), each a final
+ * class of this package: DbBoolean, DbLong, DbDouble, DbString, DbByteArray, DbArray and
+ * DbObject. getType() gives its type char. No value is null (bergdb 020-02, section
+ * 4.1).</p>
  * 
  * <p>Each class gives its own value: DbBoolean.toBoolean(), DbLong.toLong(),
  * DbDouble.toDouble(), DbString.toStringValue(), DbByteArray.getByteArray(); DbArray its
  * elements, DbObject its fields. A value is immutable and may be read by any number of
  * threads at the same time. No class outside this package extends DbValue (its constructor
  * is not public, and BergDB's jars seal the package), so every value is one of the seven,
- * and writes only bytes that a reader of the format takes. getByteSize() and write() give its encoding in the format, its type
- * byte included (bergdb 020-07, section 4).</p>
+ * and writes only bytes that a reader of the format takes.</p>
  * 
  * @author Frans Lundberg
  */

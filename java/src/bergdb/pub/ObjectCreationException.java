@@ -1,10 +1,9 @@
 package bergdb.pub;
 
 /**
- * Thrown when an object should have been created, but could not be created: the class is
- * not a Data Object class, its constructor threw, or the value is not a stored object (bergdb
- * 020-09, section 5.2). It belongs to a value that is neither a String nor a byte[] (see
- * Connection.get()).
+ * Thrown when an object should have been created, but could not be: the class is not a
+ * Data Object class, its constructor threw, or the value is not a stored object (bergdb
+ * 020-09, section 5.2); for a value that is neither a String nor a byte[] (Connection.get()).
  * 
  * @author Frans Lundberg
  */
