@@ -1,7 +1,7 @@
 028-96. Investigate: the dirty count of a record with a step
 ============================================================
 
-Status: done (2026-11-30), on the branch `028-96-dirty-count-step`: the
+Status: done (2026-11-30), on `main`: the
 count covers the nodes that a step's touch made dirty and the batch
 replaced, argued from the code and tested; no record over its count. The
 trace check and the statement are left (below).
@@ -296,3 +296,6 @@ of lead-1130 on the branch `028-96-dirty-count-step` (from `main` at
 da596b22): the reading of sections 1 to 3, the test (3a32892d), the
 wider search, `java/before-commit.sh` green. No file of `lean/` and no
 statement changed; 030-26 and 030-38 not edited.
+
+2026-11-30. Landed by lead-1130, the test and this entry; BEFORE COMMIT
+OK on the rebased tree.

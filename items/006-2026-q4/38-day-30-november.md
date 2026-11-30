@@ -271,13 +271,13 @@ The lead:
   comment line of `Db.java` and one line of 027-14 that cited a section
   moved to the guide. `JAVADOC PUB OK` and `BEFORE COMMIT OK` on the
   combined tree. Both entries done.
-* 20:00 030-41 started: the audit in four parts, each by an agent
+* 19:57 030-41 started: the audit in four parts, each by an agent
   (Fable high) in a clone: reclaim and maintain; the writer, the reads
   and the bounds; crashes, restarts and eviction; and the checks, the
   pinned statements and `lean/` since the tag of 2026.6. An audit, not
   a repair: no change to `java/`, `lean/`, 030-26 or 030-38. The
   proofs' gate (`lean/contract/gate.sh`) runs on `main` beside it.
-* 20:30 030-41 landed: the four parts and its readme. The gate on
+* 20:15 030-41 landed: the four parts and its readme. The gate on
   `main` at `d2cdada7`: GATE OK (254 theorems on the standard axioms
   only, 144 files pinned). The proofs stand, the model followed the
   code (the step model on 2026-11-27 with 031-06; 028-89 inside the
@@ -293,6 +293,18 @@ The lead:
   028-97 (030-26 brought current with `main`: a draft on a branch for
   Frans, an agent, Fable high) and 028-98 (the gaps in the checks,
   registered).
+* 20:36 028-96 landed: Java's admission count covers the nodes that a
+  step's touch made dirty and the batch replaced: argued from the
+  code, kind of node by kind, and tested by a new unit test
+  (`DbTesterDirtyCountStep`, 1.4 s: 1,102 records with a step, the
+  largest 389 key nodes, 127 of them touched and replaced, against a
+  count of 407; none over). No bug. Left in the entry: the trace check
+  C-T8, and a theorem, which is Frans's word. BEFORE COMMIT OK on the
+  rebased tree.
+* 20:27 028-97 drafted on the branch `028-97-030-26-current`: 24 edits
+  of 030-26, the title and the claim's sentence unchanged, the three
+  findings of substance as dated facts; a review of the draft by a
+  second agent (Fable high) before Frans reads it. Not landed.
 
 
 ## 4. Waiting for Frans

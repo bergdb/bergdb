@@ -113,6 +113,7 @@ Closed
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the live data: (a) for 2026.7, documented | decided | done | 2026-11-30 |
+| [028-96](96-dirty-count-of-a-record-with-a-step.md) | Investigate | The dirty count of a record with a step covers the touched nodes: argued and tested (030-41); the trace check and a theorem left | none | done | 2026-11-30 |
 | [028-95](95-core-javadoc-consolidated/readme.md) | Implement | The Core API's Javadoc consolidated: 1,779 lines to about 1,710, dense more than repeated | none | done | 2026-11-30 |
 | [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated: the rules that span types in the guide; 3,507 lines to about 3,090 | none | done | 2026-11-30 |
 | [028-93](93-warmup-test-storage-front.md) | Fix | testWarmupBeforeTheLock: a test bug | none | done | 2026-11-30 |
@@ -906,3 +907,9 @@ gaps in the checks). 028-96 (the dirty count of a record with a step)
 and 028-97 (030-26 brought current with `main`, a draft) registered
 from it too; each is on a branch until it lands, with its line here
 then.
+
+2026-11-30. 028-96 done and landed: Java's admission count covers the
+nodes that a step's touch made dirty and the batch replaced, argued
+from the code and tested (`DbTesterDirtyCountStep`: 1,102 step records,
+the largest 389 key nodes against a count of 407); the trace check C-T8
+and a theorem, which is Frans's word, are left in the entry.
