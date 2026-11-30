@@ -38,6 +38,12 @@ import bergdb.stream.ReadBelowFirstPosException;
  * may observe a newer database commit first; it waits for model publication at its actual
  * snapshot before comparing. The published frontier includes internal reclaim transactions.
  *
+ * Calls of Db.maintain(budget) by the writer (bergdb 028-98), as in ReclaimStress: in three
+ * rounds of four, between commits (on disk less often) and in idle stretches (the clock moves on by 0.1 to 1 s
+ * before each call, no commit), with budgets chosen at random, from a Random of their own, so
+ * that the readers run beside maintain()'s parts, its steps, passes and cuts, under the same
+ * rule; the writer publishes the frontier after each call, which its parts' times move.
+ *
  * In package bergdb.core to reach Db internals.
  *
  * Usage: java [-Dprop=value ...] -cp bergdb.jar:. bergdb.core.ReclaimReaders firstSeed rounds
@@ -48,6 +54,8 @@ import bergdb.stream.ReadBelowFirstPosException;
  *   sessions=N, keys=N, sd=N, maxnode=N, retain=SECONDS, trans=N, valsize=N  As in
  *               ReclaimStress; valsize is the largest value size (default 60, 1500 on disk).
  *   verbose=1   Print a line per session.
+ *   maint=0     No calls of maintain(budget); maint=1 in every round (default: three rounds of
+ *               four, bergdb 028-98).
  *   evict=S     An eviction schedule (values, every or random; evictseed=N its seed), as for
  *               every stress program (Eviction; bergdb item 001, WP J5): slots change between
  *               memory and stream while the readers run.
@@ -75,6 +83,12 @@ public class ReclaimReaders {
     final AtomicLong okGets = new AtomicLong(), okScans = new AtomicLong();
     final AtomicLong expiredAtAdmission = new AtomicLong(), expiredDuring = new AtomicLong();
     long maxFirstPos;
+    // maintain(budget)'s calls (bergdb 028-98): their own Random, the writer's only.
+    static final String MAINT = System.getProperty("maint");
+    final Random mrnd;
+    final boolean maint;
+    final int maintEvery;
+    long maintCalls, idleStretches;
 
     CutStream cutStream;
     File dir;
@@ -104,9 +118,14 @@ public class ReclaimReaders {
             segments.put(k, segs);
             keyOfSegments.put(Arrays.toString(segs), k);
         }
+        mrnd = new Random(seed * 1000003L + 28098);
+        maint = MAINT == null ? mrnd.nextInt(4) != 0 : !"0".equals(MAINT);
+        // On disk fewer calls: a cut that a call makes syncs its table first (bergdb 028-98).
+        maintEvery = DISK ? 10 + mrnd.nextInt(40) : 1 + mrnd.nextInt(20);
         config = "seed=" + seed + " sd=" + startupDistance + " maxnode=" + maxNode
                 + " keys=" + keyCount + " sessions=" + sessions + " retain=" + retainSec
-                + " readers=" + readerCount + " long=" + longKeys + " disk=" + DISK;
+                + " readers=" + readerCount + " long=" + longKeys + " disk=" + DISK
+                + (maint ? " maint=1/" + maintEvery : "");
     }
 
     // ---- Database ----
@@ -152,9 +171,34 @@ public class ReclaimReaders {
 
     // ---- Writer ----
 
+    /**
+     * A call of maintain() with a budget chosen at random, 1 to 200,000 (clamped by
+     * maintain() to 100 to 100,000; bergdb 028-98); then the frontier is published, as after
+     * a commit: the parts' times are the database's, with the model unchanged.
+     */
+    void maintain(Db db) {
+        int[] budgets = {1, 100, 300, 1000, 5000, 100000, 200000};
+        db.maintain(budgets[mrnd.nextInt(budgets.length)]);
+        maintCalls++;
+        lastCompleted = db.lookupTime(Long.MAX_VALUE);
+    }
+
+    /** An idle stretch: calls of maintain(), the clock moved on before each, no commit. */
+    void idle(Db db) {
+        idleStretches++;
+        int calls = 1 + mrnd.nextInt(8);
+        for (int c = 0; c < calls && failure.get() == null; c++) {
+            time += SEC / 10 + mrnd.nextInt((int) (SEC * 9 / 10));
+            clock.setTime(time);
+            maintain(db);
+        }
+    }
+
     void session(Db db) {
         int transCount = 10 + rnd.nextInt(Integer.getInteger("trans", 300));
         for (int t = 0; t < transCount && failure.get() == null; t++) {
+            if (maint && mrnd.nextInt(maintEvery) == 0) maintain(db);
+            if (maint && mrnd.nextInt(DISK ? 150 : 50) == 0) idle(db);
             time += SEC / 100 + rnd.nextInt((int) (SEC / 10));
             clock.setTime(time);
             Map<String, byte[]> ops = new LinkedHashMap<String, byte[]>();
@@ -387,7 +431,9 @@ public class ReclaimReaders {
     void verify(Db db, String where) {
         long now = times.get(times.size() - 1);
         long first = db.getFirstAvailableLookupTime();
-        long windowStart = now - retainSec * SEC;
+        // The database's time: the last transaction's, or later after maintain()'s calls in
+        // an idle stretch, whose parts decide cuts at their own times (bergdb 028-98).
+        long windowStart = Math.max(now, db.currentTime()) - retainSec * SEC;
         if (first > windowStart && first > times.get(0)) {
             throw new AssertionError(where + ": first available lookup time " + first
                     + " is inside the retention window, which starts at " + windowStart);
@@ -396,12 +442,15 @@ public class ReclaimReaders {
             check(db, k, Long.MAX_VALUE, where + ", latest");
         }
         long lo = Math.max(first, times.get(0));
+        // After maintain()'s calls in an idle stretch the first available lookup time may be
+        // after the last transaction's (bergdb 028-98): the lookups are then at or after it.
+        long hi = Math.max(now, lo);
         for (int j = 0; j < 300; j++) {
-            long lt = lo + (long) (rnd.nextDouble() * (now - lo));
+            long lt = lo + (long) (rnd.nextDouble() * (hi - lo));
             check(db, keys.get(rnd.nextInt(keyCount)), lt, where + ", from first available");
         }
         for (int j = 0; j < Integer.getInteger("verifyscans", 100); j++) {
-            long lt = lo + (long) (rnd.nextDouble() * (now - lo));
+            long lt = lo + (long) (rnd.nextDouble() * (hi - lo));
             scan(db, rnd, lt, 40, 0);
             if (failure.get() != null) {
                 throw new AssertionError(where + ": " + failure.get(), failure.get());
@@ -467,6 +516,7 @@ public class ReclaimReaders {
         int rounds = Integer.parseInt(args[1]);
         int fails = 0, withCut = 0;
         long gets = 0, scans = 0, atAdmission = 0, during = 0;
+        long maintRounds = 0, maintCalls = 0, idle = 0;
         long t0 = System.currentTimeMillis();
         for (long seed = first; seed < first + rounds; seed++) {
             ReclaimReaders r = new ReclaimReaders(seed);
@@ -489,7 +539,12 @@ public class ReclaimReaders {
             scans += r.okScans.get();
             atAdmission += r.expiredAtAdmission.get();
             during += r.expiredDuring.get();
+            if (r.maint) maintRounds++;
+            maintCalls += r.maintCalls;
+            idle += r.idleStretches;
         }
+        System.out.println("maintain(): " + maintRounds + " rounds with calls, " + maintCalls
+                + " calls, " + idle + " idle stretches");
         System.out.println("Done: " + rounds + " rounds, " + fails + " failures, "
                 + withCut + " rounds with a cut, " + gets + " gets and " + scans
                 + " scans correct, expired at admission " + atAdmission + ", expired during "

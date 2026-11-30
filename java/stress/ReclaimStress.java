@@ -24,6 +24,14 @@ import bergdb.stream.CutStream;
  *   - a lookup below the first available lookup time throws
  *     LookupTimeNotAvailableException.
  *
+ * Calls of Db.maintain(budget) (bergdb 028-98): in three rounds of four (chosen by the
+ * seed), between commits, in idle stretches (the clock moves on by 0.1 to 1 s before each
+ * call, no commit), before a restart and right after one, each with a budget chosen at
+ * random, 1 to 200,000 (clamped by maintain() to 100 to 100,000), so that maintain()'s parts
+ * (031-06; 027-13, section 1.10), its steps, passes and cuts, meet the same checks. Their
+ * choices come from a Random of their own, so the round's transactions are the same with
+ * maint=0; the checks then see other cuts.
+ *
  * In package bergdb.core to reach Db internals.
  *
  * Usage: java [-Dprop=value ...] -cp bergdb.jar:. bergdb.core.ReclaimStress firstSeed rounds
@@ -40,6 +48,8 @@ import bergdb.stream.CutStream;
  *               bergdb 011-04, W2) it is changed at restarts and during sessions, to 1,
  *               2, 5 s or forever (no reclaim), at random.
  *   del=0       No deletes.
+ *   maint=0     No calls of maintain(budget); maint=1 in every round (default: three rounds of
+ *               four, bergdb 028-98).
  *   verbose=1   Print a line per session: stream length, cut, first available time.
  */
 public class ReclaimStress {
@@ -68,6 +78,14 @@ public class ReclaimStress {
     boolean retainChanged;          // Whether it was ever changed from the round's retainSec.
     long maxFirst;                  // The largest first available lookup time seen so far.
     Reclaim.Stats stats;            // Of the current database.
+    // maintain(budget)'s calls (bergdb 028-98): their own Random, so that the round's
+    // transactions do not depend on them; on in the round or not; one call in maintEvery
+    // transactions; calls, idle stretches, and passes that the calls began (Stats.passD).
+    static final String MAINT = System.getProperty("maint");
+    final Random mrnd;
+    final boolean maint;
+    final int maintEvery;
+    long maintCalls, idleStretches, maintPasses;
 
     ReclaimStress(long seed) {
         this.seed = seed;
@@ -86,9 +104,13 @@ public class ReclaimStress {
         for (int i = 0; i < keyCount; i++) {
             keys.add(longKeys && i % 2 == 1 ? "/long/" + i : "/k/" + i);
         }
+        mrnd = new Random(seed * 1000003L + 28098);
+        maint = MAINT == null ? mrnd.nextInt(4) != 0 : !"0".equals(MAINT);
+        maintEvery = 1 + mrnd.nextInt(20);
         config = "seed=" + seed + " sd=" + startupDistance + " maxnode=" + maxNode
                 + " keys=" + keyCount + " sessions=" + sessions + " retain=" + retainSec
-                + " long=" + longKeys + " stop=" + stopBeforeRestart;
+                + " long=" + longKeys + " stop=" + stopBeforeRestart
+                + (maint ? " maint=1/" + maintEvery : "");
     }
 
     Db start() {
@@ -110,6 +132,8 @@ public class ReclaimStress {
         }
         db.setRetainDuration(curRetain);
         stats = db.internal().reclaim().enableStats();
+        // Right after a restart (bergdb 028-98).
+        if (maint && mrnd.nextInt(3) == 0) maintain(db);
         if (db.getFirstAvailableLookupTime() < maxFirst) {
             throw new AssertionError("the first available lookup time moved back over a "
                     + "restart: " + db.getFirstAvailableLookupTime() + " < " + maxFirst);
@@ -131,9 +155,31 @@ public class ReclaimStress {
         db.setRetainDuration(retain);
     }
 
+    /** A call of maintain() with a budget chosen at random (bergdb 028-98). */
+    void maintain(Db db) {
+        int[] budgets = {1, 100, 300, 1000, 5000, 100000, 200000};
+        int passes = stats.passD.size();
+        db.maintain(budgets[mrnd.nextInt(budgets.length)]);
+        maintCalls++;
+        maintPasses += stats.passD.size() - passes;
+    }
+
+    /** An idle stretch: calls of maintain(), the clock moved on before each, no commit. */
+    void idle(Db db) {
+        idleStretches++;
+        int calls = 1 + mrnd.nextInt(8);
+        for (int c = 0; c < calls; c++) {
+            time += SEC / 10 + mrnd.nextInt((int) (SEC * 9 / 10));
+            clock.setTime(time);
+            maintain(db);
+        }
+    }
+
     void session(Db db) {
         int transCount = 1 + rnd.nextInt(Integer.getInteger("trans", 400));
         for (int t = 0; t < transCount; t++) {
+            if (maint && mrnd.nextInt(maintEvery) == 0) maintain(db);
+            if (maint && mrnd.nextInt(50) == 0) idle(db);
             if (RCHANGE && rnd.nextInt(80) == 0) {
                 setRetain(db, randomRetain());
             }
@@ -189,7 +235,9 @@ public class ReclaimStress {
     void verify(Db db, String where) {
         long now = times.get(times.size() - 1);
         long first = db.getFirstAvailableLookupTime();
-        long windowStart = now - retainSec * SEC;
+        // The database's time: the last transaction's, or later after maintain()'s calls in
+        // an idle stretch, whose parts decide cuts at their own times (bergdb 028-98).
+        long windowStart = Math.max(now, db.currentTime()) - retainSec * SEC;
         if (!retainChanged && first > windowStart && first > times.get(0)) {
             throw new AssertionError(where + ": first available lookup time " + first
                     + " is inside the retention window, which starts at " + windowStart);
@@ -212,8 +260,11 @@ public class ReclaimStress {
             check(db, k, Long.MAX_VALUE, where + ", latest");
         }
         long lo = Math.max(first, times.get(0));
+        // After maintain()'s calls in an idle stretch the first available lookup time may be
+        // after the last transaction's (bergdb 028-98): the lookups are then at or after it.
+        long hi = Math.max(now, lo);
         for (int j = 0; j < 300; j++) {
-            long lt = lo + (long) (rnd.nextDouble() * (now - lo));
+            long lt = lo + (long) (rnd.nextDouble() * (hi - lo));
             check(db, keys.get(rnd.nextInt(keyCount)), lt, where + ", from first available");
         }
         if (EXHAUSTIVE && keyCount <= 50) {
@@ -232,7 +283,7 @@ public class ReclaimStress {
         if (!retainChanged) {
             long wlo = Math.max(windowStart, times.get(0));
             for (int j = 0; j < 100; j++) {
-                long lt = wlo + (long) (rnd.nextDouble() * (now - wlo));
+                long lt = wlo + (long) (rnd.nextDouble() * (Math.max(now, wlo) - wlo));
                 check(db, keys.get(rnd.nextInt(keyCount)), lt, where + ", in retention window");
             }
         }
@@ -267,6 +318,12 @@ public class ReclaimStress {
         for (int s = 0; s < sessions; s++) {
             session(db);
             verify(db, "session " + s + " before restart");
+            // Before a restart, and the checks again after them (bergdb 028-98).
+            if (maint && mrnd.nextInt(2) == 0) {
+                if (mrnd.nextBoolean()) idle(db);
+                else maintain(db);
+                verify(db, "session " + s + " after maintain(), before restart");
+            }
             maxCut = Math.max(maxCut, stream.getCut());
             if (VERBOSE) {
                 System.out.println("  session " + s + ": stream " + stream.getLength()
@@ -300,20 +357,27 @@ public class ReclaimStress {
         long first = Long.parseLong(args[0]);
         int rounds = Integer.parseInt(args[1]);
         int fails = 0, withCut = 0;
-        long exhaustive = 0;
+        long exhaustive = 0, maintRounds = 0, maintCalls = 0, idle = 0, maintPasses = 0;
         long t0 = System.currentTimeMillis();
         for (long seed = first; seed < first + rounds; seed++) {
             ReclaimStress r = new ReclaimStress(seed);
             if (VERBOSE) System.out.println(r.config);
+            if (r.maint) maintRounds++;
             try {
                 r.run();
                 if (r.maxCut > 0) withCut++;
                 exhaustive += r.exhaustiveChecks;
+                maintCalls += r.maintCalls;
+                idle += r.idleStretches;
+                maintPasses += r.maintPasses;
             } catch (Throwable e) {
                 fails++;
                 exhaustive += r.exhaustiveChecks;
                 if (r.maxCut > 0) withCut++;
                 if (System.getProperty("dump") != null) r.dumpKey(System.getProperty("dump"));
+                maintCalls += r.maintCalls;
+                idle += r.idleStretches;
+                maintPasses += r.maintPasses;
                 System.out.println("FAIL " + r.config);
                 for (Throwable c = e; c != null; c = c.getCause() == c ? null : c.getCause()) {
                     System.out.println("     " + c);
@@ -325,6 +389,8 @@ public class ReclaimStress {
             }
         }
         if (Audit.EVERY > 0) System.out.println(Audit.summary());   // -Daudit=N (WP J1)
+        System.out.println("maintain(): " + maintRounds + " rounds with calls, " + maintCalls
+                + " calls, " + idle + " idle stretches, " + maintPasses + " passes begun by them");
         System.out.println("Done: " + rounds + " rounds, " + fails + " failures, "
                 + withCut + " rounds with a cut, "
                 + (System.currentTimeMillis() - t0) / 1000 + " s, " + exhaustive
