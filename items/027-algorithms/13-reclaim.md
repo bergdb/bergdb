@@ -401,7 +401,18 @@ before it (`Reclaim.planPart`):
   stream before it. No condition on the stream's growth or on R div 4. A
   pass that a call begins ends by its own construction: once it is cut, a
   is before fp unless the application has written since its pStart, and
-  no call begins another. Until 031-06's merge (2026-11-27) M1 began an
+  no call begins another. So any write of the application's after a
+  pass's cut, one put of a byte among them, makes the next call begin a
+  pass that rewrites the whole live data again (028-75): after one put of
+  1 byte into a database at rest, 10 calls of `maintain(1000)` wrote 4.4
+  MB at 20,000 keys of 100 bytes, and 3 calls of `maintain(100000)` 31.9
+  MB at 100,000 keys of 200 bytes, the stream kept about the same before
+  and after (031-06's review of the landed diff, R4; the same within 1
+  percent after 028-89, 028-75's `runs/pass-f736274b.txt`). The rule
+  stays for 2026.7 (028-75, option (a), 2026-11-30; 006-38), its cost in
+  the Javadoc of `maintain(int budget)`: the calls are worth making after
+  the application has deleted or overwritten much data, not as a routine
+  after each small write. Until 031-06's merge (2026-11-27) M1 began an
   iteration of 1.3 when R div 4 had passed and its cut would release 400
   kB (028-51), which rewrote the live values of a database not written to
   in two sets in turn and missed the writes between lastPStart and the
@@ -460,8 +471,8 @@ before it (`Reclaim.planPart`):
   META, and the calls keep about META: a new database with no value, 704
   bytes, keeps 199,728 bytes after four calls; one with 20 small values,
   2,976 bytes, keeps 195,032 (031-08, UA-8; 028-83). M1 has no floor
-  (031-04); 028-75's decided (c), a floor over the live data, would
-  begin no pass there.
+  (031-04); 028-75's (c), a floor over the live data, which waits for
+  the work on the storage model (2026-11-30), would begin no pass there.
 * **M6**: decideCut(now = the part's time).
 
 A part with nothing due writes nothing and gives its time back.
@@ -953,8 +964,11 @@ not active it reads nothing.
   mass delete, up to 12 percent more stream written (026-05, section 6;
   accepted, its Q3).
 * `maintain()`'s pass (1.10) rewrites the whole live data after one small
-  put of the application's (031-06's review of the landed diff, R4;
-  028-75, open): the cost of 031-04's rule.
+  put of the application's (031-06's review of the landed diff, R4): the
+  cost of 031-04's rule, kept for 2026.7 and stated in 1.10 and the
+  Javadoc (028-75, option (a), 2026-11-30); 028-75's (c), a pass only
+  when the stream kept is a share over the live data, needs the live
+  bytes in the stream and waits for the work on the storage model.
 * The 1,024 kept times and top node ordinals (1.1): no record of reclaim's
   needs them since 031-06; their removal is 031-06's Q4.
 * Open: f's recommended values and default (026-04, chosen after 031-06's
@@ -1098,3 +1112,9 @@ the branch `028-89`.
 2026-11-30. 028-89, after Codex's review: 1.10's second condition of M1
 gated (`testPassWhenTheTakeNoLongerGains`, `DbBuilder.testMaintainTakeBytes`);
 6 and 7 with it. By an agent of lead-1130, on the branch `028-89`.
+
+2026-11-30. 028-75, option (a): 1.10's M1 states the cost of a small
+write between idle calls, a pass over the whole live data, with
+RmPassProbe's figures (measured again after 028-89); 1.10's M5 and 9
+with it, (c) waiting for the work on the storage model. By an agent of
+lead-1130, on the branch `028-75-doc`.

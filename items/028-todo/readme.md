@@ -101,7 +101,7 @@ Open
 |---|---|---|---|---|
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
 | [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
-| [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data: (c) | decision | open (designed: a record format change) |
+| [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data | decision | (a) for 2026.7 documented; (c) waits (storage model) |
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | open (designed: getStreamSpace(); Frans) |
@@ -850,3 +850,8 @@ reached the stream's last record, so that its cut drops the index nodes
 that the records before it keep dirty; at rest the stream kept is at
 most 2.04 times the live bytes in 028-65's sweep (6.60 on `main`); its
 (b) not built. Moved to Closed.
+
+2026-11-30. 028-75 decided for 2026.7: (a), the rule on `main` kept
+and its cost written in the Javadoc of `maintain(int budget)`, 027-13
+and `releases/next.md` by an agent of lead-1130 (branch `028-75-doc`);
+(c) waits for the storage-model work. Open until Frans closes it.

@@ -1,10 +1,10 @@
 028-75. Decide: one small put, then maintain() calls rewrite the whole live data
 ==============================================================================
 
-Status: decided (2026-11-28): (c); designed (2026-11-28): (c) needs a
-change of the record format, Frans's (options (c1) to (c3) and (c0)
-below, (c1) recommended); not built. Kind: Decide. Frans: to decide
-the format change.
+Status: open: for 2026.7 (a), the documents written (2026-11-30);
+(c) waits for the storage-model work (Frans, 2026-11-30); (c)'s design
+of 2026-11-28 below, not built. Kind: Decide. Frans: decision (whether
+the entry closes, and (c) later).
 Created 2026-11-27 by Frans Lundberg.
 
 What: `Reclaim.passDue` (`Reclaim.java`, M1 of `planPart`) begins a
@@ -95,6 +95,9 @@ Done when: Frans has chosen; for (b) or (c), the rule built on `main`
 (written before the decision: in the landing's step 3), with the probes above and `RmPassProbe`
 showing a small write's cost, and `before-commit.sh`, the level scripts
 and the item's sweep green; for (a), the Javadoc and 027-13 say the cost.
+Done for (a) on 2026-11-30: the Javadoc of `maintain(int budget)` in
+the Pub's `Database` and the Core's `Db`, 027-13 (1.10, 9) and
+`releases/next.md`.
 
 First step: Frans's choice among (c1), (c2), (c3) and (c0) (section 5
 of the design below); then the build, on a branch, with the gates
@@ -306,3 +309,15 @@ waste that the application queries is 028-92; the meta block, whose
 overhead is limited and well known, is an option for what the stream
 holds (11:23; 028-92). For 2026.7, proposed by the lead: the rule as it
 is, its cost in the Javadoc and 027-13 (option (a)); 006-38.
+
+2026-11-30. Decided for 2026.7: (a), the lead's default of 11:30, with
+no objection from Frans (006-38, section 4): the rule on `main` stays;
+rewriting the live data is what `maintain()` is for, and the calls
+need not stop (Frans, 09:52). (c) waits for the storage-model work
+(028-77, 028-78, 035-03); a figure of the waste that the application
+queries is 028-92. The documents written by an agent of lead-1130 on
+the branch `028-75-doc`: the Javadoc of `maintain(int budget)` (Pub
+and Core), 027-13's 1.10 and 9, `releases/next.md` (with 028-89's
+line). RmPassProbe run again on `main` at f736274b, after 028-89: the
+figures within 1 percent of 2026-11-27's (`runs/pass-f736274b.txt`).
+Open: whether it closes is Frans's.

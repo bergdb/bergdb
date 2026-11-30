@@ -921,10 +921,19 @@ public class Db implements AutoCloseable {
      * does no work by itself (010-01, P3), so with a finite retain duration the space of
      * deleted and overwritten data comes back only as the application's commits grow the
      * stream. A call continues the reclaim iteration in progress, a commit's or a call's,
-     * waits for or makes its cut, and begins a pass when none runs or waits for its cut and
+     * waits for or makes its cut, and begins a pass when none runs or waits for its cut,
      * the stream kept (getStreamLength() - getFirstAvailablePos()) still holds a record of
-     * the application's. A pass that a call begins rewrites every live value stored before
-     * it and cuts at its own start; with the application idle, the calls then go quiet.
+     * the application's, and the take before the pass is done (bergdb 028-89; 027-13,
+     * section 1.10). A pass that a call begins rewrites every live value stored before it
+     * and cuts at its own start; with the application idle, the calls then go quiet. Any
+     * write of the application's after that, one put of a byte among them, makes the next
+     * call begin another pass, which the calls that follow complete within their budgets:
+     * after one put of 1 byte into a database at rest, 10 calls of maintain(1000) wrote
+     * 4.4 MB at 20,000 keys of 100 bytes, and 3 calls of maintain(100000) wrote 31.9 MB at
+     * 100,000 keys of 200 bytes, the stream kept about the same before and after (bergdb
+     * 028-75). So the calls are worth making after the application has deleted or
+     * overwritten much data, not as a routine after each small write; a call does not tell
+     * how much it gave back.
      * 
      * <p>The budget is the work allowed in the call, in cost units: a unit is about the work
      * of writing 1 kB to the stream (Reclaim.MAINTAIN_UNIT). It is clamped to 100 .. 100,000

@@ -188,6 +188,24 @@ maintain(int budget) and reclaim
   return until they pause: call it when the application is idle.
   `Database.maintain(int)`'s Javadoc says what a caller can rely on
   (bergdb 028-84).
+* **A small write between idle calls costs a pass over the live data**
+  (bergdb 028-75, option (a), 2026-11-30). A call of `maintain(int
+  budget)` made after any write of the application's, one put of a byte
+  among them, begins a pass when none runs or waits for its cut, and the
+  calls that follow rewrite the whole live data: after one put of 1 byte
+  into a database at rest, 10 calls of `maintain(1000)` wrote 4.4 MB at
+  20,000 keys of 100 bytes, and 3 calls of `maintain(100000)` wrote 31.9
+  MB at 100,000 keys of 200 bytes, the stream kept about the same before
+  and after. So the calls are worth making after the application has
+  deleted or overwritten much data, not as a routine after each small
+  write; the Javadoc of `maintain(int budget)` says so.
+* **An idle database keeps less after the calls** (bergdb 028-89,
+  2026-11-30). A pass that the calls begin now begins once the take
+  before it has reached the stream's last record, so that its cut drops
+  the index nodes that the records before it kept dirty: in 028-65's
+  sweep a database not written to keeps at most about 2 times its live
+  bytes after the calls (2.04), where it kept up to 6.6 times. Streams
+  written without `maintain()` are the same (StreamDigest identical).
 * **Calls at a stop throw the documented exception; an interrupted
   `maintain()` waits** (bergdb 028-83, 2026-11-28). A put, a commit or a
   `maintain(int budget)` call that a stop refuses throws

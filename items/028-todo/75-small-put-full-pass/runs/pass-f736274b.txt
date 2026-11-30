@@ -1,0 +1,11 @@
+bergdb 028-75: 031-06's RmPassProbe (review-main-probes/run.sh pass) on main at f736274b, after
+028-89, 2026-11-30: one put of 1 byte into a database at rest, then maintain(budget) calls until
+five in a row write nothing; within 1 percent of runs/pass.txt's of 2026-11-27. Bytes only.
+20000 keys of 100 bytes (about 2320 kB live); to rest: 13 calls of maintain(1000) wrote 6565440 bytes; stream kept 4370128
+one put of 1 byte (its record 656 bytes), then to rest: 10 calls wrote 4399800 bytes; stream kept 4340232
+one put of 1 byte (its record 600 bytes), then to rest: 10 calls wrote 4440424 bytes; stream kept 4382512
+one put of 1 byte (its record 600 bytes), then to rest: 10 calls wrote 4449480 bytes; stream kept 4390384
+100000 keys of 200 bytes (about 21600 kB live); to rest: 5 calls of maintain(100000) wrote 33976936 bytes; stream kept 31948984
+one put of 1 byte (its record 680 bytes), then to rest: 3 calls wrote 31903960 bytes; stream kept 31642472
+one put of 1 byte (its record 608 bytes), then to rest: 3 calls wrote 31867240 bytes; stream kept 31585248
+one put of 1 byte (its record 608 bytes), then to rest: 3 calls wrote 31953240 bytes; stream kept 31672216

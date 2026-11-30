@@ -629,6 +629,16 @@ public interface Database extends AutoCloseable {
      * nothing until the application writes again. With the retain duration forever (the
      * default) there is nothing to do.</p>
      * 
+     * <p>What a later write costs: a call made after any write of the application's, one put
+     * of a byte among them, begins a new pass when no earlier one runs or waits for its cut,
+     * and the calls that follow rewrite the whole live data again, in parts within each
+     * call's budget. After one put of 1 byte into a database at rest, 10 calls of
+     * maintain(1000) wrote 4.4 MB at 20,000 keys of 100 bytes, and 3 calls of
+     * maintain(100000) wrote 31.9 MB at 100,000 keys of 200 bytes, the stream kept about the
+     * same before and after (bergdb 028-75). So the calls are worth making after the
+     * application has deleted or overwritten much data, not as a routine after each small
+     * write. A call does not tell how much it gave back.</p>
+     * 
      * <p>A pass's cut needs a meta block of the stream after the pass's start, and the
      * stream has one every 200,000 bytes; when none has come by the time the cut is due, a
      * call writes up to the next one (a part of up to 200 kB). So the calls keep at least
