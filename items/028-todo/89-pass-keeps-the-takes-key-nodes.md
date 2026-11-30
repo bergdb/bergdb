@@ -195,7 +195,9 @@ On 7d94ea40: `java/before-commit.sh` BEFORE COMMIT OK;
 model's reclaim set, C-STEP's 5,593 transactions); `java/stress/count-gates.sh
 g5` COUNT GATES OK (G5's emptied database keeps 181,208 bytes). The
 sweep, its larger runs and the RB probes ran on the prototype and again
-on 7d94ea40's jar: the same output.
+on 7d94ea40's jar: the same output. On 33d86d54, after the review's
+fixes (the hook's default is the constant, so the stream is unchanged):
+BEFORE COMMIT OK; LEVEL 3 OK.
 
 
 Log

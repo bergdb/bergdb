@@ -1094,3 +1094,7 @@ UA-8); RetainChurn's figures on `main` since 031-06 (031-02, section
 stream's last record, and why the take ends; 4 (a part's take, the
 stream kept at rest), 6, 7 and 10 with it. By an agent of lead-1130, on
 the branch `028-89`.
+
+2026-11-30. 028-89, after Codex's review: 1.10's second condition of M1
+gated (`testPassWhenTheTakeNoLongerGains`, `DbBuilder.testMaintainTakeBytes`);
+6 and 7 with it. By an agent of lead-1130, on the branch `028-89`.
