@@ -74,6 +74,20 @@ The lead:
 * 028-92's design to an agent: what is counted, how exact after a
   restart, the cost, the method's form; options and a recommendation
   in the entry, no code on `main` (10:50).
+* 028-75's documents, (a) for 2026.7: went ahead by default at 11:30,
+  after 028-89 landed, as both change 027-13 (11:33).
+* `testWarmupBeforeTheLock` failed once in a gate under load (11:47): a
+  possible break of P2, so priority 1; an agent (Opus xhigh) reproduces
+  and bisects it (class 1). It was a test bug: 028-93.
+* 2026.7's "ready to leave" checklist, by default at 13:00 (class 2): a
+  draft in 031, one section for each word of the theme (settled,
+  measured, documented, proven, well tested, no known bugs), each with
+  what `main` shows today and what is missing: the open 028 bugs; a
+  coverage report of the tests that gate; 027, the Javadoc and the
+  README checked against the code; each decision that waits for Frans,
+  with its options and why it waits; a page to start from after months
+  away. Written by an agent (Opus xhigh) in a clone; its scope is
+  Frans's to decide.
 
 
 ## 3. Progress
@@ -103,20 +117,38 @@ The lead:
   the same stream as `main`. The design landed; the prototype's code
   did not. For Frans: the form and name, (r1) or (r2), the figure
   after a restart, the release.
+* 11:17 Codex's review of 028-89: nothing above S3; its two S3 (M1's
+  second condition untested, the restart tests comparing lengths only)
+  fixed on the branch (`ff76bc5b`).
+* 11:33 UB-2: the README's "One stream" in Frans's words (`a32eaa8e`,
+  `50732f4a`); the database ID in 017-07, section 7 (`fb192cf2`).
+* 11:41 028-89 landed (`7817c198`, `ff76bc5b`; `f736274b`), BEFORE
+  COMMIT OK on the rebased tree. `night.sh` started at 11:40 on
+  `f736274b`.
+* 11:52 028-75's documents landed (`38d9dfb4`): the Javadoc of
+  `maintain(int budget)`, 027-13, `releases/next.md`.
+* 11:56 R7 in 010-04 (`c34eae29`).
+* 12:02 UA-3 landed (`0a804649`, `726befec`, `98113a4f`): the Javadoc of
+  `rw()` and of the action's types, R7 cited; no test calls
+  `maintain()` inside `rw()`. BEFORE COMMIT OK, the Pub API's Javadoc
+  checked, the e apps' quick run OK.
+* 12:08 The theme of 2026.7 in 031 (`fbe46e51`).
+* 12:10 028-93 landed (`54604267`): `testWarmupBeforeTheLock` compared
+  where the storage begins, which the write buffer's timing decides
+  (11 failures in 840 runs before 028-89, 2 in 900 after); the bytes
+  from the first available position were the same in every run, so P2
+  holds. The test compares those bytes now, and a new test forces the
+  case. BEFORE COMMIT OK on the rebased tree.
 
 
 ## 4. Waiting for Frans
 
-* **028-75 for 2026.7.** Proposed (09:52): 2026.7 keeps the rule as it
-  is (028-75's option (a)): the Javadoc of `maintain(int budget)` and
-  027-13 say that a call after any write of the application's begins a
-  pass that rewrites the live data, so that the calls are worth making
-  after deletes or overwrites of much data, not after each small
-  write. In the measured case the calls rewrote 4.4 MB (20,000 keys)
-  and 31.9 MB (100,000 keys) after a put of a byte, and the stream
-  kept stayed the same. (c), or a feedback of `maintain()` (the public
-  API), waits for the storage-model work. Default: the documents
-  written and landed after the gate, at 11:30.
+* **028-75: whether the entry closes.** (a) is documented for 2026.7
+  (`38d9dfb4`); (c), or a feedback of `maintain()` (the public API),
+  waits for the storage-model work. Proposed: the entry stays open
+  until then.
+* **2026.7's "ready to leave" checklist** (section 2): by default at
+  13:00.
 * **028-92: the waste figure's method**, from the design (028-92,
   section "Design"): recommended `getStreamSpace()` and `StreamSpace`
   (f3), the old value's size read when not in memory (r1), a lower
