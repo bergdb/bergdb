@@ -980,6 +980,39 @@ of 028-75, "Errors" and the text on durability, recovery and the tail.
   another ID a clause citing Db.start() (028-81), its home. The text on
   when it is written and written whole: unchanged. **dup, history**.
 
+
+Review fixes (2026-11-30)
+-------------------------
+
+Homes after the fixes of the review of both passes (readme, section 9):
+
+* **A4.** A Db "should not be used directly unless the highest
+  performance or a feature that the Pub API does not give is really
+  needed": the rule restored as a rule, not a description of its users.
+* **A5.** "Functionality that can be provided by using the Core API
+  should not be offered by this class": the design rule restored, with
+  its scope, the Core API.
+* **F1.** "Three settings that decide the stream's bytes are kept in the
+  stream": not every such setting (the node size and the database ID are
+  in the meta block). Each setter commits a small transaction of its own,
+  an internal one for the retain duration and the internal fraction
+  (Reclaim.setSettings: isInternal); setStartupDistance()'s is not
+  internal (Db.putStartupDistanceKv(newDistance, false)).
+* **B7, DB2.** DbBuilder: "No method of the builder sets the startup
+  distance".
+* **S1 to S10.** start(): "writes nothing, neither to the stream nor
+  created.txt", for the causes of StreamIoException, StreamFormatException,
+  DatabaseNotCreatedException and DatabaseMissingException, and "deletes
+  nothing" for StreamIoException's, stated once in the body: before the
+  first pass each of the four Throws said it.
+* **GT6.** getTrans(): "the record of each part of maintain(budget) that
+  writes", as before the second pass.
+* **T5.** Trans.Builder: "(build(); bergdb 024-10, replacing 015-40 and
+  020-24-09, U9-12)": 024-10 replaced their rule (024-10's readme).
+* **KT6.** KeyTransformation.transform(): "(bergdb 024-24, replacing
+  015-51's rule)": 015-51 left the new key unchecked, 024-24 checks it
+  (015-51's readme; 024-24's readme).
+
 Counts
 ------
 

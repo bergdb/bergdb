@@ -373,6 +373,44 @@ Over about 40 lines after the second pass, and why:
 * getOne(), 41: the eight exceptions of a read.
 
 
+## 9. Review
+
+2026-11-30: an independent review of both passes (d5270cc8..05313d20),
+read-only, every hunk. No statement lost. Its five findings, fixed in
+commit 2ef4ef26:
+
+* S2: Db's "Settings" said that each setter commits an internal
+  transaction, which setStartupDistance()'s is not, and read as if every
+  setting that decides the stream's bytes were kept under BergDB's keys
+  (the node size and the database ID are in the meta block).
+* S3: DbBuilder's class comment, "No method sets the startup distance",
+  false as read; now "No method of the builder".
+* S3: Db.start() lost "the start writes nothing" of three Throws; the
+  body's "has appended nothing" did not cover created.txt. Now stated
+  once in the body for the four refusals, the stream and created.txt.
+* S3: two citations stood beside the rule that replaced theirs:
+  Trans.Builder (015-40, U9-12 beside 024-10) and
+  KeyTransformation.transform() (015-51 beside 024-24); now "replacing".
+* S3: the Core Data API paragraph had turned the design rule
+  ("should not be offered") into a statement of fact.
+
+Figures after the fixes: 1,713 lines in all (-3.7 % from 1,779); Db
+960, its class comment 305, maintain() 67, start() 76.
+
+What it checked and found right: the first pass's fixes (Db.builder(),
+DbBuilder.start(), KeyTransformation's citation, DbConstants); maintain()'s
+three @throws against Db.assertDbStateIsActive; the citations of 027-13,
+027-11 and 027-03; the links; the class files identical before and after
+(its own `javac -g:none` comparison).
+
+A look through the agent's own diffs for the same two kinds of slip
+found two more, fixed in the same commit: the first pass had turned "It
+should not be used directly by users unless they really need ..." into
+a description ("for a user who really needs ..."), now a rule again; and
+the second pass had written of getTrans()'s copies "a part's of
+maintain(budget)" for "each part of maintain(budget) that writes".
+
+
 Log
 ---
 
@@ -392,3 +430,9 @@ Gates on 67c66b56: the stripped sources identical to d5270cc8's for the
 agree (322 insertions, 397 deletions); doclint 7 errors, the 8 of
 d5270cc8 less Db.maintain()'s, no warning; `BEFORE COMMIT OK (74 s)`
 (unit 1,787 tests, f 98, demos 14).
+
+2026-11-30. The review of both passes (section 9): its five findings
+and two of the same kind fixed in 2ef4ef26. Gates on 2ef4ef26: the stripped
+sources identical to d5270cc8's for the 7 files; `git diff --stat` and
+`git diff -w --stat` agree; doclint 7 errors, as after the second
+pass; `BEFORE COMMIT OK (78 s)` (unit 1,787 tests, f 98, demos 14).
