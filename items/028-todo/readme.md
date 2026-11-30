@@ -104,7 +104,6 @@ Open
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data: (c) | decision | open (designed: a record format change) |
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
-| [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes (028-65) | none | open |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | open (designed: getStreamSpace(); Frans) |
 
 
@@ -113,6 +112,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes: (a); at rest 2.04 (6.6) | none | done | 2026-11-30 |
 | [028-91](91-readers-oracle-heap.md) | Fix | Readers (a5) out of a 2 GB heap: the app's oracle, now a window and anchors | none | done | 2026-11-29 |
 | [028-90](90-review-of-028-83-and-o1.md) | Fix | The review of 028-83 and O1: maintain() in "Interrupts", a stop's flush, older own keys over L9, InterruptStress's maintainer | none | done | 2026-11-29 |
 | [028-65](65-idle-db-space-amplification/readme.md) | Investigate | An idle database keeps several times its live values (031-03, 9.3): measured, up to 6.6 at sd 50 MB; the fix is 028-89 | none | done | 2026-11-29 |
@@ -843,3 +843,10 @@ of transactions and anchors. Moved to Closed.
 2026-11-30. 028-92 registered by lead-1130 from Frans's decisions of
 2026-11-30 (10:37, 10:44): an in-memory figure of the stream's waste,
 not in the stream, queried by the application through the Core API.
+
+2026-11-30. 028-89 done by an agent of lead-1130 (branch `028-89`, to
+land): a pass of `maintain()` begins once the take before it has
+reached the stream's last record, so that its cut drops the index nodes
+that the records before it keep dirty; at rest the stream kept is at
+most 2.04 times the live bytes in 028-65's sweep (6.60 on `main`); its
+(b) not built. Moved to Closed.
