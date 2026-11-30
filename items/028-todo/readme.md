@@ -105,6 +105,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
 | [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes (028-65) | none | open |
+| [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | open (design) |
 
 
 Closed
@@ -838,3 +839,7 @@ the fix to try are 028-89. 028-76 done: the first block fixed on `main`
 start; BergDB's objects were about 1 MB of it at that seed, the same
 on 2026.6 and before and after 031-06. The oracle now keeps a window
 of transactions and anchors. Moved to Closed.
+
+2026-11-30. 028-92 registered by lead-1130 from Frans's decisions of
+2026-11-30 (10:37, 10:44): an in-memory figure of the stream's waste,
+not in the stream, queried by the application through the Core API.

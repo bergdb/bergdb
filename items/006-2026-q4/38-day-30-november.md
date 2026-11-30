@@ -32,12 +32,24 @@ Frans, 2026-11-30:
   is for; the calls need not stop; `maintain()` gives the application
   no feedback on how much work is needed or how useful a call was
   (09:52).
+* No runtime state stored in each record, for performance and
+  simplicity; the deterministic stream (P2) stays. State in memory
+  that is not deterministic, which the application can query, is
+  allowed: for example how much of the stream kept is waste
+  (unreachable nodes), for the application to decide whether to call
+  `maintain()` (10:37).
+* The waste figure becomes a new entry, 028-92, in 028 for now (it may
+  move to 017 or elsewhere), and goes into the Core API first, which
+  may change faster than the Pub API (10:44).
 
 The lead:
 
 * 028-89 is open with no decision needed (an investigation, no format
   change): an agent prototypes its fix (a) and measures it with
   028-65's sweep (class 1, 10:30).
+* 028-92's design to an agent: what is counted, how exact after a
+  restart, the cost, the method's form; options and a recommendation
+  in the entry, no code on `main` (10:50).
 
 
 ## 3. Progress
@@ -58,6 +70,8 @@ The lead:
   kept stayed the same. (c), or a feedback of `maintain()` (the public
   API), waits for the storage-model work. Default: the documents
   written and landed after the gate, at 11:30.
+* **028-92: the waste figure's method** (the name, the form, the
+  release), from the design's options when it is written.
 * Still open from 006-37: 028-77, 028-78 (with 035-03), UB-2, UA-3,
   the theme's wording for 2026.7, P2's text in 010.
 
