@@ -1,7 +1,9 @@
 028-98. Implement: the gaps in the checks that the audit 030-41 found
 =====================================================================
 
-Status: open. Kind: Implement. Frans: none.
+Status: open; items 1 to 4 built on the branch `028-98-check-gaps`
+(2026-11-30), not yet on `main`; 5 to 8 open. Kind: Implement. Frans:
+none.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the audit of the proof claim against `main` (030-41, 2026-11-30)
@@ -57,7 +59,106 @@ and 1 (`maintain()` calls in `ReclaimStress`), as they decide what the
 nightly reclaim checks reach.
 
 
+Result, 2026-11-30
+------------------
+
+Items 1 to 4, on the branch `028-98-check-gaps` (from `main` at
+35ac0991), one commit each (A for 2, B for 1, C for 3, D for 4). All
+checks are functional. No change to the product, to `lean/`, to the
+trace format (027-02), to 030-26 or 030-38; no hook added.
+
+**Item 2 (A).** `TraceExport` prints, with reclaim, a line `Reclaim
+kinds` on stdout (outside the trace): run A's records with a step in a
+commit's record, with a step in a part's record, and the passes that
+`maintain()` began, by M1's first condition (D of the stream's last
+record only) and by its second (the take no longer gains), told by the
+plan's `passD` (`Reclaim.RecordPlan`). `conformance.sh` sums the line in
+the reclaim and crash sets' summaries, and the reclaim set fails if it
+has no step in a commit's record, none in a part's record, or no pass
+that `maintain()` began (not with `ONLY`, which runs one
+configuration). `level3.sh` prints the line. On the reclaim set, 5
+seeds: steps in a commit's record 532, in a part's record 813, passes
+begun by `maintain()` 105 (first condition 105, second 0), in 40 traces.
+The passes are all `r-maint-sd`'s (20 in seed 1); `r-maint`, with a
+startup distance of 200 bytes, begins none: its iterations are the
+commits'. So no new trace case was needed. The crash set: `c-maint`
+has steps in parts and no pass; it is not gated. With `r-maint-sd`
+removed by hand in a scratch copy, the set fails:
+`CONFORMANCE FAILED: the reclaim set has no pass that maintain() began
+(the line Reclaim kinds of build/traces/reclaim/*.export.txt)`.
+The set's time is the same: 2 min 28 s before and after (export
+87 s and check 350 s in total, PAR=4).
+
+**Item 1 (B).** `ReclaimStress` and `ReclaimReaders` call
+`maintain(budget)` in three rounds of four, from a `Random` of their own,
+so that a round's transactions are those of `maint=0`: calls between
+commits (one in 1 to 20 transactions, by round; on disk in
+`ReclaimReaders` one in 10 to 49), idle stretches of 1 to 8 calls with
+the clock moved on 0.1 to 1 s before each and no commit, and in
+`ReclaimStress` calls before a restart, with the checks again before it,
+and right after one; budgets at random from 1 to 200,000 (clamped to 100
+to 100,000). The oracles check after them as after commits. Two changes
+of the checks follow from the parts' own times: the retention window
+starts at the database's time (`Db.currentTime()`), which the parts move
+past the last commit's, and the lookups are at or after the first
+available lookup time, which a pass's cut in an idle stretch can move
+past the last commit's. `ReclaimReaders` publishes its frontier after
+each call. In `level3.sh`'s step 2 (4 x 50 rounds): 153 rounds with
+calls, 134,111 calls, 11,177 idle stretches, 7,699 passes begun by them,
+0 failures. `LargeReclaimRun` (week.sh's long run) is left without
+calls: its space envelope (6 L0 + H_R) and its clock slots are made for
+the commits' path, and a pass that a call begins rewrites the whole live
+data (at 10 million keys several GB), so calls there need their own
+envelope and a new measure of the lane, not a small change of the same
+kind.
+
+Times (the steps of `level3.sh` full, as it runs them): ReclaimStress
+10 s before (`maint=0`), 19 s after; ReclaimReaders 70 s before, 90 s
+after (its disk run; the two in memory 7 and 6 s before, 8 and 6 s
+after). `level3.sh` full took 11 min 17 s after (A to C).
+
+**Item 3 (C).** `ReclaimMaintainTester.testPassWhenTheTakeNoLongerGains`
+reads, after the pass that M1's second condition began and its cut,
+every key of `fillSmall()` in both runs, at the latest time and at the
+first available lookup time, and compares with the values put (the
+first 1,800 absent, the other 200 and `/a.txt` with their values); and
+again after a restart of each, whose cold reads go to the cut stream. A
+changed expectation makes it fail (checked by hand).
+
+**Item 4 (D).** `TraceExport`'s `shape=long16` gives keys of 2 to 16
+segments, a quarter of them of 111 bytes, 16 segments (L2), sharing
+prefixes; `shape=own1024` puts among them, every eighth key, BergDB's
+own keys under `/#` of 1,024 bytes, 147 segments (L9), through
+`Trans.Builder`'s internal calls. No new trace line: a key is its
+segments. `treeconf.sh`'s small set has both (`long16`, `own1024`), so
+`level2.sh` runs the tree checker (step 8), the contract and bridge
+checkers (8b) and pecmp (8c) on them; the checkers accept them as they
+are. Seed 1: 72 operations on keys of 16 segments (`long16`), 34 on
+keys of 147 (`own1024`). Not done: a trace of the reclaim set with long
+keys (the contract checker meets copies in `night.sh` only, as before).
+
+**Gates**, in a clone, on the branch's tree after D (d8d62386):
+`java/before-commit.sh`: BEFORE COMMIT OK (73 s); `java/stress/level2.sh`:
+LEVEL 2 OK (14 min 2 s; treeconf's small set 90 traces, contract,
+bridge and pecmp with 0 failures); `java/stress/level3.sh`: LEVEL 3 OK
+(11 min 18 s); `java/stress/level4.sh`: LEVEL 4 OK (10 min 49 s; its
+ReclaimStress with forced eviction schedules and the audit, 60 rounds
+each, and its five ReclaimReaders runs, now with `maintain()`, 0
+failures). After A to C, before D: BEFORE COMMIT OK and LEVEL 3 OK.
+`LargeReclaimRun` was not changed, so `large.sh` was not run.
+
+**Found**: nothing. Every new check passed on the release's code.
+
+What is left of 1 to 4: a trace case of M1's second condition (it needs
+`DbBuilder.testMaintainTakeBytes` in `TraceExport` and calls in idle
+stretches; the unit test of C covers it); `maintain()` in
+`LargeReclaimRun` (above).
+
+
 Log
 ---
 
 2026-11-30. Registered by lead-1130 from the audit 030-41.
+
+2026-11-30. Items 1 to 4 built on the branch `028-98-check-gaps` by an
+agent of lead-1130 (Result).
