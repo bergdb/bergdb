@@ -14,10 +14,8 @@ import bergdb.pub.util.Job;
  * </pre>
  *
  * <p>start() creates the index and starts its build; join() waits until the index is built
- * and active, and throws {@link bergdb.pub.util.IndexBuildException} if the build failed
- * (see start()).</p>
- *
- * <p>Each call is checked at once, in the order given. The builder is spent after start(),
+ * and active, and throws {@link bergdb.pub.util.IndexBuildException} if the build failed.
+ * Each call is checked at once, in the order given. The builder is spent after start(),
  * whatever it threw.</p>
  *
  * <p><b>The index function.</b> The index is a function of the data: each value v at a key of
@@ -27,28 +25,26 @@ import bergdb.pub.util.Job;
  * <li>If the key has a suffix other than ".obj", or v is not a stored object (a value whose
  *     first byte is the header of the object format, 0x82, and that passes the format's full
  *     check), v has no entry. A String value never is an object; a byte[] value that passes
- *     the check is taken as one. An object of the format of BergDB 2026.3 and before is
- *     refused: a byte[] put of it in an indexed directory throws DataFormatException, and a
- *     build over it fails. A put over it and a delete of it work: it has no entry, as no
- *     index of this version indexed one, so a user can replace or delete it, also after a
- *     build that failed over it. It is told by its structure, "bergo", the version 1, a field
- *     count and a field table that fits the value, so a value that only starts with "bergo"
- *     and the version 1 is not one. A String put is never taken for one, but a build reads
- *     the stored bytes alone: a String or a byte[] whose bytes happen to be a whole object of
- *     format 1, such as "bergo" and the chars U+0001, U+0000 and U+0000, fails it as one
+ *     the check is taken as one. An object of the format of BergDB 2026.3 and before (format
+ *     1, told by its structure as Connection.get() says) is refused: a byte[] put of it in an
+ *     indexed directory throws DataFormatException, and a build over it fails. A String put
+ *     is never taken for one, but a build reads the stored bytes alone: a String or a byte[]
+ *     whose bytes happen to be a whole object of format 1 fails it as one. A put over such an
+ *     object and a delete of it work: it has no entry, as no index of this version indexed
+ *     one, so a user can replace or delete it, also after a build that failed over it
  *     (bergdb 020-08, section 3).</li>
  * <li>Each level's field is followed in the stored object; each part of a nested path but
  *     the last must name a field that holds an object. The value found must be of the
  *     level's stored kind: an integer for "long" (Java's long, int, short, byte and char
  *     fields), a double but NaN for "double" (Java's double and float; a float is stored as
  *     the double of its value, exactly, so a float field of 0.1f is found by eq(0.1f), not
- *     by eq(0.1), as 0.1f is 0.10000000149011612; bergdb 020-24-12, U12-6), a string for
+ *     by eq(0.1): the package's {@linkplain bergdb.pub##objects Objects}), a string for
  *     "string", bytes for "bytes" (byte[]). No kind is converted to another; a boolean, an
  *     array or an object gives no entry; an absent field gives no entry.</li>
  * <li>If the levels' encodings take more than 111 bytes in all (L6, as a key; the package's
  * {@linkplain bergdb.pub##limits Limits}), a put of v is refused with
  * IllegalArgumentException, and a build over a v put before the index gives it no entry
- * (4,096 bytes and no entry until release 2026.5; bergdb 024-17, QL4).</li>
+ * (bergdb 024-17, QL4).</li>
  * </ol>
  *
  * <p>The order of a level: "long" by the numbers; "double" by the numbers, -0.0 as 0.0 (one
@@ -123,13 +119,9 @@ public interface IndexBuilder {
      * before it is durable (Database.sync()) can undo it: the index is then absent, as before
      * the call.
      *
-     * <p>If the build fails, the job's join() throws an IndexBuildException, each time it is
-     * called, and its getStatus() gives FAILED (Job.join()). A build fails when the index is
-     * deleted while it builds; when it meets a value that it cannot index, an object of the
-     * format of BergDB 2026.3 and before (rule 1 above; the exception's cause is a
-     * DataFormatException); or when it meets another exception, a bug (the cause). The
-     * database goes on; an index that was not deleted stays, and the next start builds it
-     * again.</p>
+     * <p>If the build fails, as over an object of the format of BergDB 2026.3 and before
+     * (rule 1 above), the job's join() throws an IndexBuildException (Job.join()), whose
+     * class comment says when a build fails and what follows; the database goes on.</p>
      *
      * <p>A build is paced, by design, so that the application's writers and readers go on
      * (bergdb 020-10, section 6.1): it runs in steps, each a transaction that reads at most 25

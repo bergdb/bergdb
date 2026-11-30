@@ -4,7 +4,7 @@ package bergdb.pub.util;
  * The build of a user index, in this process (bergdb 020-10, section 3.2): from
  * IndexBuilder.start(), or from Database.indexJob(name). join() waits until the build ends,
  * and throws IndexBuildException if the build failed, as Future.get() throws for a task that
- * failed; getStatus() never throws, and follows a build without exceptions.
+ * failed; getStatus() never throws.
  * 
  * @author Frans Lundberg
  */
@@ -29,12 +29,9 @@ public interface Job {
      * undone too, the index is absent (IndexBuilder.start(); bergdb 020-24-08, U8-10).
      *
      * <p>If the build failed, the method throws IndexBuildException instead, each time it is
-     * called, also on the job that Database.indexJob(name) gives later. A build fails when
-     * the index was deleted while it was building, when the build met data that it cannot
-     * index, such as an object of the format of BergDB 2026.3 and before, or when it met
-     * another exception, a bug. The exception's status is FAILED, and its cause is the
-     * exception that failed the build (none for a deletion). The database goes on; see
-     * IndexBuildException. getStatus() tells of a failure without an exception.</p>
+     * called, also on the job that Database.indexJob(name) gives later; IndexBuildException
+     * says when a build fails, what it holds and what follows. getStatus() tells of a failure
+     * without an exception.</p>
      *
      * @return The status: ACTIVE, or BUILDING after a stop or a failure of the database, or
      *     an interrupt.

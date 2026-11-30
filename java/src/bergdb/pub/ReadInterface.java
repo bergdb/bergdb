@@ -26,18 +26,11 @@ public interface ReadInterface {
     public boolean exists(String key) throws DbException;
     
     /**
-     * Gets the object stored under the key, created from 'clazz', or null if no entry
-     * exists for the key.
-     *
-     * <p>A byte[] returned (by byte[].class, or by Object.class at a value of bytes) is
-     * the database's own array, not a copy: do not change it. A change of it changes
-     * what later reads return, in every connection, until the value leaves memory or
-     * the database restarts, while the stream keeps the committed bytes. To change
-     * the bytes, copy them first, with clone() (bergdb 015-47).</p>
-     *
-     * <p>A class other than String, byte[], DbObject and Object is a Data Object class, or a
-     * primitive, its wrapper or an array class for a value put as one, and the stored object
-     * is converted to it as by Connection.get() (bergdb 020-09).</p>
+     * Gets the value at the key as an object of 'clazz', or null if no entry exists for the
+     * key, as Connection.get() does: a class other than String, byte[], DbObject and Object
+     * is a Data Object class, or a primitive, its wrapper or an array class for a value put
+     * as one (bergdb 020-09). A byte[] returned is the database's own array: do not change
+     * it (Connection.get(); bergdb 015-47).
      *
      * @throws ObjectCreationException  As Connection.get().
      * @throws DataFormatException  As Connection.get(), for a value read as a String that

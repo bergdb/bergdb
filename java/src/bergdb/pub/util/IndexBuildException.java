@@ -13,7 +13,8 @@ package bergdb.pub.util;
  * <li>it met data that it cannot index, such as an object of the format of BergDB 2026.3 and
  *     before: the cause is a DataFormatException, or an InternalDataException for corrupt
  *     internal data (see IndexBuilder);</li>
- * <li>it met any other RuntimeException, a bug in BergDB: that exception is the cause.</li>
+ * <li>it met any other RuntimeException, neither a stop of the database nor a refusal, a bug
+ *     in BergDB: that exception is the cause.</li>
  * </ul>
  *
  * <p>The database goes on. A deleted index is gone. Any other index whose build failed stays,

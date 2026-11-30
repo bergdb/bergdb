@@ -25,14 +25,10 @@ package bergdb.pub;
  * </ul>
  *
  * <p>An object is a value at an object key (a key without a suffix, or with ".obj") that
- * is a stored object: it starts with the object format's header and passes the format's
- * full check. A byte[] put at an object key that passes that check is taken as an
- * object. So is an object of BergDB 2026.3 and before (format 1), told by its structure,
- * "bergo", the version 1, a field count and a field table that fits the value: next()
- * refuses it as get() does, and String.class leaves it out. A value that only starts with
- * "bergo" and the version 1, as a String may, is not one; a String or a byte[] whose bytes
- * happen to be a whole object of format 1, such as "bergo" and the chars U+0001, U+0000
- * and U+0000, is (bergdb 020-08, section 3).</p>
+ * is a stored object, as Connection.get() tells one (bergdb 020-08, section 3): a byte[]
+ * put at an object key that passes the format's check is taken as an object, and so is an
+ * object of BergDB 2026.3 and before (format 1), which next() refuses as get() does and
+ * String.class leaves out.</p>
  *
  * <p><b>The lookup time.</b> t is the connection's lookup time, resolved to an actual time
  * at the call of Connection.usePrimary(), as a get() resolves it; every iterator of the
@@ -45,10 +41,10 @@ package bergdb.pub;
  * Database.setRetainDuration()) throws LookupTimeNotAvailableException from its iterator's
  * hasNext() or next(). After Database.stop(), an iterator throws IllegalDbStateException
  * from hasNext() or next() at its next read from the database, after the values that it
- * read before (bergdb 020-24-03, U3-5). A value that the type cannot be made from throws
- * from next() what get() throws: ObjectCreationException, or DataFormatException for a
- * value read as a String that is not well-formed UTF-8 (bergdb 021-06); the iterator can
- * go on after it.</p>
+ * read before (Database.stop(); bergdb 020-24-03, U3-5). A value that the type cannot be
+ * made from throws from next() what get() throws: ObjectCreationException, or
+ * DataFormatException for a value read as a String that is not well-formed UTF-8 (bergdb
+ * 021-06); the iterator can go on after it.</p>
  *
  * <p>An iterator holds nothing to release, and has no close(): no lock, no file, and no
  * hold on reclaim, whose cuts may pass its lookup time as said above; in memory, only its

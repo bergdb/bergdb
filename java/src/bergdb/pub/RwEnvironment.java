@@ -1,25 +1,22 @@
 package bergdb.pub;
 
 /**
- * Transaction environment for a read-write transaction (rw-transaction).
- * The action of an rw-transaction uses this environment to get/set database key-value entries,
- * and to set the outputs of the transaction: its results for the caller.
- * The environment is valid only while Action.run() runs; a call to it after that
- * throws IllegalStateException.
- * Of several puts and deletes of one key in the action, the last one counts, as in a
+ * The environment of a read-write transaction (Connection.rw()): the action reads and writes
+ * the database's entries through it, and sets the transaction's outputs, its results for the
+ * caller. Of several puts and deletes of one key in the action, the last one counts, as in a
  * WBuilder (bergdb 015-40, 020-25).
  *
  * <p>Threads (bergdb 021-21). The action may use the environment from several threads
  * while it runs, such as a parallel stream over keys, or a task that it hands the
  * environment to and waits for. Their reads and writes are taken one at a time: each read
  * is at the transaction's read time and in its read set, each put and delete is in the
- * transaction, and of several of one key the last one taken counts. The environment is closed when the
- * action returns or throws, before the commit, for every thread: a call after that, or one
- * that has not made its change by then, throws IllegalStateException and changes nothing,
- * so the action should wait for its threads before it returns. Each run of the action has
- * an environment of its own: one kept from an earlier run stays closed. The action waits on
- * these threads only, and the work that it hands them is short, as its own is
- * (Connection.rw(); bergdb 010-R7).</p>
+ * transaction, and of several of one key the last one taken counts. The environment is
+ * valid only while Action.run() runs: it is closed when the action returns or throws, before
+ * the commit, for every thread, and a call after that, or one that has not made its change
+ * by then, throws IllegalStateException and changes nothing, so the action should wait for
+ * its threads before it returns. Each run of the action has an environment of its own: one
+ * kept from an earlier run stays closed. The action waits on these threads only, and the
+ * work that it hands them is short, as its own is (Connection.rw(); bergdb 010-R7).</p>
  *
  * <p>Refused calls (bergdb 024-27, QR1). A put or a delete that throws
  * IllegalArgumentException, for its arguments or a limit (the package's
@@ -38,21 +35,14 @@ package bergdb.pub;
 public interface RwEnvironment extends ReadInterface {
     
     /**
-     * Gets the object stored under the key, created from 'clazz', or null if no entry
-     * exists for the key.
-     *
-     * <p>A byte[] returned (by byte[].class, or by Object.class at a value of bytes) is
-     * the database's own array, not a copy: do not change it. A change of it changes
-     * what later reads return, in every connection, until the value leaves memory or
-     * the database restarts, while the stream keeps the committed bytes. To change
-     * the bytes, copy them first, with clone() (bergdb 015-47).</p>
+     * Gets the value at the key as an object of 'clazz', or null if no entry exists for the
+     * key, as Connection.get() does: a class other than String, byte[], DbObject and Object
+     * is a Data Object class, or a primitive, its wrapper or an array class for a value put
+     * as one (bergdb 020-09). A byte[] returned is the database's own array: do not change
+     * it (Connection.get(); bergdb 015-47).
      *
      * <p>The action's reads read one state, the latest as of its first read: they do not
      * see the transaction's own puts and deletes (bergdb 018-04, Q1).</p>
-     *
-     * <p>A class other than String, byte[], DbObject and Object is a Data Object class, or a
-     * primitive, its wrapper or an array class for a value put as one, and the stored object
-     * is converted to it as by Connection.get() (bergdb 020-09).</p>
      *
      * @throws ObjectCreationException  As Connection.get(): the action's exception, which
      *             ends the action unless the action catches it; an action that catches it
@@ -78,42 +68,38 @@ public interface RwEnvironment extends ReadInterface {
     public boolean exists(String key);
     
     /**
-     * Deletes a database entry if it exists, otherwise, this method does nothing.
+     * Deletes the key's entry in the transaction if it exists; otherwise, this method does
+     * nothing.
      * 
      * @param key Key of the database entry to delete.
      * @throws IllegalArgumentException if 'key' is null or otherwise of an invalid format,
      *             or has more than 111 bytes as stored (L2; the package's
-     *             {@linkplain bergdb.pub##limits Limits}).
-     *             A refused call changes nothing; the action decides what follows (the
-     *             class Javadoc, "Refused calls").
+     *             {@linkplain bergdb.pub##limits Limits}). A refused call changes nothing;
+     *             the action decides what follows (the class comment, "Refused calls").
      */
     public void delete(String key);
     
     /**
-     * Sets the key-value entry with the given key to the provided object. A byte[] is
-     * copied at the put: the caller may change or reuse its array afterwards.
-     *
-     * <p>A String, and each string in an object, is Unicode text, stored as well-formed
-     * UTF-8, as for WBuilder.put() (the package's {@linkplain bergdb.pub##strings Strings}).</p>
-     *
-     * <p>An object, a value that is neither a String nor a byte[], is put only at an object
-     * key, one without a suffix or with ".obj"; at a key with another suffix the put throws
-     * IllegalArgumentException, as for WBuilder.put() (the package's
-     * {@linkplain bergdb.pub##objects Objects}).</p>
-     *
-     * <p>With key replace on, as the connection had it at rw(), each "${transactionTime}" in
-     * the key is replaced by the transaction's time, the time of the run that commits
-     * (Connection.setEnableKeyReplace(); bergdb 020-24-02, I-6).</p>
+     * Puts the object at the key in the transaction, as WBuilder.put() does. A byte[] is
+     * copied at the put: the caller may change or reuse its array afterwards. A String, and
+     * each string in an object, is stored as well-formed UTF-8 (the package's
+     * {@linkplain bergdb.pub##strings Strings}), and an object is put only at an object key,
+     * one without a suffix or with ".obj" (the package's
+     * {@linkplain bergdb.pub##objects Objects}). With key replace on, as the connection had
+     * it at rw(), each "${transactionTime}" in the key is replaced by the transaction's time,
+     * the time of the run that commits (Connection.setEnableKeyReplace(); bergdb 020-24-02,
+     * I-6).
      *
      * @see WBuilder#put(String, Object)
      * @throws IllegalArgumentException if 'key' is null or otherwise of an invalid format,
      *             or has more than 111 bytes as stored (L2).
      * @throws IllegalArgumentException if 'object' is null, or if it is a String with a
-     *             lone surrogate or over 8 MiB (L4), or an object with a string that has one, as
-     *             for WBuilder.put() (bergdb 019-44, 021-04; 020-08, section 3); or if the
-     *             object cannot be stored exactly, as for WBuilder.put() (bergdb 020-09).
-     *             A refused call changes nothing; the action decides what follows (the
-     *             class Javadoc, "Refused calls").
+     *             lone surrogate or over 8 MiB (L4), or an object with a string that has one,
+     *             or an object put at a key with another suffix, as for WBuilder.put() (bergdb
+     *             019-44, 021-04; 020-08, section 3); or if the object cannot be stored
+     *             exactly, as for WBuilder.put() (bergdb 020-09). A refused call changes
+     *             nothing; the action decides what follows (the class comment, "Refused
+     *             calls").
      */
     public void put(String key, Object object);
     
