@@ -73,12 +73,11 @@ import bergdb.stream.ReadBelowFirstPosException;
  * <p>A Db gives access to the data of one database. It is the main class of the internal
  * low-level implementation, and should not be used directly unless the highest performance or
  * a feature that the Pub API does not give is really needed. Four methods read and write the
- * data, the <i>Core Data
- * API</i>: getOne(), getMany(), getTrans() and execute(); the consumer of the Core Layer calls
- * only them to read and write data. They form a narrow waist with a large code base under it
- * and a large code base above it, and are believed to be feature complete: every feature
- * wanted from the database can be built on them. Functionality that can be provided by using
- * the Core API should not be offered by this class.</p>
+ * data, the <i>Core Data API</i>: getOne(), getMany(), getTrans() and execute(); the consumer
+ * of the Core Layer calls only them to read and write data. They form a narrow waist with a
+ * large code base under it and a large code base above it, and are believed to be feature
+ * complete: every feature wanted from the database can be built on them. Functionality that
+ * can be provided by using the Core API should not be offered by this class.</p>
  * 
  * <p><b>Opening a database</b> (bergdb 020-24-09, U9-6). A Db runs on one stream, the
  * AppendOnlyStream that DbBuilder.mainStream() takes: for a database in a directory, a
@@ -2765,19 +2764,18 @@ public class Db implements AutoCloseable {
      * Reclaim's work (setRetainDuration()) rides in the records of the actions, a commit's,
      * the application's own, and the record of each part of maintain(budget) that writes
      * (bergdb 031-06; 027-03, section 8.5), so that getValueNodes() of a commit's StoredTrans
-     * can list, beside the
-     * transaction's own puts and deletes, the values that reclaim copied forward in that
-     * record, each with its key and the copy mark (StoredValueNode.isCopy() true; bergdb
-     * 027-03, section 12), and reclaim's own keys under "/#i/dreclaim/" that the record
-     * writes, its row and its table, without the mark (Keys and the layers above). So of a
-     * user transaction's StoredTrans, its own puts and deletes are the value nodes without
-     * the mark but those under "/#i/dreclaim/"; a copy is never at a key of the
+     * can list, beside the transaction's own puts and deletes, the values that reclaim copied
+     * forward in that record, each with its key and the copy mark (StoredValueNode.isCopy()
+     * true; bergdb 027-03, section 12), and reclaim's own keys under "/#i/dreclaim/" that the
+     * record writes, its row and its table, without the mark (Keys and the layers above). So
+     * of a user transaction's StoredTrans, its own puts and deletes are the value nodes
+     * without the mark but those under "/#i/dreclaim/"; a copy is never at a key of the
      * transaction's own (bergdb 031-08, UA-6: up to 60 value nodes listed for 20 puts). The
      * StoredTrans's time (tt) is the commit's. A copied value is read from the record that
      * copied it, so that a get's tpos is that record's, a commit's or a part's. The
-     * transaction that wrote the value is found by a get of the key at that record's time
-     * less one unit, which gives the value as the copy read it and that value's tpos, again
-     * a copy's if reclaim had copied it before, while that time is not before
+     * transaction that wrote the value is found by a get of the key at that record's time less
+     * one unit, which gives the value as the copy read it and that value's tpos, again a
+     * copy's if reclaim had copied it before, while that time is not before
      * getFirstAvailableLookupTime(); the Pub API's Connection.transactionInfo() does so
      * (bergdb 021-17), and lists a record's KVs without its copies.</p>
      *
