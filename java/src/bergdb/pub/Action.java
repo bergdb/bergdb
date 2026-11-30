@@ -18,7 +18,7 @@ public interface Action {
      * <p>If this method throws a RuntimeException, or any other Throwable that is not an
      * Error, such as a checked exception thrown without a declaration, nothing is written,
      * rw() throws it as it is, and the database goes on; an Error fails the database
-     * (Database, "Errors"; bergdb 020-24-11, U11-7).</p>
+     * (the package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-11, U11-7).</p>
      *
      * <p>The transaction is made of the reads and writes through env only. A call of a
      * Connection, this one or another, or of the Database inside this method, such as a

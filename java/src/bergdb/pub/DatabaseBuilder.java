@@ -147,13 +147,15 @@ public interface DatabaseBuilder {
      * refused by a check of the stream writes nothing to the stream or created.txt (bergdb
      * 028-70). On a full disk a start may therefore be refused,
      * with a StreamIoException, or may work, and the database then fails at the first write
-     * that needs room (Database, "Errors"; bergdb 020-24-08, U8-2).</p>
+     * that needs room (the package's {@linkplain bergdb.pub##errors Errors}; bergdb
+     * 020-24-08, U8-2).</p>
      *
      * <p>BergDB has no encryption since release 2026.4 (bergdb 020-28; the package's
      * {@linkplain bergdb.pub##encryption Encryption}). A database that an earlier release
      * encrypted, with a crypto key, is refused, and the start has opened, created and written
      * nothing: its created.txt names the key, and start() throws a VersioningStreamException,
-     * a StreamFormatException, that says so; without its created.txt, start() reads the stream,
+     * a StreamFormatException, that says so; without its created.txt, start() reads the
+     * stream,
      * whose first bytes read are not those of a BergDB stream, and throws a
      * StreamFormatException that names this case among the likely causes. Its data can be
      * moved with the earlier release, as the release notes of 2026.4 say.</p>
@@ -171,9 +173,11 @@ public interface DatabaseBuilder {
      *             A read or a write that fails on the storage during the start, as on a full
      *             disk or with a stream file missing, throws the storage's exception, a
      *             StreamIoException, or a StreamFormatException for a damaged stream
-     *             (Database, "Errors"; bergdb 020-24-08, U8-2); a StreamIoException also for a
+     *             (the package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-08,
+     *             U8-2); a StreamIoException also for a
      *             file before a gap in the stream's files that is not the database's
-     *             (Database, "The files"; bergdb 028-66), and for stream files and a
+     *             (the package's {@linkplain bergdb.pub##files The files}; bergdb 028-66),
+     *             and for stream files and a
      *             created.txt of two databases, created.txt naming another database ID than
      *             the first stream file's (bergdb 028-81), and the start has then deleted and
      *             written nothing.

@@ -1,7 +1,8 @@
 package bergdb.pub.util;
 
 /**
- * <p>Thrown when the database has failed, as Database's Javadoc says ("Errors"): its
+ * <p>Thrown when the database has failed, as the package's
+ * {@linkplain bergdb.pub##errors Errors} says: its
  * environment failed (an I/O error or corrupt data in the storage, an Error such as an
  * OutOfMemoryError) or a bug, in a read, a transaction or a sync, or a transaction failed
  * after its checks, after which a transaction is never rolled back. The cause is that
@@ -9,7 +10,7 @@ package bergdb.pub.util;
  * Error itself, and the later calls this exception with the Error as the cause (bergdb
  * 019-10). After a failure the database refuses every later transaction and read with this
  * exception, and the application should end its process; what the next start recovers, and
- * which calls still work, Database's "Errors" says (bergdb 005-01, 005-30).</p>
+ * which calls still work, "Errors" says (bergdb 005-01, 005-30).</p>
  *
  * <p>A read whose lookup time has expired (LookupTimeNotAvailableException) does not fail
  * the database, nor does a read that runs while the database is stopping.</p>

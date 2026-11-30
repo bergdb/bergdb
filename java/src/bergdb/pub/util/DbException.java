@@ -18,7 +18,7 @@ package bergdb.pub.util;
  * or a sync, an I/O error or corrupt data (bergdb 005-30): the call throws a
  * DbFailedException with the StreamIoException or the StreamFormatException as the
  * cause. An Error, such as an OutOfMemoryError, fails the database too, and is thrown as
- * it is (bergdb 019-10; Database, "Errors").</p>
+ * it is (bergdb 019-10; the package's {@linkplain bergdb.pub##errors Errors}).</p>
  * 
  * <p>Malformed internal data, under BergDB's keys, which only a write through the Core's Db
  * makes, is refused: the read or the start that meets it throws InternalDataException, the

@@ -7,164 +7,20 @@ import bergdb.pub.util.Job;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * <p>A started BergDB database. The sections below say what concerns the whole database:
- * errors, the files and the directory, a backup, what a crash keeps, interrupts, stopping,
- * what a started database holds, and its settings.</p>
- *
- * <p><b>Errors</b> (bergdb 019-10). BergDB assumes a sound environment: correct
- * storage, which returns the bytes written to it, and enough memory and stack for its work.
- * Its checksums and checks find some damage of the stored bytes, not all: they are a best
- * effort, and damage that passes them gives wrong values with no error. Only a cut tail, as
- * after a crash or a power loss, is recovered. BergDB does not try to recover when the
- * environment fails; the database fails instead. That happens on:</p>
- * <ul>
- * <li>an I/O error or corrupt data in the storage;</li>
- * <li>an Error, such as OutOfMemoryError or StackOverflowError, thrown while the database
- * reads, runs a transaction (its Action too) or syncs, or on one of its own threads, such
- * as an index job's;</li>
- * <li>any exception after a transaction's checks, once it changes the database (its
- * Action and the checks come before), as nothing is rolled back.</li>
- * </ul>
- * <p>A failed database does no more work. The call that met the failure throws it: an Error
- * as it is, anything else as a DbFailedException. Every later read and transaction throws a
- * DbFailedException with the first failure as its cause, and nothing more is written.
- * Transactions that a sync() has returned for are safe; stop() and close() still work, and
- * so does sync() while the storage does. The application should then end its process; the
- * next start recovers the database as after a crash: a failed transaction is there if it was
- * written before the failure, and otherwise not. An in-memory database is lost. For
- * OutOfMemoryError, the JVM option -XX:+ExitOnOutOfMemoryError ends the process at once,
- * and that is the advice: while the heap stays full, BergDB cannot promise even to fail
- * cleanly, so a sync() or close() may then wait (bergdb 019-39).</p>
- *
- * <p>Everything else the database throws fails only that call, and the database goes on: a
- * transaction refused by its checks, such as one that is too large, a read whose lookup
- * time has expired (LookupTimeNotAvailableException; see getFirstAvailableLookupTime()), a
- * bad argument. The conversion of a read value to your object is not the database's
- * read: what it throws, an Error too, fails only that call (bergdb 019-40).</p>
- *
- * <p><b>The files</b> (bergdb 020-24-08). A start recovers a cut tail of the stream, the
- * end that a crash or a power loss did not write, which holds only transactions that no
- * sync() had returned for. It cannot tell such a cut from one that took more: nothing
- * outside the stream records how long the stream was (U8-1). So if the last stream file
- * (*.bergdb, the one with the largest number) is deleted, emptied or cut while the database
- * is stopped, by a backup or sync tool, a script or a hand, the next start works without an
- * error, and the transactions in the lost part are gone, also those that a sync() returned
- * for; the next write goes where the cut is, so the lost file can no longer be put back. A
- * stream file deleted or cut anywhere else is refused by the start, and other damage to the
- * files is refused by the start or fails a read (DbFailedException), or passes the checks
- * (above). The files before a gap in the stream's files, as a power loss can leave among
- * the old files that reclaim's cut deletes, are not the stream: the start deletes them if
- * each one is the database's, by its first meta block, and else refuses, with a
- * StreamIoException that names the file, having deleted and written nothing (bergdb
- * 028-66). created.txt names the database's ID: a start whose first stream file holds
- * another, as another database's file put in place of the database's own, or the stream
- * files of one database beside the created.txt of another, is refused in the same way, with
- * a message that names the files and says to restore them from a backup (bergdb 028-81). So
- * leave the files alone while the database is stopped, as while it runs, and copy, move or
- * restore a stopped database's files all together: the stream's files and created.txt.</p>
- *
- * <p><b>The directory</b> (bergdb 005-63; 021-20, from 020-24-10, U10-1). One database at a
- * time has a directory: until this one has closed, when close() has returned, a start of
- * another there is refused, also at the directory's path after the directory was deleted
- * and made again ({@link DatabaseBuilder#start()}). Delete, move or
- * replace the directory only after close() has returned, too. A database whose directory is
- * deleted, moved or replaced while it runs, or after stop() while it closes, fails
- * (DbFailedException, or a StreamIoException of close()), at the latest when it needs its
- * next stream file; what it wrote after the delete is lost with the directory. It checks the
- * directory right before it makes or deletes a stream file, with nothing that waits in
- * between, and again after (bergdb 021-24). A replacement in the short window between the
- * check and the step, usually microseconds, longer if the thread is paused, as by a garbage
- * collection, is not prevented: the step then leaves an empty stream file in the new
- * directory, or, at a cut, deletes the new directory's file of the same name; a start there
- * is refused until the empty file is removed, with an exception that depends on what else is
- * in the directory; the check after the step fails the database if the directory is still
- * replaced. Otherwise it writes nothing into the directory that is then at the path.</p>
- *
- * <p><b>A backup of a running database</b> (bergdb 028-62; 031-08, UB-6). The database
- * changes a stream file only by appends at its end, removes files only whole, oldest first,
- * and renames none; it writes no byte twice but where a start left a tail of zeros of the
- * last file out of the stream ("What a crash keeps"): its first write after the start
- * writes over them. So a copy of the stream files of a running database is a backup when it
- * is taken so: after a transaction that changed something, committed since the start, and a
- * sync() that returned after it (so that the copy does not overlap that first write; a
- * commit alone can return before its bytes reach the file), list the stream files
- * (*.bergdb) of the directory, then copy them in the order of their names, the last one
- * last, with created.txt, which does not change; bergdb.lock is not needed. The copy is the
- * database as a kill of the process would leave it at the moment the copy read the last
- * file's end: it holds every transaction that a sync() returned for before the copy began,
- * maybe later ones, each whole or not at all, and a start on it recovers it as after a
- * kill. A file that reclaim deletes while the copy reads it stays readable on macOS and
- * Linux, and a start on the copy makes the cut again, which deletes it. A listed file that
- * reclaim deleted before the copy opened it is missing from the copy: a start then takes
- * the copy, and deletes the files before the missing one, or refuses it with a
- * StreamIoException that says that the stream lacks bytes of the database, having deleted
- * and written nothing (bergdb 028-66, 028-70); take the copy again. A copy made otherwise,
- * as of the directory's files in another order (cp -R, a file manager, a sync tool), is not
- * known to be a backup. Not run on Windows, where reclaim's delete of a file that a copy
- * holds open can fail, and that fails the database. The Core's bergdb.stream.FileStream ("A
- * backup by a copy of the files") says the same of its files.</p>
- *
- * <p><b>What a crash keeps</b> (bergdb 020-24-13, U13-3). The transactions are written to
- * the stream one after another, in the order of their commits, each in a record of its own
- * with the index entries that it makes: a put(), a delete(), a WBuilder's execute() and an
- * rw() alike. A crash or a power loss cuts the stream's tail, and the start drops a record
- * that the cut reached: the database then holds a prefix of the transactions, each whole
- * or not at all, and none after one that is missing. A sync() returns when the stream is
- * durable up to its transaction, and so every transaction committed before it, from any
- * connection; Connection.sync() waits for the last transaction of its connection. So an
- * import that syncs after each batch finds after a crash every batch up to the last that a
- * sync() returned for, and goes on after the last batch that it finds.</p>
- *
- * <p>A power loss must leave a cut tail and no other bytes: the file storage forces each
- * append to the device before the append returns, and relies on a file system that keeps a
- * file's appends in order, as common ones do (bergdb 014-01, section 7; 005-83). A kill of
- * the process or a crash can also leave zeros within the last stream file's length, where
- * the bytes of the last write should be, as APFS (macOS) does (bergdb 033, RB-012): a start
- * leaves a run of zero bytes of at most 8 MB at the end of the last stream file out of the
- * stream, and recovers the stream as a cut tail; the file storage cuts the zeros from the
- * file at its first write, so a start refused before it writes leaves the files as they
- * were. No committed transaction is among such zeros: each committed transaction's record
- * and each valid meta block of the stream ends in the byte 10. A kill during an append on
- * APFS can also leave there the bytes of a file deleted before, such as an older stream
- * file of the database or another database's file (bergdb 035-02, 028-67): each meta block
- * holds its own position and the database's ID, and each transaction's record a check of
- * the ID, its position and its header, so a start takes no meta block or record of another
- * file or place. A tail that is not the stream's own records, such as those bytes, a longer
- * run of zeros that reaches past a transaction's end, or other bytes after the last
- * transaction, as a file system that writes a file's length before its data can leave, is
- * refused before the start writes anything: start() throws a StreamFormatException whose
- * message names the cause and P, the position where the stream's own records end ("The
- * stream's records end at stream position P"), for example "Bad transaction size in db
- * stream, S, spos P. Stream length: L. ..." for zeros (U8-3). To start the
- * database, keep a copy of its files, then cut the stream at P: cut the stream file that
- * holds P to P less the file's first position, which is the number in its name times
- * 100,000 (00000000000300.bergdb begins at 30,000,000), and remove the later stream files,
- * if any. What the stream held from P on is lost.</p>
- *
- * <p>A full disk fails the database as any I/O error does (U8-4). Nothing inside the
- * database frees space: a delete writes, and reclaim writes the values it keeps before it
- * cuts. Free space outside the database, or copy the stopped database's files to a larger
- * disk, and start it again. A start may write too (DatabaseBuilder.start()), so on a full
- * disk it may be refused. Leave room: with a finite retain duration the stream holds
- * several times the live data (setRetainDuration()).</p>
- *
- * <p><b>Interrupts</b> (bergdb 005-46). An interrupt of the calling thread never fails the
- * database. Three calls only wait, and an interrupt ends the wait: sync() throws a
- * DbException, and the transaction stays committed; a Job's join() returns the job's
- * status; and a transaction that waits to run again after a conflict throws a DbException,
- * not run. maintain() ignores an interrupt in its parts and in its wait for commits, and
- * ends on it only at a sync of a cut's table that waits, which it makes when the table is
- * not yet durable: it throws a DbException (a StreamIoException whose cause is an
- * InterruptedIOException), the parts that ran written and the cut made later; as the flag
- * is kept through the call, a call made with the flag set ends at its first such sync
- * (bergdb 028-90). Every other call ignores an interrupt until it is done. Either way, the
- * thread's interrupt flag is set when the call returns or throws, if it was set before or
- * during the call.</p>
- *
+ * <p>A started BergDB database, which {@link DatabaseBuilder#start()} gives: its connections
+ * read and write (connection(), newConnection()), its settings and maintenance apply to the
+ * whole database, and stop() or close() ends it. What concerns the whole API is in the
+ * package's guide: {@linkplain bergdb.pub##threads Threads},
+ * {@linkplain bergdb.pub##errors Errors}, {@linkplain bergdb.pub##durability What a crash
+ * keeps} (with the write buffer and the buffer time), {@linkplain bergdb.pub##files The files
+ * and the directory} (with a backup of a running database and a full disk), and
+ * {@linkplain bergdb.pub##interrupts Interrupts}.</p>
+ * 
  * <p><b>Stop or close each Database</b> that is started, as close() for a file or a socket:
  * nothing else stops it, not even the garbage collector (bergdb 005-55). A Database that is
  * not stopped keeps its storage threads, its open files, its write buffer and its memory
- * until the JVM exits. What it has committed is still written within the buffer time, as
+ * until the JVM exits. What it has committed is still written within the buffer time (the
+ * package's {@linkplain bergdb.pub##durability What a crash keeps}), as
  * after any commit; at the exit of the JVM, what is buffered and not yet written is lost, as
  * in a crash, which the database tolerates. stop() returns at once; close() waits until the
  * database is closed. Database is AutoCloseable (bergdb 005-59), so a try-with-resources
@@ -184,13 +40,6 @@ import bergdb.pub.util.SyncLevel;
  * a memory database about 1.7 MB, its stream included), and up to 10 MB more while it writes
  * fast. A closed database releases its buffer (close()). The heap that the rest of the
  * database needs: setStartupDistanceInMb() and DatabaseBuilder.cacheSizeInMb().</p>
- *
- * <p><b>The write buffer and the buffer time</b> (bergdb 020-24-10, U10-9). A transaction
- * that returns is in the write buffer, and the database's thread writes it to the storage
- * soon after: when 2.5 MB, a quarter of the largest buffer, are buffered, when a sync()
- * waits, or else once the buffer time, 50 ms, has passed, and with a file storage it is
- * durable once written; a busy disk can make that longer. Neither is a setting in this
- * release.</p>
  *
  * <p><b>Settings.</b> A setting that changes the stream's bytes, the retain duration and the
  * startup distance, is kept in the stream: its call commits a small transaction of the
@@ -245,8 +94,8 @@ public interface Database extends AutoCloseable {
      * nothing. The other calls are taken: close(), stop() again, sync() (see sync()),
      * setCacheSizeInMb(), which only sets the value, the getters, which give the last
      * values, connection(), newConnection() and indexJob() (bergdb 020-24-15, U15-3). What
-     * happens to a database that is never stopped, and to its directory: the class comment,
-     * "Stop or close each Database" and "The directory".</p>
+     * happens to a database that is never stopped: the class comment; to its directory: the
+     * package's {@linkplain bergdb.pub##files The files and the directory}.</p>
      */
     public void stop();
     
@@ -288,8 +137,8 @@ public interface Database extends AutoCloseable {
      *
      * @throws IllegalStateException
      *             If another thread is in a call of the thread's connection, as for its
-     *             setLookupTime(): a connection is used by one thread at a time (Connection,
-     *             "Threads"; bergdb 021-22).
+     *             setLookupTime(): a connection is used by one thread at a time (the package's
+     *             {@linkplain bergdb.pub##threads Threads}; bergdb 021-22).
      */
     public Connection connection();
 
@@ -302,16 +151,19 @@ public interface Database extends AutoCloseable {
     public Connection newConnection();
 
     /**
-     * Waits until the last committed transaction has been stored durably according to the ordinary
+     * Waits until the last committed transaction has been stored durably according to the
+     * ordinary
      * durability rules.
      * Durably means that a crash or a power loss keeps it; damage to the files may not: a
      * last stream file that is deleted or cut while the database is stopped loses it without
-     * an error ("The files" above; bergdb 020-24-08, U8-1).
+     * an error (the package's {@linkplain bergdb.pub##files The files}; bergdb 020-24-08,
+     * U8-1).
      * 
      * @throws DbException
      *             if the database is faulty, or if the thread is interrupted while it waits
      *             (a StreamIoException whose cause is an InterruptedIOException): the
-     *             transaction stays committed, the database goes on, and the thread's interrupt
+     *             transaction stays committed, the database goes on, and the thread's
+     *             interrupt
      *             flag is set (bergdb 005-46). Or if the database is stopping or stopped
      *             (stop()) and the transaction is not yet durable: a StreamIoException
      *             ("Storage is closing."), the database has not failed, and close() still
@@ -341,7 +193,8 @@ public interface Database extends AutoCloseable {
     /**
      * <p>Returns the current time of the database clock.
      * The returned time is guaranteed to be less than
-     * the transaction time of any currently executing transaction (if any transaction is executing)
+     * the transaction time of any currently executing transaction (if any transaction is
+     * executing)
      * and less than the transaction time of any future transaction.
      * The returned time is also guaranteed to be greater than or equal to the transaction 
      * time of the last completed transaction.</p>
@@ -391,7 +244,8 @@ public interface Database extends AutoCloseable {
      * several times the data accessible within the duration (store efficiency 0.09 to 0.75,
      * depending on value size and update pattern). The cost is lower for a long duration.</p>
      *
-     * <p>Reclaim works in iterations, not as the duration passes (bergdb 011-04): one begins at
+     * <p>Reclaim works in iterations, not as the duration passes (bergdb 011-04): one
+     * begins at
      * a commit when the stream has grown by more than twice the startup distance
      * (getStartupDistanceInMb()) since the last one began, and a quarter of the duration has
      * passed since then. At the commits that follow, it rewrites the live values stored
@@ -540,7 +394,8 @@ public interface Database extends AutoCloseable {
      * no commit of the application's: between a read of it and a close(), and right after a
      * start.</p>
      *
-     * <p>Within a run, the time only moves forward. A restart after a crash can give an earlier
+     * <p>Within a run, the time only moves forward. A restart after a crash can give an
+     * earlier
      * time (bergdb 020-24-06, U6-4): reclaim moves the time when it decides a cut, and cuts
      * the stream only when the record of that decision is durable; a crash before then can
      * lose that record, and the stream is then as it was: the restart gives the time before
@@ -620,8 +475,9 @@ public interface Database extends AutoCloseable {
      * commits come without a pause: beside threads that commit without a pause, a call may
      * not return until they pause or the database stops (in bergdb 031-08, no call of
      * maintain(100) returned in 10 s beside 8 threads that committed without a pause, where
-     * 33 million returned with none). An interrupt does not end that wait ("Interrupts"
-     * above). What a caller can rely on: the call returns once it has used its budget or has
+     * 33 million returned with none). An interrupt does not end that wait (the package's
+     * {@linkplain bergdb.pub##interrupts Interrupts}). What a caller can rely on: the call
+     * returns once it has used its budget or has
      * nothing more to do, counting only the moments when no commit waits; it holds no lock
      * while it waits. Its time has no bound while commits come without a pause: call it
      * when the application is idle, as above, from a thread whose wait holds up no other
@@ -639,8 +495,8 @@ public interface Database extends AutoCloseable {
      *     top node ordinals or its times are used up), as a transaction is refused; nothing
      *     more is written then. Or if the thread is interrupted during a sync of a cut's
      *     table, or was before it, as a call made with the flag set: a StreamIoException
-     *     whose cause is an InterruptedIOException, the parts that ran written ("Interrupts"
-     *     above; bergdb 028-90).
+     *     whose cause is an InterruptedIOException, the parts that ran written (the package's
+     *     {@linkplain bergdb.pub##interrupts Interrupts}; bergdb 028-90).
      */
     public void maintain(int budget);
     

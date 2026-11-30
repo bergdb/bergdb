@@ -6,27 +6,13 @@ import bergdb.pub.util.LookupTimeNotAvailableException;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * A connection to a Database, used by one thread at a time (Threads, below): it gets with
+ * A connection to a Database, used by one thread at a time (below): it gets with
  * get() and exists(), puts with put(), delete() and w(), runs read-write transactions with
  * rw(), and scans with usePrimary() and useIndex(), at its lookup time (setLookupTime()).
  *
- * <p>Threads (bergdb 021-22). A connection is used by one thread at a time: a call of it
- * while another thread is in a call of the same connection throws IllegalStateException,
- * and reads and changes nothing. That holds for every call that reads, writes, runs a
- * transaction (also execute() of a WBuilder from w()), syncs, starts a scan, or sets the
- * lookup time or key replace; Database.connection() too, in the thread whose connection
- * it is, as it sets its lookup time. A call inside a call of the same thread is taken, such
- * as a get in a Data Object constructor that a get runs, or a put in an rw() action. An
- * iterator of usePrimary() or useIndex() is for one thread at a time in the same way:
- * hasNext() or next() while another thread is in one of them throws IllegalStateException.
- * A WBuilder that threads share takes their calls one at a time (WBuilder). An rw() action
- * may use its environment from several threads (RwEnvironment).</p>
- *
- * <p>Each thread uses a connection of its own: {@link Database#connection()} gives the
- * calling thread its connection, the same object at each call in that thread, and is the one
- * to use; it sets the connection's lookup time to Time.MAX at each call.
- * {@link Database#newConnection()} makes another, for a second view in a thread, such as a
- * reader at another lookup time, which the thread keeps (bergdb 020-24-03, U3-8).</p>
+ * <p>A connection is used by one thread at a time, and each thread uses its own, the one
+ * that {@link Database#connection()} gives it: the package's
+ * {@linkplain bergdb.pub##threads Threads} says what a call from a second thread does.</p>
  *
  * <p>Keys. A key starts with '/', has at least one more character, does not end with '/',
  * and has no "//" and no lone surrogate (bergdb 015-49); every call that takes a key refuses
@@ -69,8 +55,8 @@ import bergdb.pub.util.SyncLevel;
  * {@linkplain bergdb.pub##null Null and absent fields} (bergdb 020-09).</p>
  *
  * <p>After a DbFailedException, or an Error such as an OutOfMemoryError, the application
- * should end its process: the database, or its environment, has failed (Database,
- * "Errors"; bergdb 019-10).</p>
+ * should end its process: the database, or its environment, has failed (the package's
+ * {@linkplain bergdb.pub##errors Errors}; bergdb 019-10).</p>
  *
  * @author Frans Lundberg
  */
@@ -190,7 +176,8 @@ public interface Connection extends ReadInterface {
      *             stopping or stopped, which is no failure (Database.stop()).
      * @throws DbFailedException
      *             If the database has failed, before or in this read, as a read that fails
-     *             on the storage fails it (Database, "Errors").
+     *             on the storage fails it (the package's {@linkplain bergdb.pub##errors
+     *             Errors}).
      * @throws LookupTimeNotAvailableException
      *             As for get(): the lookup time is before the first available lookup time,
      *             or became so while the read ran.
@@ -243,7 +230,8 @@ public interface Connection extends ReadInterface {
      *             stopping or stopped, which is no failure (Database.stop()).
      * @throws DbFailedException
      *             If the database has failed, before or in this read, as a read that fails
-     *             on the storage fails it (Database, "Errors").
+     *             on the storage fails it (the package's {@linkplain bergdb.pub##errors
+     *             Errors}).
      * @throws IllegalArgumentException
      *             If key does not follow the allowed format, or is null. If
      *             'clazz' is null.
@@ -309,7 +297,8 @@ public interface Connection extends ReadInterface {
      *             when get() read it (a get right after the put, in another thread): call
      *             get() again.
      * @throws DbFailedException
-     *             If the database has failed, before or in this read (Database, "Errors").
+     *             If the database has failed, before or in this read (the package's
+     *             {@linkplain bergdb.pub##errors Errors}).
      * @throws LookupTimeNotAvailableException
      *             If the transaction that wrote the value is no longer available: its time
      *             is before the first available lookup time, and reclaim has removed it, or
@@ -358,10 +347,11 @@ public interface Connection extends ReadInterface {
      *             the thread is interrupted while the transaction waits to run again after
      *             a conflict, which a put at an object key may meet, as it runs as an rw()
      *             does (bergdb 020-10, section 5.1): it is not run, and the thread's
-     *             interrupt flag is set (Database, "Interrupts").
+     *             interrupt flag is set (the package's {@linkplain bergdb.pub##interrupts
+     *             Interrupts}).
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before (Database,
-     *             "Errors").
+     *             If the database has failed, in this transaction or before (the package's
+     *             {@linkplain bergdb.pub##errors Errors}).
      * @throws IllegalArgumentException
      *             If 'key' is null or otherwise invalid, or if object is null; or if it
      *             is a String with a lone surrogate, or an object with a string that has
@@ -393,10 +383,11 @@ public interface Connection extends ReadInterface {
      *             If the transaction is refused, as for put(); or if the thread is
      *             interrupted while the transaction waits to run again after a conflict,
      *             which a delete at an object key may meet, as a put there: it is not run,
-     *             and the thread's interrupt flag is set (Database, "Interrupts").
+     *             and the thread's interrupt flag is set (the package's {@linkplain
+     *             bergdb.pub##interrupts Interrupts}).
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before (Database,
-     *             "Errors").
+     *             If the database has failed, in this transaction or before (the package's
+     *             {@linkplain bergdb.pub##errors Errors}).
      * @throws IllegalArgumentException
      *             If 'key' is null or otherwise invalid, or has more than 111 bytes as
      *             stored (L2; the package's {@linkplain bergdb.pub##limits Limits}).
@@ -459,11 +450,11 @@ public interface Connection extends ReadInterface {
      *             while the action runs (Database.stop()), or as for WBuilder.execute():
      *             key replace makes two of its keys one key; or if the thread is
      *             interrupted while the transaction waits to run again after a conflict:
-     *             it is not run, and the thread's interrupt flag is set (Database,
-     *             "Interrupts").
+     *             it is not run, and the thread's interrupt flag is set (the package's
+     *             {@linkplain bergdb.pub##interrupts Interrupts}).
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before (Database,
-     *             "Errors").
+     *             If the database has failed, in this transaction or before (the package's
+     *             {@linkplain bergdb.pub##errors Errors}).
      * @throws DataFormatException
      *             If the action puts a byte[] that is an object of BergDB 2026.3 and
      *             before (format 1) at an object key of a directory with a user index, which

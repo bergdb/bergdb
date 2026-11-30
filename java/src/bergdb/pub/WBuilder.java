@@ -22,7 +22,8 @@ package bergdb.pub;
  * program is checked before the call with {@link Limits#checkKey(String)} or
  * {@link Limits#keyBytes(String)} (bergdb 026-02).</p>
  *
- * <p>A builder is for one thread, as its Connection (Connection, "Threads"). One that
+ * <p>A builder is for one thread, as its Connection (the package's {@linkplain
+ * bergdb.pub##threads Threads}). One that
  * threads share anyway takes their calls one at a time: each put() and delete() made
  * before execute() is in the transaction, and one after it, also one that waited for it,
  * throws IllegalStateException (bergdb 021-22). execute() spends the builder, also when it
@@ -86,8 +87,9 @@ public interface WBuilder {
      * builder throws IllegalStateException; for another transaction, get a new builder.
      * 
      * @throws IllegalStateException  If execute() was called before: the builder is spent.
-     *             Or if another thread is in a call of the connection (Connection,
-     *             "Threads"): nothing is run, and the builder is left unspent. Or if the
+     *             Or if another thread is in a call of the connection (the package's
+     *             {@linkplain bergdb.pub##threads Threads}): nothing is run, and the
+     *             builder is left unspent. Or if the
      *             builder is spoiled: a put() or delete() of it was refused, and nothing is
      *             written, none of its other puts and deletes either; the message names the
      *             first refused call.
@@ -103,10 +105,10 @@ public interface WBuilder {
      *             transaction waits to run again after a conflict, which one with a put or a
      *             delete at an object key may meet, as it runs as an rw() does (bergdb 020-10,
      *             section 5.1): it is not run, and the thread's interrupt flag is set
-     *             (Database, "Interrupts").
+     *             (the package's {@linkplain bergdb.pub##interrupts Interrupts}).
      * @throws bergdb.pub.util.DbFailedException
-     *             If the database has failed, in this transaction or before (Database,
-     *             "Errors").
+     *             If the database has failed, in this transaction or before (the package's
+     *             {@linkplain bergdb.pub##errors Errors}).
      * @throws DataFormatException
      *             If one of its puts is of a byte[] that is an object of BergDB 2026.3 and
      *             before (format 1), at an object key of a directory with a user index
