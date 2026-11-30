@@ -95,6 +95,9 @@ Frans, 2026-11-30:
   the allowance permit (18:19).
 * The consolidated Javadoc lands: 028-94 and 028-95, committed and
   pushed (19:45).
+* A "keep it true" audit of the proofs (030's first aim): 030-26 and
+  the guarantees G1 to G14 against `main`, with the gate; several
+  Fable agents may run until 21:55 (19:54).
 
 The lead:
 
@@ -268,6 +271,12 @@ The lead:
   comment line of `Db.java` and one line of 027-14 that cited a section
   moved to the guide. `JAVADOC PUB OK` and `BEFORE COMMIT OK` on the
   combined tree. Both entries done.
+* 20:00 030-41 started: the audit in four parts, each by an agent
+  (Fable high) in a clone: reclaim and maintain; the writer, the reads
+  and the bounds; crashes, restarts and eviction; and the checks, the
+  pinned statements and `lean/` since the tag of 2026.6. An audit, not
+  a repair: no change to `java/`, `lean/`, 030-26 or 030-38. The
+  proofs' gate (`lean/contract/gate.sh`) runs on `main` beside it.
 
 
 ## 4. Waiting for Frans
