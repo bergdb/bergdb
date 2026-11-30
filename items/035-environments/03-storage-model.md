@@ -362,3 +362,8 @@ Frans reads Pillai et al. and then decides on the contract.
 2026-11-28. Renamed: the file from `03-append-only-storage.md` to
 `03-storage-model.md`, the title from "Append-only storage" to "The
 storage model" (Frans).
+
+2026-11-30. 035-05 created (Frans): storage units, a concept for the
+contract of section 2.1: the stream appended in units of one or more
+whole transactions, each forced before its append returns. Nothing
+decided.

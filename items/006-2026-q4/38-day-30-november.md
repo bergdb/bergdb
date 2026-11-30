@@ -81,6 +81,14 @@ Frans, 2026-11-30:
 * 2026.7's "ready to leave" checklist waits until the storage model is
   settled, as the storage model may change what 2026.7 holds (12:36).
 * lead-1127's run data: Frans deletes it himself (12:38).
+* The storage model's discussion continues in a session of its own,
+  directed by Frans; it reports its files to the lead for landing
+  (13:38).
+* More reading for 035-03, with the week's remaining allowance: a
+  reading each of Rebello et al., ATC 2020 (fsync failures),
+  Alagappan et al., FAST 2018 (protocol-aware recovery) and Mohan et
+  al., OSDI 2018 (CrashMonkey), and a survey of how other append-only
+  logs tell real records from other bytes at their end (15:19).
 
 The lead:
 
@@ -164,13 +172,23 @@ The lead:
 * 12:52 035-04 landed (`f1c2b9c7`): the paper read in full and BergDB's
   code mapped to it; twelve findings, ten open questions for 035-03
   (its section 5), no recommendation. For Frans to read.
+* 14:56 `night.sh` on `f736274b` (028-89 landed): `NIGHT OK`, 188
+  minutes.
+* 15:20 Four agents (Opus xhigh), each in a clone, on the readings for
+  035-03: 035-06 (Rebello et al.), 035-07 (Alagappan et al.), 035-08
+  (Mohan et al.), 035-09 (the survey of log tails).
+* 15:25 035-05 landed: storage units, a concept for 035-03, written in
+  the storage model's session at Frans's request: the stream appended
+  in units of whole transactions, each forced before its append
+  returns. Nothing decided.
 
 
 ## 4. Waiting for Frans
 
 * **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
-  directed by Frans; 035-04, the reading of Pillai et al., written,
-  for Frans to read.
+  directed by Frans, in a session of its own; 035-04 read; 035-05,
+  the concept of storage units, written; the readings 035-06 to 035-09
+  under way.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 

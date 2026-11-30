@@ -240,4 +240,5 @@ Index
   after a kill (macOS); 035-02: a deleted file's bytes there; 035-03:
   append-only storage, what BergDB may take for granted (started
   2026-11-30, in 2026.7); 035-04: a reading of Pillai et al., OSDI 2014,
-  for 035-03.
+  for 035-03; 035-05: storage units, a concept for 035-03 (nothing
+  decided).

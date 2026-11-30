@@ -79,6 +79,11 @@ Files
   what the paper finds of what file systems keep after a crash, what
   each finding means for BergDB's code and assumptions, and the open
   questions for 035-03.
+* [035-05](05-storage-units.md): storage units, a concept for 035-03:
+  the stream appended in units of one or more whole transactions, each
+  forced before its append returns; what follows from it for the
+  contract, a start, positions, replication and encryption, and what
+  is open. Nothing decided.
 
 
 Log
@@ -99,3 +104,5 @@ notes of a discussion in its section 2.
 2026-11-30. 035-04 created (Frans): a reading of Pillai et al., OSDI
 2014, as the first step of the storage model, which Frans placed in
 release 2026.7 that day (031).
+
+2026-11-30. 035-05 created (Frans): the concept of storage units.
