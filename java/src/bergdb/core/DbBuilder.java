@@ -12,15 +12,13 @@ import bergdb.stream.MemoryStream;
 /**
  * An object of this class is used to properly build a Db object: Db.builder() gives one, and
  * start() builds and starts the Db. A Db's user sets the stream (mainStream()), and may set
- * the clock and the cache size indicator; the defaults are the system clock and 200 MB. The
- * startup distance is not the builder's since bergdb 028-13: a new database has 50 MB, and
- * Db.setStartupDistance() changes it, also right after the start that creates the database.
- * The maximum node size is 30 for every database a user makes, and
- * no public method sets it (bergdb 026-08): the stream keeps it, and a start refuses a
- * database of another size. The sizes 8, 14 and 62 are for BergDB's own tests
- * (maxNodeSize8(), TestNodeSize). Of the other methods, id() and createdTxt() are for the Pub
- * API, and the rest for tests. Db's Javadoc, "Opening a database", has an example (bergdb
- * 020-24-09, U9-6).
+ * the clock and the cache size indicator; the defaults are the system clock and 200 MB. No
+ * method sets the startup distance (bergdb 028-13; Db.setStartupDistance()), and no public
+ * method the maximum node size, 30 for every database a user makes (bergdb 026-08; Db,
+ * "Opening a database"); the sizes 8, 14 and 62 are for BergDB's own tests (maxNodeSize8(),
+ * TestNodeSize). Of the other methods, id() and createdTxt() are for the Pub API, and the
+ * rest for tests. Db's Javadoc, "Opening a database", has an example (bergdb 020-24-09,
+ * U9-6).
  * 
  * <p>Part of the Core API, which Db's Javadoc names ("The Core API"; bergdb 020-27, Q1): for
  * low-level control and the most performance, less stable and less safe than the Pub API,
@@ -106,8 +104,7 @@ public class DbBuilder {
      * Chooses a non-default clock to use for the database; by default the system clock,
      * System.currentTimeMillis() in clock units (systemClock()).
      * 
-     * @throws IllegalArgumentException  If clock is null: at the call since bergdb 020-27,
-     *      Q2; before, build() refused it.
+     * @throws IllegalArgumentException  If clock is null (bergdb 020-27, Q2).
      */
     public DbBuilder clock(Clock clock) {
         if (clock == null) {
@@ -186,8 +183,7 @@ public class DbBuilder {
     /**
      * The cache size indicator in bytes, the budget of the cache (Db.getCacheSizeIndicator());
      * 200 MB by default. A value below 1 is refused with IllegalArgumentException, as
-     * Db.setCacheSizeIndicator() refuses it (bergdb 020-27: it was taken, a budget of 0 or
-     * less, and an AssertionError of Cache3 with -ea).
+     * Db.setCacheSizeIndicator() refuses it (bergdb 020-27).
      */
     public DbBuilder cacheSizeIndicator(long cacheSizeIndicator) {
         if (cacheSizeIndicator < 1) {
@@ -316,7 +312,7 @@ public class DbBuilder {
      * "Opening a database"). The Db closes the stream at its stop() or close().
      * 
      * @throws IllegalArgumentException  If stream is null; the stream set before is kept
-     *      (bergdb 020-27, Q2: it was removed).
+     *      (bergdb 020-27, Q2).
      */
     public DbBuilder mainStream(AppendOnlyStream stream) {
         if (stream == null) {
@@ -399,7 +395,7 @@ public class DbBuilder {
     }
     
     /**
-     * If called, the database will (of possible) create a created.txt file in the
+     * If called, the database will (if possible) create a created.txt file in the
      * database directory. It has no line "crypto key:" since 2026-11-27 (bergdb 028-69).
      * A start compares the database ID that the file names with the stream's first meta
      * block's, before anything else of the stream, and refuses another (2026-11-28, bergdb
@@ -421,8 +417,7 @@ public class DbBuilder {
      * the stream lost bytes (Db.start()).</p>
      * 
      * @param dir  The directory to create the file in.
-     * @throws IllegalArgumentException  If dir is null (bergdb 020-27, Q2: it was taken, as no
-     *      created.txt).
+     * @throws IllegalArgumentException  If dir is null (bergdb 020-27, Q2).
      */
     public DbBuilder createdTxt(File dir) {
         if (dir == null) {
@@ -487,10 +482,10 @@ public class DbBuilder {
     }
 
     /**
-     * Same as calling build() and then start() on the returned DB object.
+     * Same as calling build() and then start() on the returned Db object.
      * 
-     * @throws StreamIoException
-     * @throws StreamFormatException
+     * @throws StreamIoException  As Db.start().
+     * @throws StreamFormatException  As Db.start().
      */
     public Db start() {
         Db db = build();
