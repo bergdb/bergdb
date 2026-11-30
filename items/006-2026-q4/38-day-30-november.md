@@ -41,6 +41,12 @@ Frans, 2026-11-30:
 * The waste figure becomes a new entry, 028-92, in 028 for now (it may
   move to 017 or elsewhere), and goes into the Core API first, which
   may change faster than the Pub API (10:44).
+* 028-92: storing the figure, or what it needs, in the meta block is
+  an option; its overhead is limited and well known (11:23; noted in
+  the entry).
+* UB-2 (031-08, part B): the README's "One stream" names the two
+  cases not covered, in Frans's words: the creation's random ID, and the
+  Pub API's index creation or deletion on a thread of their own (11:32).
 
 The lead:
 
@@ -97,7 +103,7 @@ The lead:
   section "Design"): recommended `getStreamSpace()` and `StreamSpace`
   (f3), the old value's size read when not in memory (r1), a lower
   bound from a restart to the next cut (a); the release.
-* Still open from 006-37: 028-77, 028-78 (with 035-03), UB-2, UA-3,
+* Still open from 006-37: 028-77, 028-78 (with 035-03), UA-3,
   the theme's wording for 2026.7, P2's text in 010.
 
 

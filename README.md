@@ -9,10 +9,13 @@ document.
 
 * **One stream:** what is appended is decided by the stream so far and
   the transactions that follow, with their times and order, and by
-  nothing else. A restart or a stop changes no byte. Data, index and
-  history are all records in the stream: no write-ahead log, no index
-  files. A start reads only the stream's tail, so the time to open a
-  database does not grow with its size.
+  nothing else. A restart or a stop changes no byte. Two cases are not
+  covered. One, the start that creates a database generates a random ID
+  which is stored in the stream. Two, the Pub API's index creation or
+  deletion commit on a thread of their own. Data, index and history
+  are all records in the stream: no write-ahead log, no index files. A
+  start reads only the stream's tail, so the time to open a database
+  does not grow with its size.
 * **History.** A read can be made at any time that is still kept, and
   sees the database as it was then, its indexes included.
 * **Code only.** Java code is all that is needed, for the advanced
