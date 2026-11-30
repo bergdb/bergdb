@@ -236,6 +236,31 @@ The lead:
   package calls; the internals' comments are not changed), by a second
   agent (Opus xhigh) in a clone of its own, branch
   `028-95-javadoc-core`, at the same time, as the files are disjoint.
+* 19:35 028-94 and 028-95 built, each on its branch, not landed
+  (`028-94-javadoc-pub` at `f4c518ff`, from `214ee9bf`;
+  `028-95-javadoc-core` at `f1162319`, from `d5270cc8`; local branches,
+  not pushed). Each in a first pass (each statement of the contract
+  once, in its home), a second, bolder pass in commits of its own
+  (fewer words; in the Pub API the rules that span types moved from
+  `Database`'s and `Connection`'s class comments to the package's
+  guide), and the fixes of the reviews. The Pub API: 3,507 Javadoc
+  lines in the Java files to 3,089, `Database.java` 700 to 492, the
+  guide (`package.html`) 480 lines to 689. The Core API (the public
+  types that code outside `bergdb.core` calls): 1,779 to about 1,710;
+  its Javadoc is dense more than repeated. To shorten either further
+  is to move text on the internals and the measured figures to items:
+  each entry lists the candidates. Three independent reviews (one of
+  the Core API's branch, one of each pass of the Pub API's), each of
+  every hunk, and a verification of the fixes: no statement lost; five
+  changes of meaning (the Core API one, the Pub API four, three of
+  the five from the second passes) and about twenty smaller flaws,
+  all fixed on the branches. Comments only: the class files of the
+  whole tree are the same before and after, by each reviewer's own
+  compile. Gates on each branch and on `main` with both merged (no
+  conflict): `BEFORE COMMIT OK`, `JAVADOC PUB OK`. For Frans: to read
+  the branches and decide what lands (the first pass alone, or both);
+  three statements changed to what the code supports (028-94's F-D-1,
+  F-B-1, F-C-1); the lists of text that could move to an item.
 
 
 ## 4. Waiting for Frans
@@ -251,6 +276,14 @@ The lead:
   the record's check (a record format 10); per-append forcing off
   removed; a cut reported to the application; 028-78; and when (stage
   1 in 2026.7 or after it).
+* **The Javadoc's consolidation** (028-94, the Pub API; 028-95, the
+  Core API): built and reviewed on the branches `028-94-javadoc-pub`
+  and `028-95-javadoc-core`, comments only, not landed. To decide:
+  whether each lands, with its second pass or without; the three
+  statements that 028-94 changed to what the code supports; and
+  whether the text that each entry lists moves from the Javadoc to
+  items. Each entry's readme, on its branch, says how to read the
+  change.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 
