@@ -403,6 +403,12 @@ three @throws against Db.assertDbStateIsActive; the citations of 027-13,
 027-11 and 027-03; the links; the class files identical before and after
 (its own `javac -g:none` comparison).
 
+A verification of the fix commit on 2026-11-30 confirmed the fixes and
+found two things, fixed in commit 9b1222d8: KeyTransformation's citation read
+as if 024-24 replaced all of 015-51, where it replaced only its clause
+that the new key was not checked (ValueTransformation keeps 015-51's
+rule); and three paragraphs split and not reflowed.
+
 A look through the agent's own diffs for the same two kinds of slip
 found two more, fixed in the same commit: the first pass had turned "It
 should not be used directly by users unless they really need ..." into
@@ -436,3 +442,8 @@ and two of the same kind fixed in 2ef4ef26. Gates on 2ef4ef26: the stripped
 sources identical to d5270cc8's for the 7 files; `git diff --stat` and
 `git diff -w --stat` agree; doclint 7 errors, as after the second
 pass; `BEFORE COMMIT OK (78 s)` (unit 1,787 tests, f 98, demos 14).
+
+2026-11-30. The verification's two points fixed in 9b1222d8. Gates on 9b1222d8:
+the stripped sources identical to d5270cc8's; `git diff --stat` and
+`git diff -w --stat` agree; doclint 7 errors, as before;
+`BEFORE COMMIT OK (73 s)` (unit 1,787 tests, f 98, demos 14).
