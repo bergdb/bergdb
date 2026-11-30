@@ -242,4 +242,5 @@ Index
   2026-11-30, in 2026.7); 035-04: a reading of Pillai et al., OSDI 2014,
   for 035-03; 035-05: storage units, a concept for 035-03 (nothing
   decided); 035-06: a reading of Rebello et al., ATC 2020 (fsync
-  failures), for 035-03.
+  failures), for 035-03; 035-07: a reading of Alagappan et al., FAST
+  2018 (a torn tail told from damage), for 035-03.

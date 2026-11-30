@@ -89,6 +89,11 @@ Files
   035-03: what file systems do when a force fails, what BergDB's code
   does at each of its forces when one throws, and the open questions
   for 035-03.
+* [035-07](07-paper-protocol-aware-recovery.md): a reading of
+  Alagappan et al., "Protocol-Aware Recovery for Consensus-Based
+  Storage" (FAST 2018), for 035-03: its model of storage faults, how a
+  log can tell a crash's torn tail from damage, how BergDB's start
+  reads the tail, and the open questions for 035-03.
 
 
 Log
@@ -114,3 +119,6 @@ release 2026.7 that day (031).
 
 2026-11-30. 035-06 created (Frans): a reading of Rebello et al., ATC
 2020, the second reading for 035-03.
+
+2026-11-30. 035-07 created (Frans): a reading of Alagappan et al., FAST
+2018, the third reading for 035-03.

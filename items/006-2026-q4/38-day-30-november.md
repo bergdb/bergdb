@@ -187,6 +187,13 @@ The lead:
   failed one (read in the code); on ext4 and XFS a restart without a
   reboot can read a failed append from the page cache, which no test
   covers.
+* 15:45 035-07 landed: the reading of Alagappan et al.; eleven
+  findings, ten open questions for 035-03, no recommendation. Among
+  them: a start takes damage at the stream's end as a crash, with no
+  error; BergDB's files hold no record apart from an entry that would
+  show that it was forced, which is the paper's condition for telling
+  a torn entry from a damaged one; the last entry can never be told
+  apart, by the paper's own statement.
 
 
 ## 4. Waiting for Frans
