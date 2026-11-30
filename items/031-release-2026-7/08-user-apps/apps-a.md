@@ -582,10 +582,10 @@ Frans's list (006-37).
     and no entry for (b); `maintain()` is never called inside `rw()`;
     the code of an action is conservative and limited, as BergDB's
     transactions are code only, with no language of their own (010-04,
-    R7). Done on
-    2026-11-30: `Connection.rw()` (and its `@throws`), `Action.run()`,
-    `RwEnvironment`, `Database.maintain(int)` and the package's "Read,
-    then write" say so; e5's transfers no longer call `maintain(100)`.
+    R7). Done on 2026-11-30: `Connection.rw()` (and its `@throws`),
+    `Action.run()`, `RwEnvironment`, `Database.maintain(int)` and the
+    package's "Read, then write" say so; e5's transfers no longer call
+    `maintain(100)`.
 
 * **UA-4 (note). A `maintain()` pass takes far fewer calls than the
   Javadoc's estimate after a mass delete.**
