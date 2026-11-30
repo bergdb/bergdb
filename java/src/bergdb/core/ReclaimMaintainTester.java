@@ -743,7 +743,10 @@ public class ReclaimMaintainTester {
      * dirty, with D of several records, and the calls come to rest. A call does one part
      * (Db.TestHooks.maintainMaxParts), and the second run restarts before every call until
      * the pass has begun, so also immediately before the part whose plan begins it: the
-     * same stream, byte for byte, each call's bytes compared (sameCall).
+     * same stream, byte for byte, each call's bytes compared (sameCall). After the pass's
+     * cut, every key of fillSmall() is read in both runs, at the latest time and at the first
+     * available lookup time, and compared with the values put (sameValues), and again after
+     * a restart of both, whose cold reads go to the cut stream (bergdb 028-98).
      */
     @Nano
     public static void testPassWhenTheTakeNoLongerGains() throws IOException {
@@ -793,11 +796,38 @@ public class ReclaimMaintainTester {
             Assert.assertEquals(a.db.getFirstAvailablePos(), b.db.getFirstAvailablePos());
             sameCall("after the calls", a, b, 0);
             Assert.assertFalse(a.maintain());
+            for (Run r : new Run[] {a, b}) {
+                sameValues("after the cut", r, 2000, 1800);
+                r.restart();
+                sameValues("after the cut and a restart", r, 2000, 1800);
+            }
         } finally {
             Db.testHooks = null;
             if (a != null) a.db.close();
             if (b != null) b.db.close();
         }
+    }
+
+    /**
+     * The values of fillSmall(n) and deleteSmall(deleted) (bergdb 028-98): every key of
+     * fillSmall() read at the latest time and at the first available lookup time, the first
+     * 'deleted' absent, the others with the value put; and "/a.txt", Run's first put.
+     */
+    private static void sameValues(String what, Run r, int n, int deleted) {
+        final java.util.Random random = new java.util.Random(1);
+        final long first = r.db.getFirstAvailableLookupTime();
+        for (int j = 0; j < n; j++) {
+            final byte[] v = new byte[20];
+            random.nextBytes(v);
+            final String key = "/c/" + (j % 97) + "/" + j;
+            final byte[] expected = j < deleted ? null : v;
+            for (long t : new long[] {Long.MAX_VALUE, first}) {
+                Assert.assertTrue(what + ": " + key + " at " + t,
+                        java.util.Arrays.equals(expected, r.get(t, key)));
+            }
+        }
+        Assert.assertTrue(what + ": /a.txt",
+                java.util.Arrays.equals(HELLO, r.get(Long.MAX_VALUE, "/a.txt")));
     }
 
     /** D's transactions at the begin of each pass of the run's session (Reclaim.Stats). */
