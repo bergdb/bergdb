@@ -1086,9 +1086,9 @@ public class Db implements AutoCloseable {
      * in its parts, and ends on it only at a sync of a cut's table that waits (syncForCut(),
      * a StreamIoException whose cause is an InterruptedIOException), which a flag kept from
      * before ends at once (bergdb 028-90); the flag is set when the call returns or throws
-     * (Database, "Interrupts"; bergdb 005-46). parkNanos returns at once while the flag is
-     * set, so the wait clears it before a park and sets it again when the wait ends, also
-     * when an interrupt comes during the wait. Until bergdb 028-83 it left the flag as it
+     * (the Pub API's guide, "Interrupts"; bergdb 005-46). parkNanos returns at once while the
+     * flag is set, so the wait clears it before a park and sets it again when the wait ends,
+     * also when an interrupt comes during the wait. Until bergdb 028-83 it left the flag as it
      * was, and the wait of a thread whose flag was set spun on a core as long as commits
      * came (031-08, UA-9: MaintainSpins, 3,961 ms of CPU in 5 s beside 8 writers).</p>
      */

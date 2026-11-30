@@ -1,9 +1,10 @@
 028-94. Implement: the Pub API's Javadoc, consolidated and shorter
 ==================================================================
 
-Status: built on the branch `028-94-javadoc-pub` in two passes, not
-landed; for Frans to read. Kind: Implement. Frans: to read the branch
-and decide whether it lands, the first pass alone or both.
+Status: done (2026-11-30): both passes and the reviews' fixes landed
+on `main` (Frans, 2026-11-30). Kind: Implement. Frans: the three
+wordings changed to what the code supports (F-D-1, F-B-1, F-C-1) and
+the text that could move to an item stay his to look at.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the Javadoc of the Pub API, the packages `bergdb.pub` and
@@ -574,3 +575,10 @@ findings (four S2, the rest S3) and three more of the same kind fixed in
 JAVADOC PUB OK; BEFORE COMMIT OK; the stripped sources, with
 `PubTesterJavadoc` and `ReclaimMaintainTester`, identical to
 `214ee9bf`'s.
+
+2026-11-30. Landed on `main` by lead-1130 at Frans's word, both passes
+with the reviews' fixes, together with 028-95. The first two points of
+"At landing" done with it: `Db.java`'s citation of "Interrupts" and
+027-14's of the backup's procedure now name the guide; 027-01's
+`levels.md` stays, a snapshot. Gates on the combined tree: JAVADOC PUB
+OK; BEFORE COMMIT OK. Done.

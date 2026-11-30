@@ -104,7 +104,6 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
-| [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated and shorter | to read | built on the branch `028-94-javadoc-pub` in two passes, not landed |
 
 
 Closed
@@ -113,6 +112,8 @@ Closed
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
 | [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the live data: (a) for 2026.7, documented | decided | done | 2026-11-30 |
+| [028-95](95-core-javadoc-consolidated/readme.md) | Implement | The Core API's Javadoc consolidated: 1,779 lines to about 1,710, dense more than repeated | none | done | 2026-11-30 |
+| [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated: the rules that span types in the guide; 3,507 lines to about 3,090 | none | done | 2026-11-30 |
 | [028-93](93-warmup-test-storage-front.md) | Fix | testWarmupBeforeTheLock: a test bug | none | done | 2026-11-30 |
 | [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes: (a); at rest 2.04 (6.6) | none | done | 2026-11-30 |
 | [028-91](91-readers-oracle-heap.md) | Fix | Readers (a5) out of a 2 GB heap: the app's oracle, now a window and anchors | none | done | 2026-11-29 |
@@ -890,3 +891,11 @@ comments of Database (155 lines before, 42 now) and Connection (74, 22)
 say what the type is, Database's methods in fewer words with 027-13
 cited; Javadoc lines 3,281 to 3,076, the guide 477 to 698 lines. Frans
 may land the first pass alone or both.
+
+2026-11-30. 028-94 and 028-95 (the Core API's Javadoc, the same
+treatment, registered by lead-1130 at Frans's word and built by a
+second agent) reviewed: three independent reviews of every hunk and a
+verification of the fixes; no statement lost, five changes of meaning
+and about twenty smaller flaws fixed on the branches; comments only,
+the class files the same before and after. Both landed on `main` at
+Frans's word, with both passes. Done; moved to Closed.

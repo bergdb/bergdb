@@ -93,6 +93,8 @@ Frans, 2026-11-30:
   Javadoc, which is too long in places and not consolidated (18:14):
   the Pub API's, and the Core API's too if the time before 21:50 and
   the allowance permit (18:19).
+* The consolidated Javadoc lands: 028-94 and 028-95, committed and
+  pushed (19:45).
 
 The lead:
 
@@ -261,6 +263,11 @@ The lead:
   the branches and decide what lands (the first pass alone, or both);
   three statements changed to what the code supports (028-94's F-D-1,
   F-B-1, F-C-1); the lists of text that could move to an item.
+* 19:55 028-94 and 028-95 landed at Frans's word (19:45), both passes
+  with the reviews' fixes, the Pub API's branch first; with them one
+  comment line of `Db.java` and one line of 027-14 that cited a section
+  moved to the guide. `JAVADOC PUB OK` and `BEFORE COMMIT OK` on the
+  combined tree. Both entries done.
 
 
 ## 4. Waiting for Frans
@@ -277,13 +284,11 @@ The lead:
   removed; a cut reported to the application; 028-78; and when (stage
   1 in 2026.7 or after it).
 * **The Javadoc's consolidation** (028-94, the Pub API; 028-95, the
-  Core API): built and reviewed on the branches `028-94-javadoc-pub`
-  and `028-95-javadoc-core`, comments only, not landed. To decide:
-  whether each lands, with its second pass or without; the three
-  statements that 028-94 changed to what the code supports; and
-  whether the text that each entry lists moves from the Javadoc to
-  items. Each entry's readme, on its branch, says how to read the
-  change.
+  Core API), landed: to look at when there is time, the three
+  statements that 028-94 changed to what the code supports (its
+  F-D-1, F-B-1 and F-C-1, each confirmed against the code by a
+  review), and whether the text that each entry lists moves from the
+  Javadoc to items.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 

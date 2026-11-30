@@ -1,10 +1,10 @@
 028-95. Implement: the Core API's Javadoc consolidated
 ======================================================
 
-Status: built on the branch `028-95-javadoc-core` in two passes, not
-landed; for Frans to read (the first pass alone, up to 5f78111f, or
-both).
-Kind: Implement. Frans: to read the branch and decide whether it lands.
+Status: done (2026-11-30): both passes and the review's fixes landed
+on `main` (Frans, 2026-11-30).
+Kind: Implement. Frans: the text that could move to an item stays his
+to look at.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the Javadoc of BergDB's Core API (the public types of `bergdb.core`
@@ -447,3 +447,9 @@ pass; `BEFORE COMMIT OK (78 s)` (unit 1,787 tests, f 98, demos 14).
 the stripped sources identical to d5270cc8's; `git diff --stat` and
 `git diff -w --stat` agree; doclint 7 errors, as before;
 `BEFORE COMMIT OK (73 s)` (unit 1,787 tests, f 98, demos 14).
+
+2026-11-30. Landed on `main` by lead-1130 at Frans's word, both passes
+with the review's fixes, together with 028-94; one more comment line of
+`Db.java` changed at the landing (a citation of the Pub API's
+"Interrupts", now in its guide; 028-94, "At landing"). Gates on the
+combined tree: JAVADOC PUB OK; BEFORE COMMIT OK. Done.

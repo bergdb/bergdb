@@ -102,8 +102,9 @@ Recorded before the part is written (028-62, 2026-11-26), from the code;
   stopped one, after its `close()` has returned (`stop()` returns
   before the close ends). Since 028-82 (2026-11-28; 031-08, UB-6, whose
   `LiveCopy` app took 598 copies so, one refused for a listed file that
-  a cut had deleted) the Pub API's `Database` gives the procedure in its
-  words ("A backup of a running database"); a start that refuses such a
+  a cut had deleted) the Pub API's guide gives the procedure in its
+  words ("The files and the directory", a backup of a running
+  database); a start that refuses such a
   copy writes nothing since 028-70.
 * **A gap in the files** (028-66, 2026-11-27, from the principle that
   Frans decided that day: the stream is the bytes from reclaim's cut to
