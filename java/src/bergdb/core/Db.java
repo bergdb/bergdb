@@ -70,29 +70,14 @@ import bergdb.stream.ReadBelowFirstPosException;
  * for tests, Trans's other fields, GetMany.Chain, and the stream classes beyond making a
  * stream.</p>
  * 
- * <p>An object of this class provides access to the data in the database. This
- * class is the main class of the internal low-level database implementation.
- * It should not be used directly by users unless they really 
- * need the highest possible performance or some feature not exposed by 
- * the higher level API.
- * This class implements the <i>Core Data API</i>, see below.</p>
- * 
- * <p>The <i>Core Data API</i> consists of the following methods of Db:
- * </p>
- * <ul>
- * <li>getOne()</li>
- * <li>getMany()</li>
- * <li>getTrans()</li>
- * <li>execute()</li>
- * </ul>
- * 
- * <p>These methods are the only ones that are called by the consumer of the 
- * core layer to read and write data.
- * This API form a narrow waist with a large code base under it and a large code
- * base above it. These methods are believed to be feature complete in the
- * sense that all features we want from the database can be implemented on top
- * of them. Functionality that can be provided by using the Core API,
- * should not be offered by this class.</p>
+ * <p>A Db gives access to the data of one database. It is the main class of the internal
+ * low-level implementation, for a user who really needs the highest performance or a feature
+ * that the Pub API does not give. Four methods read and write the data, the <i>Core Data
+ * API</i>: getOne(), getMany(), getTrans() and execute(); the consumer of the Core Layer calls
+ * only them to read and write data. They form a narrow waist with a large code base under it
+ * and a large code base above it, and are believed to be feature complete: every feature
+ * wanted from the database can be built on them, and what can be built on them is not
+ * offered by this class.</p>
  * 
  * <p><b>Opening a database</b> (bergdb 020-24-09, U9-6). A Db runs on one stream, the
  * AppendOnlyStream that DbBuilder.mainStream() takes: for a database in a directory, a
@@ -102,15 +87,13 @@ import bergdb.stream.ReadBelowFirstPosException;
  * start that throws, close the stream, so that the application does not close it (only if
  * DbBuilder.build() throws, before a Db is made, does the application close the stream with
  * its close()). FileStream's constructor throws IOException, a DirectoryInUseException for a
- * directory that another stream has open. The builder's defaults: the system clock
- * (currentTime()) and a cache budget of 200 MB; of its other methods, id() and createdTxt()
- * are the Pub API's, the rest for tests. A new database has a startup distance of 50 MB;
- * setStartupDistance() changes it, also right after the start that creates the database
- * (no builder method sets it since bergdb 028-13). The maximum node size,
- * the most klongs of a node of the index, is 30 for every database, by this API and the Pub
- * API, with no method to set it (bergdb 026-08): the stream keeps it, and a start refuses a
- * database of another size, as BergDB's own tests make at 8, 14 and 62. An example with keys
- * and values of bytes, which writes, reads and closes:</p>
+ * directory that another stream has open. The builder's defaults, and which of its methods
+ * are the API's, are in {@link DbBuilder}. A new database has a startup distance of 50 MB
+ * ({@link #setStartupDistance(int)}). The maximum node size, the most klongs of a node of the
+ * index, is 30 for every database, by this API and the Pub API, with no method to set it
+ * (bergdb 026-08): the stream keeps it, and a start refuses a database of another size, as
+ * BergDB's own tests make at 8, 14 and 62. An example with keys and values of bytes, which
+ * writes, reads and closes:</p>
  * <pre>{@code
  * try (Db db = Db.builder().mainStream(new FileStream(new File("mydb"))).start()) {
  *     byte[] key = {0x10, 0x20};
@@ -135,11 +118,9 @@ import bergdb.stream.ReadBelowFirstPosException;
  * order of their bytes, as java.util.Arrays.compareUnsigned(byte[], byte[]) orders them: a key
  * comes before its extensions, so that 61 &lt; 61 00 &lt; 61 00 00 &lt; 61 01 &lt; 61 61 &lt;
  * 62; the empty key is first, and FF FF comes after FF. A key has at most 111 bytes ("Limits"
- * below; bergdb 024-17, L2): a key is stored as a path of key nodes, a level for each 7 bytes,
- * so that a key costs memory, stream bytes and time in proportion to its length, many times
- * what a value of that length costs (until release 2026.5 a key had no maximum length, and a
- * commit of a key of 1 MB after one of 100 kB with the same start took 2.6 to 5.8 s; bergdb
- * 021-16, Q1). The keys that share their first j
+ * below). A key is stored as a path of key nodes, a level for each 7 bytes, so that a key
+ * costs memory, stream bytes and time in proportion to its length, many times what a value
+ * of that length costs (bergdb 024-17, L2; 021-16, Q1). The keys that share their first j
  * segments, their first 7j bytes, share a segment tree, a tree of key nodes, and a key of
  * exactly 7, 14 or 21 bytes ends with an empty segment (Keys.toSegments). So a prefix of 7,
  * 14 or 21 bytes that only one key has, the whole key included when its length is exactly
@@ -204,7 +185,14 @@ import bergdb.stream.ReadBelowFirstPosException;
  * conflict only if the transaction read that key or a hash that the writer wrote. The
  * database keeps the hashes of the last 96,000 to 128,000 key writes, in memory, since its
  * start: a read time older than they cover, or before the start's last recovered transaction,
- * gives RerunException too, whatever was written; read again at a new time.</p>
+ * gives RerunException too, whatever was written; read again at a new time (bergdb 005-70,
+ * option A).</p>
+ *
+ * <p><b>Settings</b> (010-01, P2; bergdb 015-87). A setting that decides the stream's bytes is
+ * kept in the stream, under BergDB's keys ("Keys and the layers above"): its setter commits a
+ * small internal transaction, a start reads it, a restart keeps it, and DbBuilder has none:
+ * setStartupDistance(), setRetainDuration() and setReclaimInternalFraction(). A setting that
+ * does not, setCacheSizeIndicator(), lasts for the run.</p>
  * 
  * <p><b>Keys and the layers above</b> (bergdb 020-22; 010-01, P12). The Core takes any key
  * and knows nothing of the layers above it. A database of the Pub API (bergdb.pub) keeps its
@@ -249,8 +237,8 @@ import bergdb.stream.ReadBelowFirstPosException;
  * <p>The Core writes BergDB's keys itself, also in a database that the Pub API never opens
  * (bergdb 020-24-09, U9-4). A new database has one: the startup distance, 4 bytes at
  * "/#i/-sd", which the creation and each change by setStartupDistance() put,
- * and which stays live, so that reclaim copies it forward as any live value (bergdb 028-15;
- * until then a value of 200 kB at "/#i/-dummy" at each change); setRetainDuration() and
+ * and which stays live, so that reclaim copies it forward as any live value (bergdb 028-15);
+ * setRetainDuration() and
  * setReclaimInternalFraction() put reclaim's settings at "/#i/dreclaim/-settings.txt"; and
  * reclaim, when it runs, keeps its state under "/#i/dreclaim/": its table and the row of its
  * iteration. getMany() returns these keys
@@ -309,12 +297,9 @@ import bergdb.stream.ReadBelowFirstPosException;
  * record's size and of the index nodes a transaction can make dirty (bergdb 005-17, 005-31)
  * stay, as refusals before the go point. 005-31's check counts a key with a key
  * transformation with the key that the transformation gives, after the key transformations
- * (bergdb 028-50), and a key with a value transformation, which may give a delete, as a put
- * and as a delete. Until 028-50 it counted a key with a key transformation coarsely, from the
- * stream's length and the key as given: short for a key transformed to a key of more
- * segments (bergdb RB-005), and over the limit for 500 such KVs of 111-byte keys on a stream
- * of 258 kB at node size 62 (review rev24, R3). A value transformation's result counts for
- * L5, and for 005-17's size, as a value given directly: execute() checks them after the
+ * (bergdb 028-50, after RB-005 and review rev24, R3), and a key with a value transformation,
+ * which may give a delete, as a put and as a delete. A value transformation's result counts
+ * for L5, and for 005-17's size, as a value given directly: execute() checks them after the
  * transformations, before the go point (bergdb 026-06; ValueTransformation).</p>
  * 
  * <p><b>Errors</b> (2026-11-06, bergdb 019-10; 010-01, P7; 010-04, R6). BergDB assumes a
@@ -359,10 +344,8 @@ import bergdb.stream.ReadBelowFirstPosException;
  * committed is still written within the buffer time (50 ms by default), as after any
  * commit; its threads are daemon threads, so they do not
  * keep the JVM alive, and at its exit what is buffered and not yet written is lost, as in
- * a crash, which the database tolerates.</p>
- * 
- * <p>Db is AutoCloseable (bergdb 005-59): a try-with-resources block closes it with close()
- * when the block ends, also when the block throws, and so waits until it is closed.</p>
+ * a crash, which the database tolerates. Db is AutoCloseable: a try-with-resources block
+ * closes it ({@link #close()}).</p>
  * 
  * @author Frans Lundberg
  */
@@ -707,49 +690,44 @@ public class Db implements AutoCloseable {
     }
     
     /**
-     * Sets the startup distance, the target size of the startup section. The take
-     * (TransSeq.take) holds the actual startup distance, such that the stream's length minus
-     * it is the position a start reads from, near the setting, and in any case it takes the
-     * transactions that begin twice the setting or more before the end of the stream (the
-     * deadline). The new setting applies at once: after a decrease, the commits that follow
-     * write more index nodes, each in proportion to its size, until the startup section is
-     * near the new setting; after an increase, fewer. A decrease does not make one commit
-     * write the index nodes of every transaction past twice the new setting: while the
+     * Sets the startup distance, the target size of the startup section, and returns the
+     * value set. A new database has 50 MB (DEFAULT_STARTUP_DISTANCE); this method is the
+     * only way to set another, also right after the start that creates the database (bergdb
+     * 028-13: DbBuilder's startupDistance() was removed). The setting is kept in the stream
+     * ("Settings" in the class comment): the call commits a small transaction that puts the
+     * new setting at the key "/#i/-sd" ("Keys and the layers above"), and a start reads it
+     * from there, at its end, as the setting decides the stream's bytes (010-P2; bergdb
+     * 028-15). A call whose clamped value is the setting in force writes nothing (bergdb
+     * 005-53). On a database that is not active the call throws as a transaction does
+     * (IllegalDbStateException, DbStoppingException, DbFailedException), and a call that is
+     * refused leaves the setting as it was. A crash inside the call starts with the old
+     * setting, as its record is aborted, and one after the record's end with the new: the
+     * setting is a KV, written with its record (bergdb 028-15; until then a crash inside the
+     * record could start with either, bergdb 028-08).
+     * 
+     * <p>The take (TransSeq.take) holds the actual startup distance, such that the stream's
+     * length minus it is the position a start reads from, near the setting, and in any case
+     * it takes the transactions that begin twice the setting or more before the end of the
+     * stream (the deadline). The new setting applies at once: after a decrease, the commits
+     * that follow write more index nodes, each in proportion to its size, until the startup
+     * section is near the new setting; after an increase, fewer. A decrease does not make one
+     * commit write the index nodes of every transaction past twice the new setting: while the
      * actual startup distance is longer than that, the deadline is at about the actual
      * startup distance and comes down with it, a commit at a time (bergdb 007-03, D4;
      * 007-07). So one call is enough, with no need to lower the distance in steps. The
      * section comes down only as transactions are committed: in 007-06's runs, over stream
-     * of about 1.4 times the bytes of the dirty index nodes at the decrease. This method
-     * commits a small transaction that puts the new setting, 4 bytes, at the key
-     * "/#i/-sd", where it stays live (Keys and the layers above): a start reads
-     * it from there, at its end, as the setting decides the stream's bytes (010-P2; bergdb
-     * 028-15; until then a meta block kept it, and this method put 200 kB at "/#i/-dummy" to
-     * get one written). A new database has 50 MB (DEFAULT_STARTUP_DISTANCE); this method is
-     * the only way to set another, also right after the start that creates the database
-     * (bergdb 028-13: DbBuilder's startupDistance() was removed). The value is clamped to the
-     * database's whole range, 10 to 1,000,000,000 bytes (MIN_STARTUP_DISTANCE to
-     * MAX_STARTUP_DISTANCE, the range of the KV), so that tests can use any value in it; the
-     * clamped value is set and returned, and getStartupDistance() gives it too. A call whose
-     * clamped value is the setting in force writes nothing (bergdb 005-53). Until 028-13 the
-     * range was 400,000 to 10^9, twice RecoverableStream.META_BLOCK_DISTANCE, to keep the
-     * 200 kB dummy small beside the startup section; the dummy went with 028-15, and no other
-     * part of BergDB needs a floor above 10 bytes (the builder took 10 bytes and up before).
-     * Above 10^9, the debt of index nodes that the take writes could pass the room of a
-     * record and stop the take past its deadline (bergdb 028-12). A value below 1 is refused
-     * with IllegalArgumentException and changes nothing (until 028-13, 0 was taken and
-     * clamped). On a database that is not active the
-     * call throws as a transaction does (IllegalDbStateException, DbStoppingException,
-     * DbFailedException), and a call that is refused leaves the setting as it was. With a finite retain duration the setting
-     * also paces reclaim: an iteration begins at a commit only after more than twice it of
-     * stream since the last one began, so a larger distance cuts later and keeps more of
-     * the stream (setRetainDuration(); bergdb 026-13, U13-4). A crash inside the call
-     * starts with the old setting, as its record is aborted, and one after the record's end
-     * with the new: the setting is a KV, written with its record (bergdb 028-15; until then
-     * a crash inside the record could start with either, bergdb 028-08).
+     * of about 1.4 times the bytes of the dirty index nodes at the decrease. With a finite
+     * retain duration the setting also paces reclaim, so that a larger distance cuts later
+     * and keeps more of the stream (setRetainDuration(); bergdb 026-13, U13-4).</p>
      * 
-     * @param newDistance  the startup distance in bytes, 1 or more; clamped to 10 to 10^9
-     * @return  the startup distance set, the clamped value, now in force
-     * @throws IllegalArgumentException  if newDistance is below 1
+     * @param newDistance  the startup distance in bytes, 1 or more; clamped to the database's
+     *      whole range, 10 to 1,000,000,000 bytes (MIN_STARTUP_DISTANCE to
+     *      MAX_STARTUP_DISTANCE, the range of the KV), so that tests can use any value in it.
+     *      Above 10^9, the debt of index nodes that the take writes could pass the room of a
+     *      record and stop the take past its deadline (bergdb 028-12).
+     * @return  the startup distance set, the clamped value, now in force; getStartupDistance()
+     *      gives it too
+     * @throws IllegalArgumentException  if newDistance is below 1; nothing changes
      */
     public int setStartupDistance(int newDistance) {
         if (newDistance < 1) {
@@ -837,10 +815,11 @@ public class Db implements AutoCloseable {
      * nodes changed since the startup position) is never evicted and may exceed the budget.
      * After an increase there is nothing to do. The setting is for this run only: it
      * changes no byte of the stream (level4.sh's EvictionInvariance), so it is not kept
-     * there, and a start takes the builder's value. A setting that changes the stream's
-     * bytes is kept in the stream (setStartupDistance, 010-P2); one that does not lasts for
-     * the run. On a database that is not active the method only sets the value. A value
-     * below 1 is refused with IllegalArgumentException, and the setting stays as it was.
+     * there, and a start takes the builder's value ("Settings" in the class comment). On a
+     * database that is not active the method only sets the value.
+     * 
+     * @throws IllegalArgumentException  if sizeIndicator is below 1; the setting stays as it
+     *      was
      */
     public void setCacheSizeIndicator(long sizeIndicator) {
         if (sizeIndicator < 1) {
@@ -863,20 +842,19 @@ public class Db implements AutoCloseable {
     }
 
     /**
-     * Sets the retain duration, and keeps it in the stream (bergdb 015-87): the time for
-     * which old states stay available for lookups; Long.MAX_VALUE is forever, in force
-     * until a call sets another. A finite duration makes reclaim rewrite live values and
-     * cut the front of the stream. The value decides the stream's bytes, so it is kept in
-     * the stream, as the startup distance is (010-P2): the call commits a small internal
-     * transaction with reclaim's settings, at the key "/#i/dreclaim/-settings.txt"
-     * (Reclaim.SETTINGS_KEY_NAME; Keys and the layers above), and a start reads
-     * them; a restart keeps the value, and there is no builder setting. The new value is in
-     * force when the method returns, from the next transaction on. A call with the value in
-     * force writes nothing. On a database that is not active the call throws as a
-     * transaction does (IllegalDbStateException, DbStoppingException, DbFailedException),
-     * and so it does, with a DbException, on one that has used its top node ordinals
-     * (bergdb 005-02) or its times (Klong.MAX_TIME); a call that is refused, or whose commit
-     * fails, leaves the value as it was.
+     * Sets the retain duration: the time for which old states stay available for lookups;
+     * Long.MAX_VALUE is forever, in force until a call sets another. A finite duration makes
+     * reclaim rewrite live values and cut the front of the stream. The value is kept in the
+     * stream (bergdb 015-87; 010-P2; "Settings" in the class comment): the call commits a
+     * small internal transaction with reclaim's settings, at the key
+     * "/#i/dreclaim/-settings.txt" (Reclaim.SETTINGS_KEY_NAME; Keys and the layers above),
+     * and a start reads them; a restart keeps the value, and there is no builder setting.
+     * The new value is in force when the method returns, from the next transaction on. A
+     * call with the value in force writes nothing. On a database that is not active the
+     * call throws as a transaction does (IllegalDbStateException, DbStoppingException,
+     * DbFailedException), and so it does, with a DbException, on one that has used its top
+     * node ordinals (bergdb 005-02) or its times (Klong.MAX_TIME); a call that is refused,
+     * or whose commit fails, leaves the value as it was.
      * 
      * <p>How commits pace reclaim (bergdb 027-13, sections 1.2 to 1.7; 011-04): it works in
      * iterations, not as the duration passes. One begins at a user transaction's commit
@@ -1166,20 +1144,20 @@ public class Db implements AutoCloseable {
     
     /**
      * Sets reclaim's internal fraction: the bytes an iteration rewrites, compared to the
-     * stream's growth while it runs; 0.25 by default. Used from the next step.
-     * 
-     * <p>It must be between 0.001 and 0.90 inclusive. NaN and other values are refused with
-     * an IllegalArgumentException, and the setting stays as it was (bergdb 005-73).</p>
-     * 
-     * <p>Kept in the stream with the retain duration, as setRetainDuration() keeps that
-     * (bergdb 015-87, F7): a commit of reclaim's settings, nothing written when the value
-     * is in force, refused as a transaction is on a database that is not active, the value
-     * unchanged when refused; a restart keeps it.</p>
+     * stream's growth while it runs; 0.25 by default. Used from the next step. Kept in the
+     * stream with the retain duration, as setRetainDuration() keeps that (bergdb 015-87, F7;
+     * "Settings" in the class comment): a commit of reclaim's settings, nothing written when
+     * the value is in force, refused as a transaction is on a database that is not active,
+     * the value unchanged when refused; a restart keeps it.
      * 
      * <p>Reclaim keeps the fraction as an integer in units of 2^-16 (bergdb 005-79): the
      * nearest one, (int) Math.round(internalFraction * 65536), so 0.25 is kept exactly and
      * 0.1 as 6,554 units (0.100006). The product with a power of two is exact, so only
      * Math.round rounds, half up. No double decides the stream's bytes.</p>
+     * 
+     * @param internalFraction  between 0.001 and 0.90 inclusive
+     * @throws IllegalArgumentException  if internalFraction is NaN or outside that range; the
+     *      setting stays as it was (bergdb 005-73)
      */
     public void setReclaimInternalFraction(double internalFraction) {
         if (Double.isNaN(internalFraction) || internalFraction < 0.001 || internalFraction > 0.90) {
@@ -2480,9 +2458,11 @@ public class Db implements AutoCloseable {
     /**
      * <p>Stops the database and closes it properly, without waiting (2026-10-24, bergdb
      * 005-35). No transaction or read starts after this method; a transaction that runs
-     * completes, and is written. A read that runs can complete, or throw StreamIoException
-     * ("Storage is closing.") where a later one throws DbStoppingException (getOne(),
-     * getMany()). A thread of its own then writes what is buffered, closes
+     * completes, and is written. A read that runs can complete, or meet the storage as it
+     * closes and throw StreamIoException, such as "Storage is closing.", where a read that
+     * begins after the call throws DbStoppingException (getOne(), getMany()); an I/O error
+     * of a read while the database stops is thrown so too, and the database has not failed
+     * (bergdb 020-24-09, U9-14). A thread of its own then writes what is buffered, closes
      * the storage streams and their files, and ends their threads, typically within a
      * second. That thread is not a daemon, so a program that returns from main after stop()
      * still writes all it had. close() waits for it.</p>
@@ -2501,10 +2481,6 @@ public class Db implements AutoCloseable {
      * <p>Start another database on the same directory only after this one is closed, when
      * close() has returned (bergdb 005-63). Until then, a new FileStream on the directory
      * is refused with DirectoryInUseException.</p>
-     * 
-     * <p>Until 005-35, stop() dropped what was still buffered (all of a quick run's
-     * transactions, unless a sync came first), did not wait for a running transaction,
-     * and a writer that waited for room in the buffer waited for ever.</p>
      */
     public void stop() {
         // Under readSync, as a failure (setFailed(), bergdb 005-30): no failure comes after it.
@@ -2712,14 +2688,13 @@ public class Db implements AutoCloseable {
     }
 
     /**
-     * Gets a value given an exact match with a key. This is the primary and fastest 
-     * GET method with no memory allocation.
+     * Gets the value of a key, by an exact match, at a lookup time. This is the primary and
+     * fastest get method, with no memory allocation.
      * The array returned is the database's own when the value is in memory: the caller
      * must not change it. The Pub API returns it too, for a byte[] (bergdb 015-47).
      * 
      * @param lookupTime
-     *            The requested lookup time. The time for which to make the lookup. 
-     *            Use Long.MAX_VALUE to lookup the state at the latest possible time.
+     *            The time of the state to read; Long.MAX_VALUE reads the latest state.
      * @param keySegments
      *            The key, as segments: Keys.toSegments() of its bytes ("Keys and values"
      *            above).
@@ -2734,9 +2709,8 @@ public class Db implements AutoCloseable {
      *             If keySegments or gd is null, or keySegments has no segment (bergdb
      *             020-27, Q2).
      * @throws IllegalDbStateException
-     *             If start() has not been called, or stop() or close() has (a
-     *             DbStoppingException then).
-     *             The database is not in the active state.
+     *             If the database is not in the active state: start() has not been
+     *             called, or stop() or close() has (a DbStoppingException then).
      * @throws DbFailedException
      *             If the database has failed, or fails now: the read failed on the storage
      *             (an I/O error, corrupt data; the cause; bergdb 005-30).
@@ -2749,13 +2723,10 @@ public class Db implements AutoCloseable {
      * @throws StreamFormatException
      *             If the database stream is corrupt, while the database is stopping.
      * @throws StreamIoException
-     *             If the database is stopping: a read that runs when stop() or close() is
-     *             called can meet the storage as it closes and throw this, such as "Storage
-     *             is closing.", where a read that begins after the call throws
-     *             DbStoppingException; the database has not failed (bergdb 020-24-09,
-     *             U9-14), and an I/O error of a read while it stops is thrown so too. While
-     *             the database is active, an I/O error is a DbFailedException, with the
-     *             StreamIoException as its cause.
+     *             If the database is stopping and the read meets the storage as it closes,
+     *             or has an I/O error, as stop() says; the database has not failed (bergdb
+     *             020-24-09, U9-14). While the database is active, an I/O error is a
+     *             DbFailedException, with the StreamIoException as its cause.
      */
     public byte[] getOne(long lookupTime, long[] keySegments, GetData gd) {
         // A null argument refused (bergdb 020-27, Q2): it threw NullPointerException, a null gd
@@ -2789,11 +2760,14 @@ public class Db implements AutoCloseable {
     /**
      * Reads the transaction at stream position 'tpos', a caller's position: the transaction
      * of a value that a get read (GetData.tpos), or Trans.tpos after execute(). 'tpos' must
-     * be the position of a transaction; any other is the caller's mistake, refused with
-     * IllegalArgumentException, and the database goes on (bergdb 021-27; 010-04, R5). The
-     * Pub API's Connection.transactionInfo() reads with Internal.getTrans(), which takes the
-     * position as the database's own, so that a record there that is not a committed
-     * transaction is damage.
+     * be the position of a transaction, and is the caller's responsibility; any other is the
+     * caller's mistake, refused with IllegalArgumentException, and the database goes on
+     * (bergdb 021-27; 010-04, R5). But nothing tells a position inside a record from a
+     * record's start: one inside a record whose bytes there happen to form a well-formed
+     * committed record (a value can hold such bytes) gives a StoredTrans of them, of no real
+     * transaction. The Pub API's Connection.transactionInfo() reads with
+     * Internal.getTrans(), which takes the position as the database's own, so that a record
+     * there that is not a committed transaction is damage.
      * A get can give the position of a record that the writer has not yet appended in
      * whole, as the writer sets the positions of a record's nodes before it appends it; the
      * call then waits for the writer, until the record is in the stream (bergdb 021-13).
@@ -2826,17 +2800,13 @@ public class Db implements AutoCloseable {
      *             If 'tpos' cannot start a transaction: negative (Spos.NULL from a get: the
      *             value's transaction was still being stored), not a multiple of 8, in a
      *             meta block (bergdb 005-34), or at or past the end of the stream (bergdb
-     *             005-43). Nothing is read. Since 2026-11-12 (bergdb 021-27) also if the
-     *             bytes at 'tpos' are not a committed transaction's record: a bad size,
-     *             version byte or last byte, a record not committed, a node whose checksum
-     *             fails, a malformed node; the read's StreamFormatException is the cause, and
-     *             the database goes on. Such a position is in general one inside a record,
-     *             not at its start. The position is the caller's, so it is not taken for
-     *             damage, as it was (the database failed); damage at a transaction's position
-     *             is refused so too. Nothing tells a position inside a record from a record's
-     *             start: one inside a record whose bytes there happen to form a well-formed
-     *             committed record (a value can hold such bytes) gives a StoredTrans of
-     *             them, of no real transaction. The position is the caller's responsibility.
+     *             005-43). Nothing is read. Also if the bytes at 'tpos' are not a committed
+     *             transaction's record (bergdb 021-27): a bad size, version byte or last
+     *             byte, a record not committed, a node whose checksum fails, a malformed
+     *             node; the read's StreamFormatException is the cause, and the database goes
+     *             on. Such a position is in general one inside a record, not at its start.
+     *             The position is the caller's, so it is not taken for damage (the database
+     *             does not fail); damage at a transaction's position is refused so too.
      *             A size over 1 MiB in the header at 'tpos' is believed only after the
      *             records' sizes, walked from the record that the meta block at or before
      *             'tpos' names, if it is at or after reclaim's cut, or else from the cut
@@ -3009,7 +2979,7 @@ public class Db implements AutoCloseable {
     }
 
     /**
-     * Get multiple KVs in increasing or decreasing key order: the unsigned order of the keys'
+     * Gets many KVs in increasing or decreasing key order: the unsigned order of the keys'
      * bytes ("Keys and values" above), at the state of g's lookup time ("Threads" above).
      * 
      * @param g     Input and output parameters: a new GetMany, from newGetMany(), for each
@@ -3020,8 +2990,8 @@ public class Db implements AutoCloseable {
      *              021-28), or its stop condition answers a value other than the four of
      *              StopCondition, which ends the scan (bergdb 020-27, Q2).
      * @throws IllegalDbStateException
-     *              If start() has not been called, or stop() or close() has (a
-     *              DbStoppingException then).
+     *              If the database is not in the active state: start() has not been
+     *              called, or stop() or close() has (a DbStoppingException then).
      * @throws DbFailedException
      *              If the database has failed, or fails now: the read failed on the
      *              storage (an I/O error, corrupt data; the cause; bergdb 005-30).
@@ -3034,13 +3004,10 @@ public class Db implements AutoCloseable {
      * @throws StreamFormatException
      *              If the database stream is corrupt, while the database is stopping.
      * @throws StreamIoException
-     *              If the database is stopping: a read that runs when stop() or close() is
-     *              called can meet the storage as it closes and throw this, such as
-     *              "Storage is closing.", where a read that begins after the call throws
-     *              DbStoppingException; the database has not failed (bergdb 020-24-09,
-     *              U9-14), and an I/O error of a read while it stops is thrown so too.
-     *              While the database is active, an I/O error is a DbFailedException, with
-     *              the StreamIoException as its cause.
+     *              If the database is stopping and the read meets the storage as it closes,
+     *              or has an I/O error, as stop() says; the database has not failed (bergdb
+     *              020-24-09, U9-14). While the database is active, an I/O error is a
+     *              DbFailedException, with the StreamIoException as its cause.
      * @see GetMany
      */
     public void getMany(GetMany g) {
@@ -3289,19 +3256,17 @@ public class Db implements AutoCloseable {
     }
 
     /**
-     * Executes a transaction using the STM approach. 
-     * Assumption: t.kvs is sorted.
+     * Executes a transaction, with the optimistic check of its reads ("Optimistic
+     * transactions" above). Assumption: t.kvs is sorted.
      * 
      * <p>Everything that may refuse the transaction is checked before its go point, and
      * nothing changes before it: a refused transaction leaves the database as it was, and
      * the database goes on. After the go point nothing refuses the transaction and nothing
      * is undone. An exception there means that the storage, the JVM or memory failed, or a
-     * bug, and the database fails (bergdb 005-01): it refuses every later transaction and
-     * read with a DbFailedException until it is restarted. The restart rebuilds it from the
-     * stream, which holds whole records only, as after a crash. stop(), close() and sync()
-     * still work. A read that fails on the storage, such as one of the warm-up before the
-     * go point, fails the database too (bergdb 005-30), and so does an Error anywhere in the
-     * call (bergdb 019-10; "Errors" above).</p>
+     * bug, and the database fails (bergdb 005-01; "Errors" above). The restart rebuilds it
+     * from the stream, which holds whole records only, as after a crash. A read that fails
+     * on the storage, such as one of the warm-up before the go point, fails the database
+     * too (bergdb 005-30), and so does an Error anywhere in the call (bergdb 019-10).</p>
      * 
      * @throws IllegalArgumentException
      *             If t is null (bergdb 020-27, Q2).
@@ -3319,12 +3284,11 @@ public class Db implements AutoCloseable {
      *             As it is, such as an OutOfMemoryError, before the go point too: the
      *             database fails (bergdb 019-10; "Errors" above).
      * @throws RerunException
-     *             Thrown if the transaction was cancelled and should be rerun
-     *             because one or more KVs with a key in the read key hash set,
-     *             were changed after the read time of the transaction; 
-     *             the STM approach.
-     *             Also if the read time is outside the STM's retained coverage, including
-     *             before the last recovered commit at startup (bergdb 005-70, option A).
+     *             If the transaction is refused, to be rerun after new reads (the STM): a
+     *             key or hash that it read was written after its read time, or its read time
+     *             is outside what the hashes that the database keeps cover, as before the
+     *             start's last recovered transaction ("Optimistic transactions" above; bergdb
+     *             005-70, option A).
      * @throws StreamFormatException
      *             If the database stream is corrupt, while the database is stopping; else
      *             the cause of a DbFailedException.
@@ -3339,22 +3303,21 @@ public class Db implements AutoCloseable {
      *             on: it passes a limit of "Limits" above, its operations (L1), its keys'
      *             bytes (L3) or its keys' and values' bytes (L5), or a key transformation
      *             gives a key over L2 or the keys over L3 (bergdb 024-17, 024-24), or throws
-     *             a RuntimeException (the cause; bergdb 026-06); a value
-     *             transformation throws a RuntimeException (the cause), or gives a value over
-     *             L4, or values that take the transaction over L5 or 005-17's size, and its
-     *             KVs are left as they were (bergdb 026-06; ValueTransformation); a KV is at
-     *             a key that the Core writes itself, as written (putLongKey(), deleteLongKey())
-     *             or as a key transformation gave it ("The Core's own keys are refused";
-     *             bergdb 024-37); it is too
-     *             large for a record (bergdb 005-17), or its dirty index nodes would not fit
-     *             in one record (005-31), counted with the keys that its key transformations
-     *             give, and its KVs are left as they were (bergdb 028-50); its key
-     *             transformations make two of its keys one
-     *             key, and its KVs are left as they were (bergdb 024-16; Trans.Builder); the
-     *             clock's time is out of range (005-18), or no database time is left after
-     *             the last one's, Klong.MAX_TIME; or the database has used its top node
-     *             ordinals, after about 2^48 changes of the space root, and then every later
-     *             transaction is refused too; reads go on (bergdb item 005-02).
+     *             a RuntimeException (the cause; bergdb 026-06); a value transformation
+     *             throws a RuntimeException (the cause), or gives a value over L4, or values
+     *             that take the transaction over L5 or 005-17's size, and its KVs are left as
+     *             they were (bergdb 026-06; ValueTransformation); a KV is at a key that the
+     *             Core writes itself, as written (putLongKey(), deleteLongKey()) or as a key
+     *             transformation gave it ("The Core's own keys are refused"; bergdb 024-37);
+     *             it is too large for a record (bergdb 005-17), or its dirty index nodes
+     *             would not fit in one record (005-31), counted with the keys that its key
+     *             transformations give, and its KVs are left as they were (bergdb 028-50);
+     *             its key transformations make two of its keys one key, and its KVs are left
+     *             as they were (bergdb 024-16; Trans.Builder); the clock's time is out of
+     *             range (005-18), or no database time is left after the last one's,
+     *             Klong.MAX_TIME; or the database has used its top node ordinals, after
+     *             about 2^48 changes of the space root, and then every later transaction is
+     *             refused too; reads go on (bergdb item 005-02).
      */
     public final void execute(final Trans t) {
         //
@@ -4946,16 +4909,16 @@ public class Db implements AutoCloseable {
     }
     
     /**
-     * Creates and returns a Db.Builder that can create a Db object. 
-     * The "official" and only public way of creating a Db.
+     * Creates and returns a DbBuilder that can create a Db object: the only public way of
+     * creating a Db.
      */
     public static DbBuilder builder() {
         return DbBuilder.createForDb();
     }   
     
     /**
-     * Creates a transaction builder object for creating transactions that are
-     * suitable to run on this database.
+     * Creates a transaction builder, for transactions to execute on this database; for one
+     * thread at a time ("Threads" in the class comment).
      */
     public Trans.Builder trans() {
         // Currently, the Db settings do not affect how Trans objects are 
