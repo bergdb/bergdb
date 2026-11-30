@@ -177,30 +177,39 @@ The lead:
 * 15:20 Four agents (Opus xhigh), each in a clone, on the readings for
   035-03: 035-06 (Rebello et al.), 035-07 (Alagappan et al.), 035-08
   (Mohan et al.), 035-09 (the survey of log tails).
-* 15:25 035-05 landed: storage units, a concept for 035-03, written in
+* 15:24 035-05 landed: storage units, a concept for 035-03, written in
   the storage model's session at Frans's request: the stream appended
   in units of whole transactions, each forced before its append
   returns. Nothing decided.
-* 15:40 035-06 landed (`b3162e35`): the reading of Rebello et al.; ten
+* 15:37 035-06 landed (`b3162e35`): the reading of Rebello et al.; ten
   findings, ten open questions for 035-03 (its section 5), no
   recommendation. Among them: BergDB makes no force again after a
   failed one (read in the code); on ext4 and XFS a restart without a
   reboot can read a failed append from the page cache, which no test
   covers.
-* 15:45 035-07 landed: the reading of Alagappan et al.; eleven
+* 15:38 035-07 landed: the reading of Alagappan et al.; eleven
   findings, ten open questions for 035-03, no recommendation. Among
   them: a start takes damage at the stream's end as a crash, with no
   error; BergDB's files hold no record apart from an entry that would
   show that it was forced, which is the paper's condition for telling
   a torn entry from a damaged one; the last entry can never be told
   apart, by the paper's own statement.
-* 15:50 035-08 landed: the reading of Mohan et al.; eight open
+* 15:40 035-08 landed: the reading of Mohan et al.; eight open
   questions for 035-03, no recommendation. Of the paper's 36 bugs
   (btrfs, F2FS and ext4; none in XFS), where a file system lost what
   an fsync had covered: none lost the forced bytes of a file that was
   only appended to and forced; 2 can hit BergDB's file operations,
   both on btrfs and neither losing stream bytes; 4 are unclear; 30
   need an operation that BergDB never makes.
+* 15:42 035-09 landed: the survey of log tails, from each project's
+  documents and source code; twelve mechanisms compared, ten open
+  questions for 035-03, no recommendation. Among them: every log
+  surveyed has a checksum over each record, BergDB one over a part of
+  a record; a chain to the record before (SQLite's WAL, etcd,
+  PostgreSQL) and a value per file or per use of a file (SQLite's
+  salts) are not in BergDB; at the first failing record most take it
+  as the log's end, BergDB refuses to start. The four readings that
+  Frans asked for at 15:19 are done.
 
 
 ## 4. Waiting for Frans
@@ -208,7 +217,8 @@ The lead:
 * **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
   directed by Frans, in a session of its own; 035-04 read; 035-05,
   the concept of storage units, written; the readings 035-06 to 035-09
-  under way.
+  written, for Frans to read; 035-10, a proposal on storage units,
+  under way in the storage model's session.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 

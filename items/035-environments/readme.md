@@ -100,6 +100,11 @@ Files
   36 bugs, where a file system lost what an fsync had covered, each
   set against BergDB's file operations; the method, and what running
   it on BergDB would take; the open questions for 035-03.
+* [035-09](09-survey-log-tails.md): a survey for 035-03 of how
+  SQLite, LevelDB, RocksDB, PostgreSQL, Kafka and etcd (LMDB as a
+  contrast) tell real records from other bytes at a log's end, from
+  their documents and source code; BergDB today by the same questions;
+  twelve mechanisms compared; the open questions for 035-03.
 
 
 Log
@@ -131,3 +136,5 @@ release 2026.7 that day (031).
 
 2026-11-30. 035-08 created (Frans): a reading of Mohan et al., OSDI
 2018, the fourth reading for 035-03.
+
+2026-11-30. 035-09 created (Frans): the survey of log tails.

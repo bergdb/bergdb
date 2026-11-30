@@ -245,4 +245,6 @@ Index
   failures), for 035-03; 035-07: a reading of Alagappan et al., FAST
   2018 (a torn tail told from damage), for 035-03; 035-08: a reading
   of Mohan et al., OSDI 2018 (CrashMonkey: what file systems lost
-  after a successful fsync), for 035-03.
+  after a successful fsync), for 035-03; 035-09: a survey of how
+  other append-only logs tell real records from other bytes at their
+  end, for 035-03.
