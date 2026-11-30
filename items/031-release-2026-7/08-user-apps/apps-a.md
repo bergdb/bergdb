@@ -225,7 +225,8 @@ item, also had names e1 to e11.
   transfer threads move amounts between 40 accounts (objects, with an
   index on the balance) in `rw()` actions that read both balances, move
   the amount if the source has it, say so through an output, and in a
-  30th call `maintain(100)` inside the action; two threads call
+  30th call `maintain(100)` inside the action (until 2026-11-30, when
+  UA-3's decision ruled it out); two threads call
   `maintain(budget)` with budgets of 0 to 100,000; reader threads (2 to
   6) open a listing of a writer's directory at t = `currentTime()`, read
   part of it, sleep while the others commit and maintain, read the rest,
@@ -577,6 +578,13 @@ Frans's list (006-37).
     the action again, as after a conflict, when its read time has
     expired (a product change, for indexed and plain directories alike).
     Not new in 2026.7: 2026.6's `rw()` reads so too.
+  * Decision (Frans, 2026-11-30; 006-38, section 2): (a), the Javadoc,
+    and no entry for (b); `maintain()` is never called inside `rw()`;
+    the code of an action is conservative and limited, as BergDB's
+    transactions are code only, with no language of their own. Done on
+    2026-11-30: `Connection.rw()` (and its `@throws`), `Action.run()`,
+    `RwEnvironment`, `Database.maintain(int)` and the package's "Read,
+    then write" say so; e5's transfers no longer call `maintain(100)`.
 
 * **UA-4 (note). A `maintain()` pass takes far fewer calls than the
   Javadoc's estimate after a mass delete.**

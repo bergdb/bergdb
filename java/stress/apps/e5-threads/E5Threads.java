@@ -18,17 +18,20 @@ import java.util.concurrent.atomic.*;
  * oracle after execute() returns, and its last recorded time. Transfer threads move amounts
  * between 40 accounts (byte[] balances) in rw() actions that read both balances, move the
  * amount only if the source has it and say so through an output; now and then an action
- * calls maintain(100) or reads a third account. maintain() threads call maintain(budget)
- * with budgets of 0 to 100,000 at random gaps. A clock thread moves the test clock by 0.2 to
- * 5 ms every millisecond, so that reclaim begins, steps and cuts during all this. Reader
- * threads, each round: take t = currentTime(), open a listing of a writer's directory at t
- * (and an index scan of the accounts' directory), read part of it, sleep while the others
- * commit and maintain, read the rest; then wait until the writer has recorded a transaction
- * after t, and compare the listing with the writer's oracle at t. A read may expire
+ * reads a third account (until 2026-11-30 an action also called maintain(100) now and then,
+ * which 031-08's UA-3 decision rules out: never maintain() inside an rw() action).
+ * maintain() threads call maintain(budget) with budgets of 0 to 100,000 at random gaps. A
+ * clock thread moves the test clock by 0.2 to 5 ms every millisecond, so that reclaim
+ * begins, steps and cuts during all this. Reader threads, each round: take t =
+ * currentTime(), open a listing of a writer's directory at t (and an index scan of the
+ * accounts' directory), read part of it, sleep while the others commit and maintain, read
+ * the rest; then wait until the writer has recorded a transaction after t, and compare the
+ * listing with the writer's oracle at t. A read may expire
  * (LookupTimeNotAvailableException) only when t is then before the first available time; a
- * listing that completes must be exact. Readers also read the accounts at a frozen time: the
- * sum is always the total. At the end every directory, every balance (the start plus the
- * committed transfers, from their outputs) and the sum are checked, again after a restart.
+ * listing that completes must be exact. Readers also read the accounts at a frozen time:
+ * the sum is always the total. At the end every directory, every balance (the start plus
+ * the committed transfers, from their outputs) and the sum are checked, again after a
+ * restart.
  *
  * Usage: java E5Threads SEED DIR SECONDS [WRITERS] [READERS]
  */
@@ -78,7 +81,7 @@ public class E5Threads {
     final AtomicBoolean stop = new AtomicBoolean();
     final AtomicReference<String> failure = new AtomicReference<>();
     final AtomicLong transfers = new AtomicLong(), moved = new AtomicLong(), maintains = new AtomicLong(), listings = new AtomicLong(),
-            expired = new AtomicLong(), rwExpired = new AtomicLong(), sums = new AtomicLong(), heldOverMaintain = new AtomicLong(), maintainInAction = new AtomicLong();
+            expired = new AtomicLong(), rwExpired = new AtomicLong(), sums = new AtomicLong(), heldOverMaintain = new AtomicLong();
     final long[] balances = new long[ACCOUNTS];   // the oracle of the accounts, from the committed transfers' outputs
     final List<W> writers = new ArrayList<>();
 
@@ -130,21 +133,21 @@ public class E5Threads {
             if (b >= a) b++;
             final int from = a, to = b;
             final long amount = 1 + r.nextInt(300);
-            final boolean maint = r.nextInt(30) == 0, third = r.nextInt(5) == 0;
+            final boolean third = r.nextInt(5) == 0;
             final int other = r.nextInt(ACCOUNTS);
             Transaction tr;
             try {
               tr = c.rw(env -> {
                 Acc x = env.get("/e5/acc/" + from, Acc.class), y = env.get("/e5/acc/" + to, Acc.class);
                 if (third) env.get("/e5/acc/" + other, Acc.class);
-                if (maint) { db.maintain(100); maintainInAction.incrementAndGet(); }
                 boolean ok = x.balance >= amount;
                 if (ok) { x.balance -= amount; y.balance += amount; env.put("/e5/acc/" + from, x); env.put("/e5/acc/" + to, y); }
                 env.setOutput("moved", ok);
               });
             } catch (LookupTimeNotAvailableException e) {
-                // the action ran longer than the retain duration (031-08, UA-3): its read time expired; nothing
-                // is written (the final check of the balances shows it), and the transfer is not counted
+                // the action ran longer than the retain duration (031-08, UA-3; Connection.rw()): its read
+                // time expired; nothing is written (the final check of the balances shows it), and the
+                // transfer is not counted
                 rwExpired.incrementAndGet();
                 continue;
             }
@@ -316,7 +319,7 @@ public class E5Threads {
         long wtx = 0;
         for (W w : writers) wtx += w.txs;
         EOracle.log("OK E5Threads seed " + seed + ": " + wtx + " writer transactions, " + transfers.get() + " transfers (" + moved.get()
-                + " moved), " + maintains.get() + " maintain calls (" + maintainInAction.get() + " inside rw actions), " + cuts + " cuts seen, "
+                + " moved), " + maintains.get() + " maintain calls, " + cuts + " cuts seen, "
                 + listings.get() + " listings checked (" + heldOverMaintain.get() + " held over a maintain call), " + sums.get()
                 + " frozen sums, " + expired.get() + " reads expired, " + rwExpired.get() + " rw() expired");
         EOracle.rmrf(dir);

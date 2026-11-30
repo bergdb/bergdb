@@ -111,7 +111,10 @@ System.out.println(c.get("/acc/1002", Account.class).balance);    // 50
 
 <p>If another transaction changes what the action has read before the action's writes are
 made, BergDB runs the action again; so an action should have no effect but its reads and
-writes through env.</p>
+writes through env. Keep an action short and limited to its reads and writes: it calls no
+other method of the database that waits or writes, such as maintain(), and one that runs
+longer than the retain duration may make rw() throw LookupTimeNotAvailableException, nothing
+written ({@link Connection#rw(Action)}).</p>
 
 <h2 id="history">Earlier states</h2>
 

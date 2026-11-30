@@ -34,6 +34,14 @@ public interface Action {
      * or the database stops (Connection.rw(); bergdb 020-24-11, U11-4). So write through
      * env, and read through env the state that the writes depend on.</p>
      *
+     * <p>This method is the application's code, and the database cannot enforce what it
+     * does, so keep it conservative and limited (Connection.rw(); bergdb 031-08, UA-3): it
+     * reads and writes through env, is short, does not call the database's other methods
+     * that wait or write, such as Database.maintain(), and does not wait on other threads
+     * but those that it hands env to. Arbitrary code here is not supported. One that runs
+     * longer than the retain duration may make rw() throw LookupTimeNotAvailableException,
+     * nothing written (Connection.rw()).</p>
+     *
      * <p>The environment may be used by several threads while this method runs; it is
      * closed when this method returns or throws (RwEnvironment).</p>
      */
