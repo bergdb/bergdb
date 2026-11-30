@@ -94,6 +94,12 @@ Files
   Storage" (FAST 2018), for 035-03: its model of storage faults, how a
   log can tell a crash's torn tail from damage, how BergDB's start
   reads the tail, and the open questions for 035-03.
+* [035-08](08-paper-crashmonkey.md): a reading of Mohan et al.,
+  "Finding Crash-Consistency Bugs with Bounded Black-Box Crash
+  Testing" (OSDI 2018; CrashMonkey and ACE), for 035-03: the paper's
+  36 bugs, where a file system lost what an fsync had covered, each
+  set against BergDB's file operations; the method, and what running
+  it on BergDB would take; the open questions for 035-03.
 
 
 Log
@@ -122,3 +128,6 @@ release 2026.7 that day (031).
 
 2026-11-30. 035-07 created (Frans): a reading of Alagappan et al., FAST
 2018, the third reading for 035-03.
+
+2026-11-30. 035-08 created (Frans): a reading of Mohan et al., OSDI
+2018, the fourth reading for 035-03.

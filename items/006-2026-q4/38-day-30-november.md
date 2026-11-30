@@ -194,6 +194,13 @@ The lead:
   show that it was forced, which is the paper's condition for telling
   a torn entry from a damaged one; the last entry can never be told
   apart, by the paper's own statement.
+* 15:50 035-08 landed: the reading of Mohan et al.; eight open
+  questions for 035-03, no recommendation. Of the paper's 36 bugs
+  (btrfs, F2FS and ext4; none in XFS), where a file system lost what
+  an fsync had covered: none lost the forced bytes of a file that was
+  only appended to and forced; 2 can hit BergDB's file operations,
+  both on btrfs and neither losing stream bytes; 4 are unclear; 30
+  need an operation that BergDB never makes.
 
 
 ## 4. Waiting for Frans

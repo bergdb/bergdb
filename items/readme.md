@@ -243,4 +243,6 @@ Index
   for 035-03; 035-05: storage units, a concept for 035-03 (nothing
   decided); 035-06: a reading of Rebello et al., ATC 2020 (fsync
   failures), for 035-03; 035-07: a reading of Alagappan et al., FAST
-  2018 (a torn tail told from damage), for 035-03.
+  2018 (a torn tail told from damage), for 035-03; 035-08: a reading
+  of Mohan et al., OSDI 2018 (CrashMonkey: what file systems lost
+  after a successful fsync), for 035-03.
