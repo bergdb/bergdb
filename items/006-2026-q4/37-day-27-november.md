@@ -1134,6 +1134,19 @@ the start path (15:45).
 parallel.
 
 
+## Outcome (lead-1127, closed 2026-11-30 09:27)
+
+The plan of 2026-11-27 ran until the lead-1130 of 2026-11-30 took over
+at 09:24. 031-06's one record an action is on `main` with every step
+of its landing, and the work of 2026-11-28 and 29 that followed it
+(the summary above) is landed: no branch of lead-1127 is left
+unlanded, no agent or run is left running. The last runs on `main` at
+`d6d7ad69`: NIGHT OK and WEEK OK; `timing.sh` TIMING OK on `78b05863`.
+What waits for Frans is in "Open now" (2026-11-30 05:15). The data of
+four failed app runs on s1 is kept there (031-08, apps-b.md, the
+section on s1); the lead's other run data is in its run directories.
+
+
 ## 4. Waiting for Frans
 
 Every open question, each with a default: whose it is, and why. The
