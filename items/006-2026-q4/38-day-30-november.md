@@ -50,6 +50,15 @@ Frans, 2026-11-30:
 * The database's random ID: good as it is for now; the possibility of
   making the creation deterministic, or at least of not hiding it, is
   kept in 017-07, section 7 (11:37).
+* UA-3 (031-08, part A): (a), the Javadoc of `rw()` says that an action
+  that runs longer than the retain duration may make `rw()` throw
+  LookupTimeNotAvailableException, nothing written; no entry for (b).
+  `maintain()` must not be called inside `rw()`; the tests that do so
+  are removed. The code of an action is to be conservative and
+  limited: BergDB's transactions are code only, with no language of
+  their own, so the application keeps restrictions that the database
+  cannot enforce; arbitrary code in a transaction is not supported
+  (11:49).
 
 The lead:
 
@@ -106,7 +115,7 @@ The lead:
   section "Design"): recommended `getStreamSpace()` and `StreamSpace`
   (f3), the old value's size read when not in memory (r1), a lower
   bound from a restart to the next cut (a); the release.
-* Still open from 006-37: 028-77, 028-78 (with 035-03), UA-3,
+* Still open from 006-37: 028-77, 028-78 (with 035-03),
   the theme's wording for 2026.7, P2's text in 010.
 
 
