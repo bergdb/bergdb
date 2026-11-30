@@ -7,11 +7,10 @@ import bergdb.pub.util.Job;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * <p>A representation of a started BergDB database.</p>
- * 
- * <p>One database at a time has a directory: DatabaseBuilder.start() refuses a second while
- * the first is open (bergdb 005-63).</p>
- * 
+ * <p>A started BergDB database. The sections below say what concerns the whole database:
+ * errors, the files and the directory, a backup, what a crash keeps, interrupts, stopping,
+ * what a started database holds, and its settings.</p>
+ *
  * <p><b>Errors</b> (bergdb 019-10). BergDB assumes a sound environment: correct
  * storage, which returns the bytes written to it, and enough memory and stack for its work.
  * Its checksums and checks find some damage of the stored bytes, not all: they are a best
@@ -42,7 +41,7 @@ import bergdb.pub.util.SyncLevel;
  * time has expired (LookupTimeNotAvailableException; see getFirstAvailableLookupTime()), a
  * bad argument. The conversion of a read value to your object is not the database's
  * read: what it throws, an Error too, fails only that call (bergdb 019-40).</p>
- * 
+ *
  * <p><b>The files</b> (bergdb 020-24-08). A start recovers a cut tail of the stream, the
  * end that a crash or a power loss did not write, which holds only transactions that no
  * sync() had returned for. It cannot tell such a cut from one that took more: nothing
@@ -63,7 +62,24 @@ import bergdb.pub.util.SyncLevel;
  * a message that names the files and says to restore them from a backup (bergdb 028-81). So
  * leave the files alone while the database is stopped, as while it runs, and copy, move or
  * restore a stopped database's files all together: the stream's files and created.txt.</p>
- * 
+ *
+ * <p><b>The directory</b> (bergdb 005-63; 021-20, from 020-24-10, U10-1). One database at a
+ * time has a directory: until this one has closed, when close() has returned, a start of
+ * another there is refused, also at the directory's path after the directory was deleted
+ * and made again ({@link DatabaseBuilder#start()}). Delete, move or
+ * replace the directory only after close() has returned, too. A database whose directory is
+ * deleted, moved or replaced while it runs, or after stop() while it closes, fails
+ * (DbFailedException, or a StreamIoException of close()), at the latest when it needs its
+ * next stream file; what it wrote after the delete is lost with the directory. It checks the
+ * directory right before it makes or deletes a stream file, with nothing that waits in
+ * between, and again after (bergdb 021-24). A replacement in the short window between the
+ * check and the step, usually microseconds, longer if the thread is paused, as by a garbage
+ * collection, is not prevented: the step then leaves an empty stream file in the new
+ * directory, or, at a cut, deletes the new directory's file of the same name; a start there
+ * is refused until the empty file is removed, with an exception that depends on what else is
+ * in the directory; the check after the step fails the database if the directory is still
+ * replaced. Otherwise it writes nothing into the directory that is then at the path.</p>
+ *
  * <p><b>A backup of a running database</b> (bergdb 028-62; 031-08, UB-6). The database
  * changes a stream file only by appends at its end, removes files only whole, oldest first,
  * and renames none; it writes no byte twice but where a start left a tail of zeros of the
@@ -87,7 +103,7 @@ import bergdb.pub.util.SyncLevel;
  * known to be a backup. Not run on Windows, where reclaim's delete of a file that a copy
  * holds open can fail, and that fails the database. The Core's bergdb.stream.FileStream ("A
  * backup by a copy of the files") says the same of its files.</p>
- * 
+ *
  * <p><b>What a crash keeps</b> (bergdb 020-24-13, U13-3). The transactions are written to
  * the stream one after another, in the order of their commits, each in a record of its own
  * with the index entries that it makes: a put(), a delete(), a WBuilder's execute() and an
@@ -98,7 +114,7 @@ import bergdb.pub.util.SyncLevel;
  * connection; Connection.sync() waits for the last transaction of its connection. So an
  * import that syncs after each batch finds after a crash every batch up to the last that a
  * sync() returned for, and goes on after the last batch that it finds.</p>
- * 
+ *
  * <p>A power loss must leave a cut tail and no other bytes: the file storage forces each
  * append to the device before the append returns, and relies on a file system that keeps a
  * file's appends in order, as common ones do (bergdb 014-01, section 7; 005-83). A kill of
@@ -124,15 +140,15 @@ import bergdb.pub.util.SyncLevel;
  * holds P to P less the file's first position, which is the number in its name times
  * 100,000 (00000000000300.bergdb begins at 30,000,000), and remove the later stream files,
  * if any. What the stream held from P on is lost.</p>
- * 
+ *
  * <p>A full disk fails the database as any I/O error does (U8-4). Nothing inside the
  * database frees space: a delete writes, and reclaim writes the values it keeps before it
  * cuts. Free space outside the database, or copy the stopped database's files to a larger
  * disk, and start it again. A start may write too (DatabaseBuilder.start()), so on a full
  * disk it may be refused. Leave room: with a finite retain duration the stream holds
  * several times the live data (setRetainDuration()).</p>
- * 
- * <p>Interrupts (bergdb 005-46). An interrupt of the calling thread never fails the
+ *
+ * <p><b>Interrupts</b> (bergdb 005-46). An interrupt of the calling thread never fails the
  * database. Three calls only wait, and an interrupt ends the wait: sync() throws a
  * DbException, and the transaction stays committed; a Job's join() returns the job's
  * status; and a transaction that waits to run again after a conflict throws a DbException,
@@ -144,21 +160,43 @@ import bergdb.pub.util.SyncLevel;
  * (bergdb 028-90). Every other call ignores an interrupt until it is done. Either way, the
  * thread's interrupt flag is set when the call returns or throws, if it was set before or
  * during the call.</p>
- * 
- * <p>Stop or close each Database that is started, as a file: nothing else stops it (bergdb
- * 005-55). Until it closes, a started database holds its write buffer, 64 KiB to 10 MB of
- * heap as its writes need (about 0.7 MB of heap in all for a small file database), one
- * thread and three open files (a file database; bergdb 026-07; 020-24-10, U10-2;
- * setStartupDistanceInMb()). stop() returns at once; close()
- * waits until the database is closed. Database is
- * AutoCloseable (bergdb 005-59), so a try-with-resources block closes it when the block ends,
- * also when the block throws:</p>
+ *
+ * <p><b>Stop or close each Database</b> that is started, as close() for a file or a socket:
+ * nothing else stops it, not even the garbage collector (bergdb 005-55). A Database that is
+ * not stopped keeps its storage threads, its open files, its write buffer and its memory
+ * until the JVM exits. What it has committed is still written within the buffer time, as
+ * after any commit; at the exit of the JVM, what is buffered and not yet written is lost, as
+ * in a crash, which the database tolerates. stop() returns at once; close() waits until the
+ * database is closed. Database is AutoCloseable (bergdb 005-59), so a try-with-resources
+ * block closes it when the block ends, also when the block throws:</p>
  * <pre>
  * try (Database db = Factory.database().memory().start()) {
  *     db.connection().put("/a.txt", "Hello world!");
  * }
  * </pre>
- * 
+ *
+ * <p><b>What a started database holds</b> (bergdb 026-07; 020-24-10, U10-2). From its start
+ * until it closes, a database holds one thread, three open files (a file database) and its
+ * write buffer. The buffer is 64 KiB of heap at the start, whatever the database's data,
+ * startup distance and cache budget. It grows with the write rate, up to 10 MB, when writes
+ * come faster than the storage takes them, and shrinks back to 64 KiB after 2 seconds with
+ * nothing to write. So a small started database holds about 0.7 MB of heap (a file database;
+ * a memory database about 1.7 MB, its stream included), and up to 10 MB more while it writes
+ * fast. A closed database releases its buffer (close()). The heap that the rest of the
+ * database needs: setStartupDistanceInMb() and DatabaseBuilder.cacheSizeInMb().</p>
+ *
+ * <p><b>The write buffer and the buffer time</b> (bergdb 020-24-10, U10-9). A transaction
+ * that returns is in the write buffer, and the database's thread writes it to the storage
+ * soon after: when 2.5 MB, a quarter of the largest buffer, are buffered, when a sync()
+ * waits, or else once the buffer time, 50 ms, has passed, and with a file storage it is
+ * durable once written; a busy disk can make that longer. Neither is a setting in this
+ * release.</p>
+ *
+ * <p><b>Settings.</b> A setting that changes the stream's bytes, the retain duration and the
+ * startup distance, is kept in the stream: its call commits a small transaction of the
+ * database's own with it, a start reads it, and a restart keeps it (bergdb 015-87). A setting
+ * that does not, the cache size, lasts for the run.</p>
+ *
  * @author Frans Lundberg
  */
 public interface Database extends AutoCloseable {
@@ -174,14 +212,15 @@ public interface Database extends AutoCloseable {
      * completes. Every transaction that has returned is then written and the files are
      * closed, in the background, typically within a second, also when the program returns
      * from main right after this method. This method returns at once; close() also waits
-     * until the database is closed.
-     * The background close runs in a thread that a return from main waits for, and
-     * System.exit() does not: after stop(), System.exit() can lose transactions that have
-     * returned, as a crash does, and so can stop() in a shutdown hook (bergdb 020-24-10,
-     * U10-4). Before System.exit(), and in a shutdown hook, call close().
-     * Call close() to wait for completion and report a failed flush or storage close
-     * (bergdb 005-73, F5).
-     * </p>
+     * until the database is closed, and reports a failed flush or storage close (bergdb
+     * 005-73, F5). The background close runs in a thread that a return from main waits for,
+     * and System.exit() does not: after stop(), System.exit() can lose transactions that
+     * have returned, as a crash does, and so can stop() in a shutdown hook (bergdb 020-24-10,
+     * U10-4). Before System.exit(), and in a shutdown hook, call close(). Call sync() before
+     * stop() when the transactions must be durable when stop() returns: with a file storage,
+     * sync() waits until they are forced to the device. Only the first call of this method
+     * has an effect; it may be called several times, from threads that do not
+     * synchronize.</p>
      *
      * <p>A call that runs in another thread at the stop, and has not begun its commit, is
      * refused: it throws IllegalDbStateException, nothing of it is written, and the database
@@ -198,67 +237,22 @@ public interface Database extends AutoCloseable {
      * read from the database, which hasNext() or next() makes after the values it read before
      * (U3-5). A read that loads from the storage as the storage closes may throw another
      * DbException instead, a StreamIoException; the database has not failed then either. A
-     * sync() at a stop: see sync().
-     * </p>
-     * 
-     * <p>Call sync() before stop() when the transactions must be durable when stop()
-     * returns: with a file storage, sync() waits until they are forced to the device.
-     * This method is OK to call multiple times from multiple unsynchronized threads; only
-     * the first call to this method has any effect (idempotent method).
-     * </p>
-     * 
+     * sync() at a stop: see sync().</p>
+     *
      * <p>After this method, also once the database has closed, every read and every
      * transaction, through any connection, setRetainDuration(), setStartupDistanceInMb(),
      * deleteIndex() and an IndexBuilder's start() throw IllegalDbStateException and change
      * nothing. The other calls are taken: close(), stop() again, sync() (see sync()),
      * setCacheSizeInMb(), which only sets the value, the getters, which give the last
-     * values, connection(), newConnection() and indexJob() (bergdb 020-24-15, U15-3).
-     * </p>
-     * 
-     * <p>stop() or close() must be called once the Database is no longer used, as close() for
-     * a file or a socket: nothing else stops it, not even the garbage collector (bergdb
-     * 005-55). A Database that is not stopped keeps its storage threads, its open files, its
-     * write buffer and its memory until the JVM exits. What it has committed is still
-     * written within the buffer time, as after any commit; at the exit of the JVM, what is
-     * buffered and not yet written is lost, as in a crash, which the database tolerates.
-     * </p>
-     * 
-     * <p>The write buffer and the buffer time (bergdb 020-24-10, U10-9). A transaction that
-     * returns is in the write buffer, 64 KiB to 10 MB of heap as the writes need (bergdb
-     * 026-07), and the database's thread writes it to the storage soon after: when 2.5 MB,
-     * a quarter of the largest buffer, are buffered, when a sync() waits, or
-     * else once the buffer time, 50 ms, has passed, and with a file storage it is durable
-     * once written; a busy disk can make that longer. Neither is a setting in this release.
-     * A program that ends without stop() or close() loses what is still in the buffer.
-     * </p>
-     * 
-     * <p>Start another database on the same directory only after this one is closed, when
-     * close() has returned (bergdb 005-63). Until then, a start there is refused:
-     * DatabaseBuilder.start() throws.
-     * </p>
-     * 
-     * <p>Delete, move or replace the directory only after close() has returned, too (bergdb
-     * 021-20, from 020-24-10, U10-1). In this process, a start at the directory's path is
-     * refused until this database has closed, also when the directory was deleted and made
-     * again since. A database whose directory is deleted, moved or replaced while it runs, or
-     * after stop() while it closes, fails (DbFailedException, or a StreamIoException of
-     * close()), at the latest when it needs its next stream file; what it wrote after the
-     * delete is lost with the directory. It checks the directory right before it makes or
-     * deletes a stream file, with nothing that waits in between, and again after (bergdb
-     * 021-24). A replacement in the short window between the check and the step, usually
-     * microseconds, longer if the thread is paused, as by a garbage collection, is not
-     * prevented: the step then leaves an empty stream file in the new directory, or, at a
-     * cut, deletes the new directory's file of the same name; a start there is refused
-     * until the empty file is removed, with an exception that depends on what else is in
-     * the directory; the check after the step fails the database if the directory is still
-     * replaced. Otherwise it writes nothing into the directory that is then at the path.
-     * </p>
+     * values, connection(), newConnection() and indexJob() (bergdb 020-24-15, U15-3). What
+     * happens to a database that is never stopped, and to its directory: the class comment,
+     * "Stop or close each Database" and "The directory".</p>
      */
     public void stop();
     
     /**
-     * <p>Stops the database as stop() does, and waits until it is closed (bergdb 005-59):
-     * every transaction that has returned is written, with a file storage forced to the
+     * <p>Stops the database as stop() does, and waits until it is closed (bergdb 005-59).
+     * Every transaction that has returned is then written, with a file storage forced to the
      * device, the files are closed, and the storage threads have ended; also when stop() or
      * another close() began the close. It waits for a transaction whose commit has begun,
      * not for another call that runs, such as an rw() whose action runs: that call is
@@ -283,13 +277,14 @@ public interface Database extends AutoCloseable {
     public void close();
 
     /**
-     * Gets a connection to the database. The returned object is always the same object for one
-     * specific thread that calls this method. Two different threads calling this method are
-     * guaranteed to get different Connection instances. Each call sets the requested lookup
-     * time of the returned Connection to Time.MAX, the latest state (Connection.setLookupTime()).
-     * The database holds the calling threads weakly: the connection of a thread that has ended
-     * goes once the thread is no longer referenced and the collector has taken it, at a later
-     * call of connection() (bergdb 015-60).
+     * Gets the calling thread's connection to the database: the same object at each call in
+     * a thread, and a different one in each thread. Each call sets the connection's requested
+     * lookup time to Time.MAX, the latest state ({@link Connection#setLookupTime(Time)}),
+     * also while a caller reads a frozen or an earlier state through it: code that reads at a
+     * lookup time keeps the connection it set it on, or uses one from newConnection() (bergdb
+     * 020-24-03, U3-8). The database holds the calling threads weakly: the connection of a
+     * thread that has ended goes once the thread is no longer referenced and the collector has
+     * taken it, at a later call of connection() (bergdb 015-60).
      *
      * @throws IllegalStateException
      *             If another thread is in a call of the thread's connection, as for its
@@ -299,9 +294,8 @@ public interface Database extends AutoCloseable {
     public Connection connection();
 
     /**
-     * Creates and returns a new connection to the database. The returned object is always newly
-     * created in this method and is guaranteed not to be returned from subsequent calls to
-     * newConnection() or connection(). Its requested lookup time is Time.MAX, the latest state
+     * Creates a new connection to the database, one that no other call of newConnection() or
+     * connection() returns. Its requested lookup time is Time.MAX, the latest state
      * (Connection.setLookupTime()). For a second connection in a thread, such as a reader at
      * another lookup time; a thread's own connection is connection()'s (Connection).
      */
@@ -371,41 +365,33 @@ public interface Database extends AutoCloseable {
     public Duration getRetainDuration();
 
     /**
-     * <p>
-     * Sets the retain duration of the database. The retain duration is the amount of time that
-     * historic data states should stay available for lookup operations. A new database keeps
-     * old states forever (Duration.MAX) until this method is called.
-     * </p>
-     * 
-     * <p>
-     * The value is kept in the stream (bergdb 015-87): the call commits a small transaction
-     * of the database's own with it, and a start reads it, so a restart keeps the value; it
-     * need not, and cannot, be given to the DatabaseBuilder. The new value is in force when
-     * the method returns. A call with the value in force writes nothing. A setting that
-     * changes the stream's bytes, as this one does, is kept in the stream. Like any
+     * <p>Sets the retain duration of the database: the time for which earlier states of the
+     * database should stay available for lookups. A new database keeps old states forever
+     * (Duration.MAX) until this method is called. Duration.MAX is a valid setting: it keeps
+     * old states available forever, and the stream then grows without bound, also when data
+     * is deleted. The retain duration can be decreased later, also while the database is
+     * running.</p>
+     *
+     * <p>The value is kept in the stream ("Settings" in the class comment; bergdb 015-87), so
+     * it need not, and cannot, be given to the DatabaseBuilder. The new value is in force when
+     * the method returns. A call with the value in force writes nothing. Like any
      * transaction, it is written to storage soon after the method returns, and a crash
      * before it is durable (sync()) can undo it: the restart then has the value before the
-     * call, and reclaim cuts by that value (bergdb 020-24-06, U6-3).
-     * </p>
-     * 
-     * <p>
-     * If the retain duration is increased, the actual duration available for lookups will increase
-     * until it equals or exceeds the retain duration set in this method. Use
-     * getFirstAvailableLookupTime() to see the currently available time span for lookups.
-     * </p>
-     * 
-     * <p>
-     * A finite duration makes the database reclaim stream space: it rewrites live values that
-     * are stored in the front of the stream, and then cuts the front. This costs writes and
-     * space. Measured with the default settings (2026-10-13, see bergdb 011-04, "Level 3
+     * call, and reclaim cuts by that value (bergdb 020-24-06, U6-3).</p>
+     *
+     * <p>If the retain duration is increased, the duration available for lookups increases
+     * until it equals or exceeds the retain duration set. getFirstAvailableLookupTime() gives
+     * the time span available for lookups now.</p>
+     *
+     * <p>A finite duration makes the database reclaim stream space: it rewrites live values
+     * that are stored in the front of the stream, and then cuts the front. This costs writes
+     * and space. Measured with the default settings (2026-10-13, see bergdb 011-04, "Level 3
      * cost"): when the duration is short, the write efficiency (user bytes divided by stream
      * bytes written) is 23 to 38 percent lower than without reclaim, and the stream kept is
      * several times the data accessible within the duration (store efficiency 0.09 to 0.75,
-     * depending on value size and update pattern). The cost is lower for a long duration.
-     * </p>
+     * depending on value size and update pattern). The cost is lower for a long duration.</p>
      *
-     * <p>
-     * Reclaim works in iterations, not as the duration passes (bergdb 011-04): one begins at
+     * <p>Reclaim works in iterations, not as the duration passes (bergdb 011-04): one begins at
      * a commit when the stream has grown by more than twice the startup distance
      * (getStartupDistanceInMb()) since the last one began, and a quarter of the duration has
      * passed since then. At the commits that follow, it rewrites the live values stored
@@ -418,11 +404,9 @@ public interface Database extends AutoCloseable {
      * with the default 50 MB and 20 to 30 MB with 5 MB (measured, bergdb 020-24-03, U3-9),
      * and by more in a database with much live data, which the first iteration rewrites. A
      * smaller startup distance cuts sooner. A database that is not written to does none of
-     * this by itself; maintain() lets the application ask for it (bergdb 024-32).
-     * </p>
+     * this by itself; maintain() lets the application ask for it (bergdb 024-32).</p>
      *
-     * <p>
-     * What stays on disk follows from that (bergdb 020-24-06, U6-2): the stream from the
+     * <p>What stays on disk follows from that (bergdb 020-24-06, U6-2): the stream from the
      * last cut point on, which is where the iteration before the cut one began. That is
      * about the stream written within the retain duration plus that of one or two
      * iterations, and an iteration spans at least twice the startup distance, the stream of a
@@ -431,18 +415,10 @@ public interface Database extends AutoCloseable {
      * startup distance of 5 MB and 3.5 MB of stream a second; about 100 MB at 50 MB and that
      * rate; 200 to 340 MB at 50 MB and 35 MB a second; 750 to 1,100 MB with a million live
      * keys (92 MB of puts). So the retain duration bounds what stays readable, not the size
-     * on disk, and a smaller startup distance keeps less.
-     * </p>
+     * on disk, and a smaller startup distance keeps less.</p>
      *
-     * <p>
-     * Use Duration.MAX to keep old states available forever. Note, that this will increase the
-     * database storage space indefinitely even when data is deleted from the database. This could
-     * be a valid setting however. The retain duration can be decreased later, also while the
-     * database is running.
-     * </p>
-     * 
      * @param duration
-     *            The duration to retain historic data states available for lookup operations.
+     *            The duration for which earlier states stay available for lookups.
      * @throws IllegalArgumentException  If duration is null or shorter than one second.
      * @throws IllegalDbStateException  If the database is stopping or stopped, as a
      *     transaction does; the retain duration is then unchanged.
@@ -462,13 +438,11 @@ public interface Database extends AutoCloseable {
      * stream that a start reads (bergdb 005-49), while the database runs (bergdb 005-53).
      * A new database has 50 MB. This method is the only way to set another: call it right
      * after start(), also the start that creates the database; DatabaseBuilder has no method
-     * for it since release 2026.6 (bergdb 028-13). The value is clamped to 5 to 1000 MB, and
+     * for it (bergdb 028-13). The value is clamped to 5 to 1000 MB, and
      * getStartupDistanceInMb() then gives the value set. The new setting is in force when
-     * the method returns. It is written to the stream
-     * with a small transaction of the database's own (a KV of 4 bytes), so a restart keeps
-     * it, as it keeps the setting the database was created with; a call with the setting in
-     * force writes nothing. A setting that changes the stream's bytes, as this one does, is
-     * kept in the stream; one that does not, as the cache size, lasts for the run. Like any
+     * the method returns. It is kept in the stream ("Settings" in the class comment), with a
+     * small transaction of the database's own (a KV of 4 bytes), as the setting the database
+     * was created with is; a call with the setting in force writes nothing. Like any
      * transaction, it is written to storage soon after the method returns, and a crash
      * before it is durable (sync()) can undo it: the restart then has the setting before
      * the call (bergdb 020-24-06, U6-3).</p>
@@ -511,18 +485,8 @@ public interface Database extends AutoCloseable {
      * 384 MB. At 5, it held 21 to 42 MB and ran in 96 MB. So for a small heap set a small
      * startup distance; the budget comes on top of what must be kept. A start reads the
      * stream's setting, so a database that is to run in a small heap gets its small setting
-     * right after the start that creates it, and keeps it.</p>
-     *
-     * <p>Every started database also holds its write buffer, from its start until it closes
-     * (stop()): 64 KiB at the start, whatever its data, startup distance and budget. The
-     * buffer grows with the write rate, up to 10 MB, when writes come faster than the
-     * storage takes them, and shrinks back to 64 KiB after 2 seconds with nothing to write
-     * (bergdb 026-07). So a small started database holds about 0.7 MB of heap (a file
-     * database; a memory database about 1.7 MB, its stream included), one thread and three
-     * open files, and up to 10 MB more while it writes fast. Until release 2026.6 the buffer
-     * was 10 MB from the start: a small file database held about 11 MB of heap, and 48 small
-     * ones filled a heap of 512 MB (bergdb 020-24-10, U10-2). A closed database releases its
-     * buffer (close()).</p>
+     * right after the start that creates it, and keeps it. The write buffer comes on top of
+     * both (the class comment, "What a started database holds").</p>
      *
      * @param startupDistanceInMb  The startup distance in megabytes (mega = 1000000),
      *     clamped to 5 to 1000.
@@ -540,37 +504,31 @@ public interface Database extends AutoCloseable {
 
     /**
      * <p>Sets the cache size indicator in MB, the budget of the database's cache, while the
-     * database runs (bergdb 005-52), as DatabaseBuilder.cacheSizeInMb() does at start,
-     * clamped the same way, to 4 to 100,000 MB. The new budget is in force when the method
-     * returns. After a decrease the database evicts what it holds above the budget in
-     * batches of at most 2 ms, which this call and the database's commits and reads start,
-     * until the memory it holds is at most the budget, also if no call follows; reads may
-     * wait for a batch meanwhile, at most 2 ms each. A commit's own reads of the keys it
-     * writes do not wait, and the commit runs one batch at its end (bergdb 005-52); the
-     * memory held may rise by what those reads load until then. What the database must keep
-     * in memory (the nodes changed since its startup position) is never evicted and may
-     * exceed the budget; a budget below it makes reads go at the pace of eviction while
-     * anything is written (DatabaseBuilder.cacheSizeInMb(); bergdb 020-24-04, U4-1). After an
+     * database runs (bergdb 005-52), as {@link DatabaseBuilder#cacheSizeInMb(int)} does at
+     * start, clamped the same way. The new budget is in force when the method returns. After
+     * a decrease the database evicts what it holds above the budget in batches of at most
+     * 2 ms, which this call and the database's commits and reads start, until the memory it
+     * holds is at most the budget, also if no call follows; reads may wait for a batch
+     * meanwhile, at most 2 ms each. A commit's own reads of the keys it writes do not wait,
+     * and the commit runs one batch at its end (bergdb 005-52); the memory held may rise by
+     * what those reads load until then. What the database must keep in memory is never
+     * evicted and may exceed the budget, as DatabaseBuilder.cacheSizeInMb() says. After an
      * increase, the cache grows as data is read.</p>
      *
      * <p>The setting is for this run only: it changes no byte of the stream, so it is not
-     * kept there, and a restart takes the builder's value, or its default, a fifth of the
-     * JVM's maximum heap. A setting that changes the stream's bytes, as the startup distance,
-     * is kept in the stream; one that does not lasts for the run. After stop() the method
-     * only sets the value, which getCacheSizeInMb() then gives; it evicts nothing.</p>
+     * kept there ("Settings" in the class comment), and a restart takes the builder's value,
+     * or its default. After stop() the method only sets the value, which getCacheSizeInMb()
+     * then gives; it evicts nothing.</p>
      *
      * @param cacheSizeInMb  The cache size indicator in megabytes (mega = 1000000).
      */
     public void setCacheSizeInMb(int cacheSizeInMb);
 
     /**
-     * <p>
-     * Returns the first (earliest) lookup time that is currently available for making a lookup (get
-     * operation).
-     * </p>
+     * <p>Returns the first (earliest) lookup time that is available for a read now; a read at
+     * an earlier lookup time throws LookupTimeNotAvailableException.</p>
      *
-     * <p>
-     * Before reclaim's first cut, so always in a database whose retain duration was never
+     * <p>Before reclaim's first cut, so always in a database whose retain duration was never
      * finite, it is Time.units(0), 1970-01-01 00:00:00 UTC: every state is readable (bergdb
      * 020-24-06, U6-7). It moves only when reclaim decides a cut, which it does at a commit
      * when the retain duration is finite (setRetainDuration() says when): without commits it
@@ -580,27 +538,21 @@ public interface Database extends AutoCloseable {
      * deleted index's entries (deleteIndex()), which a stop ends and the next start resumes
      * if they had not ended (bergdb 028-83). While such a job runs, the time can move with
      * no commit of the application's: between a read of it and a close(), and right after a
-     * start.
-     * </p>
+     * start.</p>
      *
-     * <p>
-     * Within a run, the time only moves forward. A restart after a crash can give an earlier
+     * <p>Within a run, the time only moves forward. A restart after a crash can give an earlier
      * time (bergdb 020-24-06, U6-4): reclaim moves the time when it decides a cut, and cuts
      * the stream only when the record of that decision is durable; a crash before then can
      * lose that record, and the stream is then as it was: the restart gives the time before
      * the decision, and every state from it is readable and right. A restart after stop() or
      * close() keeps the time: the start gives the time that the getters give after close(),
-     * and an index job that the start resumes may then move it, as above.
-     * </p>
+     * and an index job that the start resumes may then move it, as above.</p>
      *
-     * <p>
-     * A read at an earlier lookup time throws LookupTimeNotAvailableException. The time can
-     * move while a read is running: a read that was accepted may then fail with the same
-     * exception, if it needs data that was removed; the database and other reads are not
-     * affected. The database guarantees that lookups work for
-     * every time in [now - retain duration, now] when the time is moved; a read that runs longer
-     * than that may expire. Retry such a read with a later lookup time.
-     * </p>
+     * <p>The time can move while a read is running: a read that was accepted may then fail
+     * with LookupTimeNotAvailableException, if it needs data that was removed; the database
+     * and other reads are not affected. The database guarantees that lookups work for every
+     * time in [now - retain duration, now] when the time is moved; a read that runs longer
+     * than that may expire. Retry such a read with a later lookup time.</p>
      */
     public Time getFirstAvailableLookupTime();
     
@@ -705,8 +657,8 @@ public interface Database extends AutoCloseable {
      * duration it holds the live data, the states that the duration keeps readable, and what
      * reclaim has not yet given back; in a database not written to for longer than the retain
      * duration, what it holds beyond the live data is what maintain() can give back, and
-     * after maintain()'s calls at least about 200 kB, a meta block distance, also in a new
-     * or nearly empty database (maintain(); bergdb 028-83).
+     * after maintain()'s calls at least about 200 kB, also in a new or nearly empty database
+     * (maintain()).
      */
     public long getStreamSize();
 

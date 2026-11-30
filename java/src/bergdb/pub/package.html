@@ -169,10 +169,9 @@ whose commit has begun completes; another call that runs at the stop, such as an
 action runs, throws IllegalDbStateException and writes nothing ({@link Database#stop()}).
 Before System.exit(), and in a shutdown hook, call close(): the JVM does not wait for the
 background close of stop() then.</li>
-<li>Each started database holds a write buffer of heap until it closes: 64 KiB at the start,
-whatever its size, up to 10 MB while it writes faster than the storage takes the writes, and
-back to 64 KiB after 2 seconds with nothing to write; a small file database holds about 0.7 MB
-of heap in all ({@link Database#setStartupDistanceInMb(int)}). What many databases open in
+<li>Each started database holds a write buffer of 64 KiB to 10 MB of heap until it closes,
+as its writes need; a small file database holds about 0.7 MB of heap in all ({@link Database},
+"What a started database holds"). What many databases open in
 one JVM must set is the cache budget: by default each database's cache may grow to a fifth of
 the JVM's maximum heap, so give each a budget that leaves room for the others
 ({@link DatabaseBuilder#cacheSizeInMb(int)}).</li>
@@ -193,10 +192,9 @@ value stays readable at the lookup times before its delete until then.</li>
 the Error that failed it, and the application should end its process; the next start
 recovers the database as after a crash ({@link Database}, "Errors").</li>
 <li>join() of an index's build throws {@link bergdb.pub.util.IndexBuildException} if the build
-failed: the index was deleted while it was building, the build met a value that it cannot
-index (an object written by BergDB 2026.3 or before), or it met another exception, a bug. The
-exception's getStatus() and getCause() say why. The database goes on, and the next start
-builds an index that was not deleted again. getStatus() of the job follows a build without
+failed, as when the index was deleted while it was building or the build met a value that it
+cannot index (an object written by BergDB 2026.3 or before); its getStatus() and getCause()
+say why, and its class comment what follows. getStatus() of the job follows a build without
 an exception.</li>
 </ul>
 
@@ -305,11 +303,10 @@ example with U+FFFD in place of each lone surrogate.</p>
 <p>A value that is neither a String nor a byte[] is an object: a put of a Data Object stores
 it, and a get of a class reads it into a new object of the class. BergDB stores an object in
 its own format, format 2 (bergdb 020-07): a set of named fields, each of one of seven types,
-Binson's: boolean; integer, signed, 64 bits (Java's byte, short, char, int and long are each
-one integer, stored in the fewest bytes); double (float and double; every NaN is one value,
-its payload not kept, and -0.0 is kept); string; bytes (a byte[]); array, its elements of any
-of the types; object. A field's name has 1 to 255 bytes in UTF-8; an object is nested at most
-16 levels deep, objects and arrays counted alike, the top object level 1.</p>
+Binson's: boolean; integer (Java's byte, short, char, int and long); double (float and
+double); string; bytes (a byte[]); array, its elements of any of the types; object. The
+model in full, the fields' names, the numbers and the nesting: {@link DbObject}, "The
+model".</p>
 
 <p>Objects written by BergDB 2026.3 and before (format 1) are not read: a get throws
 ObjectCreationException, a byte[] put of one in an indexed directory DataFormatException, and

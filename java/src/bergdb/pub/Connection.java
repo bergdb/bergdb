@@ -6,11 +6,9 @@ import bergdb.pub.util.LookupTimeNotAvailableException;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * A connection to a Database is used to put and get data stored in the
- * database. Given a Connection, get operations [<code>c.get(..)</code>], put
- * operations [<code>c.w().put(...execute()</code> or <code>c.put(...)</code>],
- * and rw-transactions [<code>c.rw(...)</code>] can be executed. A
- * connection is used by one thread at a time (Threads, below).
+ * A connection to a Database, used by one thread at a time (Threads, below): it gets with
+ * get() and exists(), puts with put(), delete() and w(), runs read-write transactions with
+ * rw(), and scans with usePrimary() and useIndex(), at its lookup time (setLookupTime()).
  *
  * <p>Threads (bergdb 021-22). A connection is used by one thread at a time: a call of it
  * while another thread is in a call of the same connection throws IllegalStateException,
@@ -24,40 +22,37 @@ import bergdb.pub.util.SyncLevel;
  * A WBuilder that threads share takes their calls one at a time (WBuilder). An rw() action
  * may use its environment from several threads (RwEnvironment).</p>
  *
- * <p>Each thread uses a connection of its own: Database.connection() gives the calling
- * thread its connection, the same object at each call in that thread, and is the one to use.
- * Database.newConnection() makes another, for a second view in a thread, such as a reader at
- * another lookup time, which the thread keeps (bergdb 020-24-03, U3-8). connection() sets the
- * lookup time of the thread's connection to Time.MAX at each call, also while a caller
- * reads a frozen or an earlier state through it; code that reads at a lookup time keeps the
- * connection it set it on, or uses one from newConnection().</p>
- * 
+ * <p>Each thread uses a connection of its own: {@link Database#connection()} gives the
+ * calling thread its connection, the same object at each call in that thread, and is the one
+ * to use; it sets the connection's lookup time to Time.MAX at each call.
+ * {@link Database#newConnection()} makes another, for a second view in a thread, such as a
+ * reader at another lookup time, which the thread keeps (bergdb 020-24-03, U3-8).</p>
+ *
  * <p>Keys. A key starts with '/', has at least one more character, does not end with '/',
  * and has no "//" and no lone surrogate (bergdb 015-49); every call that takes a key refuses
  * another key, and null, with IllegalArgumentException. A put or a delete refuses a key of
  * more than 111 bytes as stored, its UTF-8 and one byte more for each '/' (the package's
  * {@linkplain bergdb.pub##limits Limits}; bergdb 024-17, L2); {@link Limits#keyBytes(String)}
- * counts them and {@link Limits#checkKey(String)} checks a key before a call. A key is
- * stored as a path of key nodes, a level for each 7 bytes of the key, so that a key costs
- * stream bytes, memory and time in proportion to its length, many times what a value of
- * that length costs. In a test
- * of 200,000 keys, each with a String value of 11 bytes, written 1,000 to a transaction, a
- * key of 13 bytes took about 70 bytes of the stream, and a key of 114 bytes whose first 100
- * differ from key to key about 1,200 to 1,400 bytes; keys of 120 bytes that shared their
- * first 109 took about 190 (bergdb 020-24-13, U13-1). Keys share key nodes by their starts
- * of 7, 14, 21 bytes, a key's bytes being its UTF-8 and one more for each '/'. A start of
- * 7, 14 or 21 bytes that no other key has, the whole key included when it has exactly 7,
- * 14 or 21 bytes, costs a key node of its own, about 226 bytes of heap while in memory; so
- * one byte more or less of a key or of a common prefix can add or save a key node a key.
- * With empty values and every node in memory, a million keys that shared their starts took
- * about 130 bytes of heap a key (127 at ten million), keys of 7 bytes 356, and random keys,
- * put in random order, of 6 bytes 181 and of 36 bytes, such as UUIDs, 1,305 (bergdb
- * 024-08, sections 5 and 7).
- * With a cache budget below the data (DatabaseBuilder.cacheSizeInMb()) the heap stays near
- * the budget whatever the keys, and the nodes cost stream bytes and time instead: 3 million
- * keys of 32 random hex digits, put in random order, wrote 819 bytes of the stream a put
- * and read 5.6 nodes from the stream a get, and a put took 4.6 times as long, against 226
- * bytes and 1.2 nodes for keys that shared their start (bergdb 024-08, section 8). Keep
+ * counts them and {@link Limits#checkKey(String)} checks a key before a call.</p>
+ *
+ * <p>A key is stored as a path of key nodes, a level for each 7 bytes of the key as stored,
+ * so that a key costs stream bytes, memory and time in proportion to its length, many times
+ * what a value of that length costs. In a test of 200,000 keys, each with a String value of
+ * 11 bytes, written 1,000 to a transaction, a key of 13 bytes took about 70 bytes of the
+ * stream, and a key of 114 bytes whose first 100 differ from key to key about 1,200 to 1,400
+ * bytes; keys of 120 bytes that shared their first 109 took about 190 (bergdb 020-24-13,
+ * U13-1). Keys share key nodes by their starts of 7, 14, 21 bytes. A start of 7, 14 or 21
+ * bytes that no other key has, the whole key included when it has exactly 7, 14 or 21 bytes,
+ * costs a key node of its own, about 226 bytes of heap while in memory; so one byte more or
+ * less of a key or of a common prefix can add or save a key node a key. With empty values
+ * and every node in memory, a million keys that shared their starts took about 130 bytes of
+ * heap a key (127 at ten million), keys of 7 bytes 356, and random keys, put in random
+ * order, of 6 bytes 181 and of 36 bytes, such as UUIDs, 1,305 (bergdb 024-08, sections 5
+ * and 7). With a cache budget below the data (DatabaseBuilder.cacheSizeInMb()) the heap
+ * stays near the budget whatever the keys, and the nodes cost stream bytes and time instead:
+ * 3 million keys of 32 random hex digits, put in random order, wrote 819 bytes of the stream
+ * a put and read 5.6 nodes from the stream a get, and a put took 4.6 times as long, against
+ * 226 bytes and 1.2 nodes for keys that shared their start (bergdb 024-08, section 8). Keep
  * keys short, put large data in values, and let keys that are written together share their
  * start.</p>
  *
@@ -76,43 +71,41 @@ import bergdb.pub.util.SyncLevel;
  * <p>After a DbFailedException, or an Error such as an OutOfMemoryError, the application
  * should end its process: the database, or its environment, has failed (Database,
  * "Errors"; bergdb 019-10).</p>
- * 
+ *
  * @author Frans Lundberg
  */
 public interface Connection extends ReadInterface {
 
     /**
-     * <p>If key replace is enabled, each "${transactionTime}" in the key of a put is replaced
-     * by the time of the transaction (Transaction.getTime()) when it is executed: its clock
-     * units (Time.units()) as 18 decimal digits with leading zeros, such as
-     * "/events/017942246172270000" (bergdb 020-24-01, U1-3). A time has at most 17 digits,
-     * so keys that differ only in the replaced text are in the order of their transactions'
-     * times. It holds for each put of the connection: put(), the puts of a WBuilder from
-     * w(), and those of an rw() action, RwEnvironment.put() (020-24-02, I-6). The setting is
-     * read when put(), w() or rw() is called: a change after w() does not change that
-     * builder's puts. A delete's key is taken as written
-     * (bergdb 019-15). In an object key (no suffix, or ".obj"), "${transactionTime}" may
-     * be in the name only, the part after the last '/': a put with it in the directory
-     * throws IllegalArgumentException, as the indexes of the directory that the put lands
-     * in would not be known before the transaction's time (bergdb 020-14, X1). A key with
-     * another suffix is never indexed, and is replaced anywhere.</p>
+     * <p>Enables or disables key replace for the puts of this connection. It is disabled by
+     * default, also for the connection that Database.connection() gives a thread until it is
+     * enabled there. Disabled, "${transactionTime}" is a part of the key as any other: three
+     * puts at "/events/${transactionTime}" put the one key "/events/${transactionTime}", each
+     * over the last (bergdb 020-24-01, U1-4).</p>
      *
-     * <p>The transaction time of the transaction functions as a unique transaction ID.
-     * It is guaranteed to be unique for every transaction and is strictly increasing. So the
-     * puts of one transaction at a key with "${transactionTime}" are puts at one key, and the
-     * last of them counts: a transaction that puts two such values needs another part in each
-     * key, such as "${transactionTime}-1" (bergdb 020-24-01, U1-6). A transaction that also
-     * puts or deletes the key that the replace gives, the time written out, would set one key
-     * twice: it is refused at the commit with a DbException, nothing of it written, and the
-     * database goes on (bergdb 024-16; WBuilder.execute(), rw()). A transaction has one
-     * operation a key.</p>
+     * <p>Enabled, each "${transactionTime}" in the key of a put is replaced by the time of the
+     * transaction (Transaction.getTime()) when it is executed: its clock units (Time.units())
+     * as 18 decimal digits with leading zeros, such as "/events/017942246172270000" (bergdb
+     * 020-24-01, U1-3). A time has at most 17 digits, so keys that differ only in the replaced
+     * text are in the order of their transactions' times. It holds for each put of the
+     * connection: put(), the puts of a WBuilder from w(), and those of an rw() action,
+     * RwEnvironment.put() (020-24-02, I-6). The setting is read when put(), w() or rw() is
+     * called: a change after w() does not change that builder's puts. A delete's key is taken
+     * as written (bergdb 019-15). In an object key (no suffix, or ".obj"),
+     * "${transactionTime}" may be in the name only, the part after the last '/': a put with it
+     * in the directory throws IllegalArgumentException, as the indexes of the directory that
+     * the put lands in would not be known before the transaction's time (bergdb 020-14, X1). A
+     * key with another suffix is never indexed, and is replaced anywhere.</p>
      *
-     * <p>By default, the key replace feature of a connection is disabled, also for the
-     * connection that Database.connection() gives a thread until it is enabled there. This
-     * method must be called to enable it. Disabled, "${transactionTime}" is a part of the key
-     * as any other: three puts at "/events/${transactionTime}" put the one key
-     * "/events/${transactionTime}", each over the last (bergdb 020-24-01, U1-4).</p>
-     * 
+     * <p>The transaction time is unique for every transaction and strictly increasing, a
+     * transaction ID. So the puts of one transaction at a key with "${transactionTime}" are
+     * puts at one key, and the last of them counts: a transaction that puts two such values
+     * needs another part in each key, such as "${transactionTime}-1" (bergdb 020-24-01,
+     * U1-6). A transaction that also puts or deletes the key that the replace gives, the time
+     * written out, would set one key twice: it is refused at the commit with a DbException,
+     * nothing of it written, and the database goes on (bergdb 024-16; WBuilder.execute(),
+     * rw()). A transaction has one operation a key.</p>
+     *
      * @param enable
      *            Set to true to enable key replace.
      */
@@ -124,36 +117,23 @@ public interface Connection extends ReadInterface {
     public boolean getEnableKeyReplace();
 
     /**
-     * <p>
-     * Sets the requested lookup time to use for subsequent calls to: get(),
-     * exists(), useIndex(), usePrimary().
-     * By default, the requested lookup time is Time.MAX. This means that read 
-     * operations are performed on the latest database state.
-     * Note that the requested lookup time is not always the same as the *actual*
-     * lookup time used. If the requested lookup time is larger than the
-     * transaction time of the last transaction, the transaction time of the
-     * last transaction, is used as the actual lookup time.
-     * </p>
+     * <p>Sets the requested lookup time of the reads that follow: get(), exists(), useIndex()
+     * and usePrimary(). By default it is Time.MAX: reads read the latest state. The requested
+     * lookup time is not always the actual one: if it is larger than the transaction time of
+     * the last transaction, the transaction time of the last transaction is used.</p>
      *
-     * <p>
-     * A read at lookup time t reads the state that the transactions of time t and earlier
+     * <p>A read at lookup time t reads the state that the transactions of time t and earlier
      * made: the transaction whose time is t (Transaction.getTime()) is part of it, and a read
-     * at one unit before t does not see it (bergdb 020-24-01, U1-7).
-     * </p>
-     * 
-     * <p>
-     * A call to this method undoes the effect of a previous call to freezeLookupTime(),
-     * and a later call to freezeLookupTime() undoes this one's (bergdb 018-04, Q2).
-     * </p>
-     * 
-     * <p>
-     * A lookup time before Database.getFirstAvailableLookupTime() cannot be read: the read
-     * throws LookupTimeNotAvailableException. This can happen to a read that has already
-     * started, and to later reads with the same lookup time, when the database reclaims
-     * old data (see Database.setRetainDuration()). A reader that needs a state older than
-     * the retain duration must not rely on it staying available; it can catch the exception
-     * and retry with a later time.
-     * </p>
+     * at one unit before t does not see it (bergdb 020-24-01, U1-7).</p>
+     *
+     * <p>A call to this method undoes the effect of a previous call to freezeLookupTime(),
+     * and a later call to freezeLookupTime() undoes this one's (bergdb 018-04, Q2).</p>
+     *
+     * <p>A lookup time before the first available lookup time cannot be read, also by a read
+     * that has already started, once reclaim has cut old data: the read throws
+     * LookupTimeNotAvailableException, and a later lookup time is the way out
+     * ({@link Database#getFirstAvailableLookupTime()} says when). A reader that needs a state
+     * older than the retain duration must not rely on it staying available.</p>
      *
      * @param lookupTime
      *            The database time to use for read operations. Use
@@ -172,35 +152,21 @@ public interface Connection extends ReadInterface {
     public Time getLookupTime();
 
     /**
-     * Freezes the lookup time at the latest state as of the next read. It sets the lookup
-     * time to Time.MAX; the next read of this connection, a get(), an exists(), a useIndex()
-     * or a usePrimary(), sets it to the time it read at, and later reads read at that time,
-     * until setLookupTime() or this method is called again (bergdb 020-10, section 3.6).
-     * Each call freezes anew, at the latest state as of the next read, also after
-     * setLookupTime(t): it does not freeze t (bergdb 018-04, Q2).
-     * This method is useful for reading a consistent state of the data
-     * at one particular time using multiple read operations. The state stays readable
-     * for the retain duration of the database (Database.setRetainDuration()); after that,
-     * reads at the frozen time throw LookupTimeNotAvailableException.
+     * Freezes the lookup time at the latest state as of the next read, to read one consistent
+     * state with several reads. It sets the lookup time to Time.MAX; the next read of this
+     * connection, a get(), an exists(), a useIndex() or a usePrimary(), sets it to the time it
+     * read at, and later reads read at that time, until setLookupTime() or this method is
+     * called again (bergdb 020-10, section 3.6). Each call freezes anew, at the latest state
+     * as of the next read, also after setLookupTime(t): it does not freeze t (bergdb 018-04,
+     * Q2). The state stays readable for the retain duration of the database
+     * (Database.setRetainDuration()); after that, reads at the frozen time may throw
+     * LookupTimeNotAvailableException (Database.getFirstAvailableLookupTime()).
      */
     public void freezeLookupTime();
     
     /**
-     * <p>Returns the current time of the database clock.
-     * The returned time is guaranteed to be less than
-     * the transaction time of any currently executing transaction (if any transaction is executing)
-     * and less than the transaction time of any future transaction.
-     * The returned time is also guaranteed to be greater than or equal to the transaction 
-     * time of the last completed transaction.</p>
-     *
-     * <p>These promises are for this started database: a time that currentTime() returned
-     * holds for the session that returned it. After a restart, with a clock that stands
-     * still (a test clock) or was set back, a transaction can get a time at or before a time
-     * that currentTime() returned before the restart, and a read at that time then sees that
-     * transaction (bergdb 018-04, Q5; 028-74). A time that holds across restarts is the time
-     * of a transaction that was committed and is durable (Transaction.getTime(), after
-     * Transaction.sync()): every later transaction, also after a restart, gets a later
-     * time.</p>
+     * Returns the current time of the database clock, as {@link Database#currentTime()} does,
+     * with the same promises and their limit after a restart.
      */
     public Time currentTime();
 
@@ -212,7 +178,7 @@ public interface Connection extends ReadInterface {
      * 015-48). When it finds the key, transactionInfo() then describes the transaction
      * that wrote the value, as after a get() that retrieved it; when it does not, it
      * leaves transactionInfo() as a get() that finds no entry does.</p>
-     * 
+     *
      * @param key
      *            The key to check for.
      * @return true if the key exists.
@@ -223,9 +189,8 @@ public interface Connection extends ReadInterface {
      *             Thrown if the database is faulty; IllegalDbStateException if it is
      *             stopping or stopped, which is no failure (Database.stop()).
      * @throws DbFailedException
-     *             If the database has failed, before or in this read (a read that fails
-     *             on the storage fails it): it then refuses every transaction and read
-     *             until it is restarted. See Database.
+     *             If the database has failed, before or in this read, as a read that fails
+     *             on the storage fails it (Database, "Errors").
      * @throws LookupTimeNotAvailableException
      *             As for get(): the lookup time is before the first available lookup time,
      *             or became so while the read ran.
@@ -235,11 +200,11 @@ public interface Connection extends ReadInterface {
     /**
      * Gets the value at the key, or null if no entry exists for the key, as an object
      * of the class the caller gives: a String (the value's UTF-8 bytes decoded) or a
-     * byte[]. For another class, a Data Object class (the package's
-     * {@linkplain bergdb.pub##objects Objects}), a new object of it is made by its public
-     * no-argument constructor, and each of its stored fields that the stored object has is
-     * set from it, converted to the field's type best effort; a field that the stored
-     * object does not have keeps the constructor's value (bergdb 020-09).
+     * byte[]; for a Data Object class, a new object of the class, made by its public
+     * no-argument constructor, with each stored field that the class has converted to its
+     * field's type, best effort, and the others as the constructor set them (the package's
+     * {@linkplain bergdb.pub##objects Objects} and
+     * {@linkplain bergdb.pub##null Null and absent fields}; bergdb 020-09).
      *
      * <p>A primitive class or its wrapper, such as int.class or Integer.class, reads the
      * field "p" of the stored object, where a put of a wrapper stores it, and an array class
@@ -264,23 +229,21 @@ public interface Connection extends ReadInterface {
      * String may, is not one, but a String or a byte[] whose bytes happen to be a whole
      * object of format 1, such as "bergo" and the chars U+0001, U+0000 and U+0000, is
      * (bergdb 020-08, section 3).</p>
-     * 
+     *
      * @param key
      *            Database key of the object.
      * @param clazz
-     *            Class of the object to create: a Data Object class, or a primitive, its
-     *            wrapper or an array class for a value put as one. Use DbObject.class to
-     *            get the object data as it is stored in the database. Use
-     *            byte[].class to get the raw bytes as stored in the database.
-     *            Use String.class to read a String directly from the raw value
-     *            bytes assuming that the value stored consists of UTF-8 bytes.
+     *            The class of the object to make: a Data Object class; a primitive, its
+     *            wrapper or an array class, for a value put as one; DbObject.class for the
+     *            object as it is stored; byte[].class for the value's bytes as stored;
+     *            String.class for the value's bytes decoded as UTF-8; Object.class, as
+     *            above.
      * @throws DbException
      *             Thrown if the database is faulty; IllegalDbStateException if it is
      *             stopping or stopped, which is no failure (Database.stop()).
      * @throws DbFailedException
-     *             If the database has failed, before or in this read (a read that fails
-     *             on the storage fails it): it then refuses every transaction and read
-     *             until it is restarted. See Database.
+     *             If the database has failed, before or in this read, as a read that fails
+     *             on the storage fails it (Database, "Errors").
      * @throws IllegalArgumentException
      *             If key does not follow the allowed format, or is null. If
      *             'clazz' is null.
@@ -310,20 +273,17 @@ public interface Connection extends ReadInterface {
     public <TYPE> TYPE get(String key, Class<TYPE> clazz);
     
     /**
-     * Returns information about the transaction that wrote the last
-     * value retrieved with the get() method: its time and its KVs. The KVs
-     * are the user's; those that the database writes itself in the
-     * transaction, the entries of an index, are left out, and so are those at
-     * a key that is no key of this API, which only a write through the Core's
-     * Db makes (bergdb 020-22, R22-1).
-     * A get() that finds no entry does not change the value this method describes:
-     * after one, it describes the value retrieved by an earlier get().
-     * An exists() of this connection counts as a get() here: one that finds the key as
-     * a get() that retrieved its value, one that does not as a get() that found no entry.
-     * A get() whose conversion runs a Data Object constructor that reads through this
-     * connection is described, not the constructor's reads (bergdb 020-24-11, U11-5).
-     * This method call will always require a read from the database
-     * storage, no caching for this query.
+     * Returns information about the transaction that wrote the last value retrieved with
+     * get(): its time and its KVs. The KVs are the user's; those that the database writes
+     * itself in the transaction, the entries of an index, are left out, and so are those at a
+     * key that is no key of this API, which only a write through the Core's Db makes (bergdb
+     * 020-22, R22-1). A get() that finds no entry does not change the value this method
+     * describes: after one, it describes the value retrieved by an earlier get(). An exists()
+     * of this connection counts as a get() here: one that finds the key as a get() that
+     * retrieved its value, one that does not as a get() that found no entry. A get() whose
+     * conversion runs a Data Object constructor that reads through this connection is
+     * described, not the constructor's reads (bergdb 020-24-11, U11-5). Each call reads the
+     * storage; nothing is cached for it.
      *
      * <p>With a finite retain duration (Database.setRetainDuration()), reclaim rewrites live
      * values, in transactions of its own, so that it can cut the front of the stream, and a
@@ -349,8 +309,7 @@ public interface Connection extends ReadInterface {
      *             when get() read it (a get right after the put, in another thread): call
      *             get() again.
      * @throws DbFailedException
-     *             If the database has failed, before or in this read: it then refuses
-     *             every transaction and read until it is restarted. See Database.
+     *             If the database has failed, before or in this read (Database, "Errors").
      * @throws LookupTimeNotAvailableException
      *             If the transaction that wrote the value is no longer available: its time
      *             is before the first available lookup time, and reclaim has removed it, or
@@ -365,9 +324,8 @@ public interface Connection extends ReadInterface {
     public TransactionInfo transactionInfo();
 
     /**
-     * Puts a key-value entry to the database. If an entry with the given key
-     * already exists, it is overwritten. The transaction is executed
-     * immediately in this method.
+     * Puts a key-value entry to the database, in a transaction of its own that this method
+     * executes; an entry with the key is overwritten.
      *
      * @param key
      *            The key of the key-value entry. Must begin with "/".
@@ -402,9 +360,8 @@ public interface Connection extends ReadInterface {
      *             does (bergdb 020-10, section 5.1): it is not run, and the thread's
      *             interrupt flag is set (Database, "Interrupts").
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before: it then
-     *             refuses every transaction and read until it is restarted. See
-     *             Database.
+     *             If the database has failed, in this transaction or before (Database,
+     *             "Errors").
      * @throws IllegalArgumentException
      *             If 'key' is null or otherwise invalid, or if object is null; or if it
      *             is a String with a lone surrogate, or an object with a string that has
@@ -429,7 +386,7 @@ public interface Connection extends ReadInterface {
      * readable at earlier lookup times, as every earlier state, until reclaim cuts them
      * (Database.setRetainDuration()), and with the default retain duration forever: a delete
      * does not erase a key's history (bergdb 020-24-01, U1-11).
-     * 
+     *
      * @param key
      *             The key of the key-value entry. Must begin with "/".
      * @throws DbException
@@ -438,9 +395,8 @@ public interface Connection extends ReadInterface {
      *             which a delete at an object key may meet, as a put there: it is not run,
      *             and the thread's interrupt flag is set (Database, "Interrupts").
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before: it then
-     *             refuses every transaction and read until it is restarted. See
-     *             Database.
+     *             If the database has failed, in this transaction or before (Database,
+     *             "Errors").
      * @throws IllegalArgumentException
      *             If 'key' is null or otherwise invalid, or has more than 111 bytes as
      *             stored (L2; the package's {@linkplain bergdb.pub##limits Limits}).
@@ -458,19 +414,19 @@ public interface Connection extends ReadInterface {
      * The action may run more than once (Action.run()). Its results for the caller go
      * through outputs: RwEnvironment.setOutput() in the action, Transaction.getOutput()
      * on the returned transaction.
-     * 
+     *
      * <p>A transaction that conflicts with another is rerun after a short sleep (10 ms,
      * doubling up to 640 ms) until it commits. Under overload it may never commit: for
      * example, a long action while other transactions write more than about 100,000 keys,
      * since the conflict history covers only the last 96,000 to 128,000 written keys and
      * every attempt is then refused (bergdb 015-88).</p>
-     * 
+     *
      * <p>A call of a Connection or of the Database inside the action is not part of the
      * transaction: it is a transaction of its own, committed at once, not undone, and made
      * again at each run. One that writes what the action read makes rw() run the action
      * again and again, until the thread is interrupted or the database stops (Action.run();
      * bergdb 020-24-11, U11-4).</p>
-     * 
+     *
      * <p>An action's code is conservative and limited (bergdb 010-R7). BergDB's
      * transactions are code only, with no language of their own, so the database cannot
      * enforce what an action does: the application keeps the restrictions. An action reads
@@ -478,7 +434,7 @@ public interface Connection extends ReadInterface {
      * other methods that wait or write, such as maintain(), another rw() or stop(), and it
      * does not wait on other threads, but on those that it hands its environment to
      * (RwEnvironment, "Threads"). Arbitrary code in an action is not supported.</p>
-     * 
+     *
      * <p>An action that runs longer than the retain duration (Database.setRetainDuration())
      * may make rw() throw LookupTimeNotAvailableException, and nothing is written (bergdb
      * 031-08, UA-3). The action reads at its read time, which reclaim may cut once the
@@ -489,10 +445,10 @@ public interface Connection extends ReadInterface {
      * entries it deletes. A transaction that does neither commits, or runs again after a
      * conflict, as any other. rw() does not run the action again for an expired read time:
      * a new rw() is the way out, with a new read time.</p>
-     * 
+     *
      * <p>What the action throws, other than an Error, rw() throws as it is, a checked
      * exception too, and nothing is written (Action.run()).</p>
-     * 
+     *
      * @throws IllegalArgumentException
      *             If action is null; or after the action, if it put an object whose levels
      *             for an index of its directory take more than 111 bytes (L6; the package's
@@ -506,9 +462,8 @@ public interface Connection extends ReadInterface {
      *             it is not run, and the thread's interrupt flag is set (Database,
      *             "Interrupts").
      * @throws DbFailedException
-     *             If the database has failed, in this transaction or before: it then
-     *             refuses every transaction and read until it is restarted. See
-     *             Database.
+     *             If the database has failed, in this transaction or before (Database,
+     *             "Errors").
      * @throws DataFormatException
      *             If the action puts a byte[] that is an object of BergDB 2026.3 and
      *             before (format 1) at an object key of a directory with a user index, which
@@ -529,10 +484,9 @@ public interface Connection extends ReadInterface {
      * deleted since t, until the first available lookup time passes t: then an iterator
      * throws LookupTimeNotAvailableException from hasNext() or next().
      *
-     * <p>A read for freezeLookupTime(): the first read after it, whether a get(), an
-     * exists(), a useIndex() or a usePrimary(), fixes the frozen time. A scan does not change
+     * <p>A read for freezeLookupTime(), as get() is. A scan does not change
      * transactionInfo(), which describes get() and exists() only.</p>
-     * 
+     *
      * @param indexName
      *            The name of the index to use.
      * @param type
