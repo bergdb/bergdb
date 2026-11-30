@@ -33,15 +33,14 @@ package bergdb.pub;
  * <p><b>The lookup time.</b> t is the connection's lookup time, resolved to an actual time
  * at the call of Connection.usePrimary(), as a get() resolves it; every iterator of the
  * builder reads at t, also one made after later writes. usePrimary() is a read for
- * Connection.freezeLookupTime(): the first read after it fixes the frozen time, whether a
- * get(), an exists() or a usePrimary(). A listing does not change
+ * Connection.freezeLookupTime(), as a get() is, and a listing does not change
  * Connection.transactionInfo().</p>
  *
  * <p>A listing whose t falls behind the first available lookup time while it runs (reclaim,
  * Database.setRetainDuration()) throws LookupTimeNotAvailableException from its iterator's
  * hasNext() or next(). After Database.stop(), an iterator throws IllegalDbStateException
- * from hasNext() or next() at its next read from the database, after the values that it
- * read before (Database.stop(); bergdb 020-24-03, U3-5). A value that the type cannot be
+ * from hasNext() or next() at its next read from the database, as Database.stop() says. A
+ * value that the type cannot be
  * made from throws from next() what get() throws: ObjectCreationException, or
  * DataFormatException for a value read as a String that is not well-formed UTF-8 (bergdb
  * 021-06); the iterator can go on after it.</p>
