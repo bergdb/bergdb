@@ -275,7 +275,8 @@ a key that lists them written last (Limits.MAX_VALUE_BYTES).</li>
 <li><b>An indexed value's levels</b>, as an index entry holds them, are at most 111 bytes, as a
 key's: a string level takes its UTF-8 and a byte, but the characters U+0000 and U+0001 two
 bytes each; a bytes level its bytes and a byte, but the bytes 0x00 and 0x01 two each (so one
-bytes level holds at most 110 bytes, or 55 zero bytes); a long or a double 8 bytes. A put of an
+bytes level holds at most 110 bytes, or 55 zero bytes, and one string level 110 ASCII
+characters); a long or a double 8 bytes. A put of an
 object whose levels for an index of its directory are longer throws IllegalArgumentException;
 index such a value by a hash of it, or by a prefix as a level of its own. An index built over
 objects put before it gives such an object no entry (Limits.MAX_LEVEL_BYTES).</li>

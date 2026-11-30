@@ -4,7 +4,7 @@ package bergdb.pub.util;
  * The build of a user index, in this process (bergdb 020-10, section 3.2): from
  * IndexBuilder.start(), or from Database.indexJob(name). join() waits until the build ends,
  * and throws IndexBuildException if the build failed, as Future.get() throws for a task that
- * failed; getStatus() never throws.
+ * failed; getStatus() never throws, and follows a build without exceptions.
  * 
  * @author Frans Lundberg
  */

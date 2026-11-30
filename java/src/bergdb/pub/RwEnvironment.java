@@ -53,6 +53,10 @@ public interface RwEnvironment extends ReadInterface {
      *             exception (bergdb 021-06).
      * @throws IllegalArgumentException  If key does not follow the allowed format, or is
      *             null, or if clazz is null, as for Connection.get() (bergdb 020-25).
+     * @throws bergdb.pub.util.LookupTimeNotAvailableException  If the read needs data that
+     *             reclaim has removed: the action ran longer than the retain duration, and a
+     *             read through the environment after reclaim's cut of its read time throws
+     *             it, as the action's exception (Connection.rw(); bergdb 031-08, UA-3).
      * @see Connection#get(String, Class)
      */
     public <TYPE> TYPE get(String key, Class<TYPE> clazz);

@@ -191,16 +191,14 @@ public interface DatabaseBuilder {
      *             holds an index of BergDB 2026.3 and before: such a database does not start,
      *             and is made again from its data (the package's
      *             {@linkplain bergdb.pub##objects Objects}; bergdb 020-08). And a
-     *             VersioningStreamException if a release before 2026.6 wrote the database
-     *             (its meta blocks of version 154; bergdb 028-15): this release does not
-     *             open it, the message names release 2026.5, and the start, as create() on
-     *             its directory, changes no file; its data is read with the release that
-     *             wrote the database and put into a new one with this release, as the release
-     *             notes say (bergdb 024-26, U26-8; 028-15, 028-30). The same if release
-     *             2026.6 wrote it (its meta blocks of version 155, its records of format 8):
-     *             this release does not open it, the message names release 2026.6, and there
-     *             is no upgrade path; release 2026.6 still opens it (bergdb 031-06, A3;
-     *             028-67).
+     *             VersioningStreamException, this release not opening it and the start, as
+     *             create() on its directory, changing no file, if an earlier release wrote
+     *             the database: one before 2026.6 (meta blocks of version 154; the message
+     *             names release 2026.5), whose data is read with that release and put into a
+     *             new database with this one, as the release notes say (bergdb 024-26, U26-8;
+     *             028-15, 028-30); or release 2026.6 (meta blocks of version 155, records of
+     *             format 8; the message names release 2026.6), which has no upgrade path and
+     *             which release 2026.6 still opens (bergdb 031-06, A3; 028-67).
      * @throws DatabaseNotCreatedException
      *             If the database's creation did not complete: a crash, as a power loss,
      *             while it was created left a part of it, and no data. The start has written

@@ -20,6 +20,8 @@ public final class DbByteArray extends DbValue {
      * @param value  
      *      The bytes; copied in this constructor. Not null: BergDB stores no null, a field
      *      without a value is left out (bergdb 020-04).
+     * @throws IllegalArgumentException  If 'value' is null, or longer than a stored value's
+     *      limit (bergdb 020-07, R15).
      */
     public DbByteArray(byte[] value) {
         super('b');
