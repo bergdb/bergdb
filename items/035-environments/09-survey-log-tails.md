@@ -2,8 +2,8 @@
 
 Created 2026-11-30 by Frans Lundberg. Status: open.
 
-A survey for 035-03, at Frans's direction (2026-11-30), the second
-reading of the storage model's review after 035-04: how six systems
+A survey for 035-03, at Frans's direction (2026-11-30), one of the
+readings of the storage model's review after 035-04: how six systems
 that keep an append-only log, and LMDB, which keeps none, tell the
 records that they wrote from other bytes at the log's end after a
 crash, read from each project's own documentation and source code; and
