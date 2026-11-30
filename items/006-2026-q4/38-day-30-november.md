@@ -161,12 +161,16 @@ The lead:
   text and the checklist after it, lead-1127's run data his to delete.
 * 12:34 An agent (Opus xhigh) on 035-04, the reading of the paper, in a
   clone, branch `035-04`.
+* 12:52 035-04 landed (`f1c2b9c7`): the paper read in full and BergDB's
+  code mapped to it; twelve findings, ten open questions for 035-03
+  (its section 5), no recommendation. For Frans to read.
 
 
 ## 4. Waiting for Frans
 
 * **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
-  directed by Frans; 035-04, the reading of Pillai et al., under way.
+  directed by Frans; 035-04, the reading of Pillai et al., written,
+  for Frans to read.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 

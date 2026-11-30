@@ -71,7 +71,8 @@ Files
   take for granted from append-only storage: what append-only means for
   the stream and for the files, the faults a crash may leave by
   environment, and a fault model for the storage contract (014-01,
-  section 7), from which 028-77 is decided. Not started; notes of
+  section 7), from which 028-77 is decided. Started 2026-11-30, in
+  2026.7, directed by Frans; its first step is 035-04; notes of
   2026-11-28 in its section 2.
 * [035-04](04-paper-all-file-systems.md): a reading of Pillai et al.,
   "All File Systems Are Not Created Equal" (OSDI 2014), for 035-03:

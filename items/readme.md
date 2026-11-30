@@ -238,5 +238,6 @@ Index
   operating system, file system, disk and JVM, for correctness and
   performance; F53 and s1 first. 035-01: zeros within a file's length
   after a kill (macOS); 035-02: a deleted file's bytes there; 035-03:
-  append-only storage, what BergDB may take for granted (not started);
-  035-04: a reading of Pillai et al., OSDI 2014, for 035-03.
+  append-only storage, what BergDB may take for granted (started
+  2026-11-30, in 2026.7); 035-04: a reading of Pillai et al., OSDI 2014,
+  for 035-03.
