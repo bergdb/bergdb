@@ -12,7 +12,7 @@ document.
   nothing else. A restart or a stop changes no byte. Two cases are not
   covered. One, the start that creates a database generates a random ID
   which is stored in the stream. Two, the Pub API's index creation or
-  deletion commit on a thread of their own. Data, index and history
+  deletion commits on a thread of its own. Data, index and history
   are all records in the stream: no write-ahead log, no index files. A
   start reads only the stream's tail, so the time to open a database
   does not grow with its size.
