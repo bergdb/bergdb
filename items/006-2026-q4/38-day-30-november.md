@@ -312,6 +312,13 @@ The lead:
   than 028-67 gives, and three unchanged sentences that read stronger
   than the draft. The branch `028-97-030-26-current` (local, not
   pushed) at `c8766816`, on `main` at `e48db475`: for Frans to read.
+* 20:50 028-98, items 1 to 4, to an agent (Opus high) in a clone
+  (class 1: an open 028 entry that needs no decision, the plan having
+  run out): `maintain()` calls in the reclaim stress programs, the
+  exporter's counts of each kind of step with a gate in
+  `conformance.sh`, the test of M1's second condition reading the
+  values after the cut. Test programs and scripts only; a check that
+  fails on real behaviour is reported, not weakened.
 
 
 ## 4. Waiting for Frans
