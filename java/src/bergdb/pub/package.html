@@ -170,32 +170,25 @@ action runs, throws IllegalDbStateException and writes nothing ({@link Database#
 Before System.exit(), and in a shutdown hook, call close(): the JVM does not wait for the
 background close of stop() then.</li>
 <li>Each started database holds a write buffer of 64 KiB to 10 MB of heap until it closes,
-as its writes need; a small file database holds about 0.7 MB of heap in all ({@link Database},
-"What a started database holds"). What many databases open in
-one JVM must set is the cache budget: by default each database's cache may grow to a fifth of
+as its writes need ({@link Database}, "What a started database holds"). What many databases
+open in one JVM must set is the cache budget: by default each database's cache may grow to a fifth of
 the JVM's maximum heap, so give each a budget that leaves room for the others
 ({@link DatabaseBuilder#cacheSizeInMb(int)}).</li>
 <li>A transaction is written to storage soon after it returns; sync() waits until it is
 durable, and so does close().</li>
-<li>A long key costs many times its length in the stream and in memory, as a key is stored
-as a path of nodes, one for each 7 bytes: keep keys short (<a href="#keys">Keys</a>). A key
-has at most 111 bytes (<a href="#limits">Limits</a>).</li>
-<li>A Connection is for one thread: db.connection() gives each thread its own, the same object
-at each call in the thread, and is the one to use; db.newConnection() makes another, for a
-second view, such as a reader at another lookup time. A call of a connection while another
-thread is in a call of it throws IllegalStateException (<a href="#threads">Threads</a>). An
-rw() action may use its environment from several threads, until it returns
-({@link RwEnvironment}).</li>
+<li>Keep keys short: a key costs many times its length in the stream and in memory
+(<a href="#keys">Keys</a>), and has at most 111 bytes (<a href="#limits">Limits</a>).</li>
+<li>A Connection is for one thread: db.connection() gives each thread its own, and
+db.newConnection() another, for a second view, such as a reader at another lookup time
+(<a href="#threads">Threads</a>).</li>
 <li>Earlier states are kept forever, until Database.setRetainDuration() limits them: a deleted
 value stays readable at the lookup times before its delete until then.</li>
-<li>If the database fails, on an I/O error for example, the call throws DbFailedException, or
-the Error that failed it, and the application should end its process; the next start
-recovers the database as after a crash (<a href="#errors">Errors</a>).</li>
+<li>If the database fails, on an I/O error for example, the application should end its
+process; the next start recovers the database as after a crash
+(<a href="#errors">Errors</a>).</li>
 <li>join() of an index's build throws {@link bergdb.pub.util.IndexBuildException} if the build
 failed, as when the index was deleted while it was building or the build met a value that it
-cannot index (an object written by BergDB 2026.3 or before); its getStatus() and getCause()
-say why, and its class comment what follows. getStatus() of the job follows a build without
-an exception.</li>
+cannot index; the exception says why and what follows.</li>
 </ul>
 
 <h2 id="more">Where to read more</h2>
