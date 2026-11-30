@@ -73,6 +73,11 @@ Files
   environment, and a fault model for the storage contract (014-01,
   section 7), from which 028-77 is decided. Not started; notes of
   2026-11-28 in its section 2.
+* [035-04](04-paper-all-file-systems.md): a reading of Pillai et al.,
+  "All File Systems Are Not Created Equal" (OSDI 2014), for 035-03:
+  what the paper finds of what file systems keep after a crash, what
+  each finding means for BergDB's code and assumptions, and the open
+  questions for 035-03.
 
 
 Log
@@ -89,3 +94,7 @@ Log
 
 2026-11-28. 035-03: its file renamed to `03-storage-model.md` (Frans);
 notes of a discussion in its section 2.
+
+2026-11-30. 035-04 created (Frans): a reading of Pillai et al., OSDI
+2014, as the first step of the storage model, which Frans placed in
+release 2026.7 that day (031).
