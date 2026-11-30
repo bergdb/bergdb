@@ -13,16 +13,12 @@ import bergdb.pub.util.Clock;
 import bergdb.pubimp.TimeResolver;
 
 /**
- * A Time instance represents a time instance measured by the database
- * clock (see Clock).
- * The resolution of a Time instance is one "clock unit", that is 100 nanoseconds.
- * Internally, the time is stored as the number of 100 nanoseconds that
- * has passed since 00:00:00.0, 1 Jan 1970 UTC (Unix Epoch). 
- * Leap seconds are not counted; a day is always 24*60*60 seconds.
- * The minimum valid time value is 0 clock units (UTC 1970-01-01 00:00:00); 
- * the maximum valid time value is 2^56-1 clock units (UTC 2198-05-04 23:50:03.7927935).
- * A Time is immutable, and its methods may be called from any thread.
- * 
+ * A time of the database clock (see Clock): the number of clock units, of 100 nanoseconds,
+ * that have passed since 00:00:00.0, 1 Jan 1970 UTC (Unix Epoch). Leap seconds are not
+ * counted; a day is always 24*60*60 seconds. The valid times are 0 clock units (UTC
+ * 1970-01-01 00:00:00) to 2^56-1 clock units (UTC 2198-05-04 23:50:03.7927935). A Time is
+ * immutable, and its methods may be called from any thread.
+ *
  * @see Clock
  * @author Frans Lundberg
  */
@@ -175,10 +171,9 @@ public class Time {
      * SPACE = " "                      -- One space, U+0020.
      * </pre>
      * 
-     * <p>The format of the time string loosely follows ISO 8601.
-     * The Gregorian calendar is used (the ordinary Western calendar).
-     * Leap seconds are never considered. One day is always 24*3600 seconds, 
-     * one minute is 60 seconds and one hour is always 3600 seconds.</p>
+     * <p>The format of the time string loosely follows ISO 8601, with the Gregorian calendar
+     * (the ordinary Western calendar). Leap seconds are never considered: one day is always
+     * 24*3600 seconds, one hour 3600 seconds and one minute 60 seconds.</p>
      * 
      * <p>The parse is strict (bergdb 020-21, 1): a string is taken only as the format above
      * gives it, with each field in its range. A field is not rolled over: "2013-02-30",

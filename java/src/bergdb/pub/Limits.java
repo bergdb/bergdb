@@ -35,15 +35,14 @@ import bergdb.pubimp.PubKeys;
  * value for it.</p>
  *
  * <p><b>An index entry's levels</b> (L6, {@link #MAX_LEVEL_BYTES}) are counted by the
- * user, who knows the levels of the indexes he defined: a "long" or a "double" level is 8
- * bytes; a "string" level the UTF-8 of the field's string and one byte, and one byte more
- * for each character U+0000 and U+0001; a "bytes" level its bytes and one byte, and one
- * byte more for each byte 0x00 and 0x01. The levels of an index together are at most
- * MAX_LEVEL_BYTES, for each index of the object's directory; so a "bytes" level alone
- * holds at most 110 bytes, or 55 zero bytes, and a "string" level alone 110 ASCII
- * characters. A put of an object over it is refused at the commit with
- * IllegalArgumentException; index such a value by a hash of it, or by a prefix as a level
- * of its own. An index built over objects put before it gives such an object no entry.</p>
+ * user, who knows the levels of the indexes he defined, as the package's
+ * {@linkplain bergdb.pub##limits Limits} says: a "long" or a "double" level is 8 bytes; a
+ * "string" level the UTF-8 of the field's string and one byte, and one byte more for each
+ * character U+0000 and U+0001; a "bytes" level its bytes and one byte, and one byte more
+ * for each byte 0x00 and 0x01. The levels of an index together are at most
+ * MAX_LEVEL_BYTES, for each index of the object's directory; so a "bytes" level alone holds
+ * at most 110 bytes, or 55 zero bytes, and a "string" level alone 110 ASCII characters. A
+ * put of an object over it is refused at the commit with IllegalArgumentException.</p>
  *
  * <p><b>A transaction</b> (L1, L3, L5) is checked at its commit, after BergDB has added the
  * index entries of the objects it puts: an object put at a key of a directory with k

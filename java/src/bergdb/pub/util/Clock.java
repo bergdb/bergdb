@@ -28,8 +28,7 @@ public interface Clock {
      * range (bergdb 020-23). A transaction may take any time of the range, up to 2^56-1, and
      * is refused in the same way when the clock, or the last transaction's time, leaves it
      * none; a creation takes two times, so a start that creates a database with the clock at
-     * 2^56-1 throws too (bergdb 005-18, 015-55, 020-25; until bergdb 031-06 the last 1024
-     * units were kept for the database's own transactions after a user's).</p>
+     * 2^56-1 throws too (bergdb 005-18, 015-55, 020-25).</p>
      *
      * <p>The time may go back: a transaction's time is the clock's, or, when that is not
      * after the last transaction's time or the last time that currentTime() gave, the next
