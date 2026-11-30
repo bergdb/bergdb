@@ -274,8 +274,8 @@ public class Trans {
      * its put (bergdb 015-47).
      * 
      * <p>A Builder is for one thread at a time. A transaction has one operation a key: of the
-     * calls on one key, the last one, a put or a delete (build(); bergdb 015-40; 020-24-09,
-     * U9-12; 024-10). The key is the key as written: a transaction whose key
+     * calls on one key, the last one, a put or a delete (build(); bergdb 024-10, replacing
+     * 015-40 and 020-24-09, U9-12). The key is the key as written: a transaction whose key
      * transformations make two of its keys one key is refused by Db.execute() with a
      * DbException, nothing of it written, and its KVs left as they were (bergdb 024-16). The
      * keys and values: Db's "Keys and values"; the read time and the keys read: Db's

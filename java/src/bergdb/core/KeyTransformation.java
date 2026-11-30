@@ -25,9 +25,10 @@ public interface KeyTransformation {
      * "Errors"). The new key is checked after the transformations: a key of more than
      * Db.MAX_KEY_BYTES bytes (111, L2), or keys of the transaction of more than
      * Db.MAX_TRANS_KEY_BYTES (L3), refuse the transaction with a DbException, nothing of it
-     * written, and the database goes on (Db, "Limits"; bergdb 024-24, 015-51). Db.transformKeys
-     * runs every key transformation of the transaction first, then sorts the KVs by their
-     * keys, and Db.putKvs puts them in that order (bergdb 023-08, section 7, Q4). If two KVs
+     * written, and the database goes on (Db, "Limits"; bergdb 024-24, replacing 015-51's
+     * rule). Db.transformKeys runs every key transformation of the transaction first, then
+     * sorts the KVs by their keys, and Db.putKvs puts them in that order (bergdb 023-08,
+     * section 7, Q4). If two KVs
      * have the same key then, the transaction is refused with a DbException before its go
      * point, and each transformed KV gets its key as written and its write hash back (bergdb
      * 024-16): a transaction has one operation a key. The index nodes that the transaction

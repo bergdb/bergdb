@@ -13,12 +13,12 @@ import bergdb.stream.MemoryStream;
  * An object of this class is used to properly build a Db object: Db.builder() gives one, and
  * start() builds and starts the Db. A Db's user sets the stream (mainStream()), and may set
  * the clock and the cache size indicator; the defaults are the system clock and 200 MB. No
- * method sets the startup distance (bergdb 028-13; Db.setStartupDistance()), and no public
- * method the maximum node size, 30 for every database a user makes (bergdb 026-08; Db,
- * "Opening a database"); the sizes 8, 14 and 62 are for BergDB's own tests (maxNodeSize8(),
- * TestNodeSize). Of the other methods, id() and createdTxt() are for the Pub API, and the
- * rest for tests. Db's Javadoc, "Opening a database", has an example (bergdb 020-24-09,
- * U9-6).
+ * method of the builder sets the startup distance (bergdb 028-13; Db.setStartupDistance()),
+ * and no public method the maximum node size, 30 for every database a user makes (bergdb
+ * 026-08; Db, "Opening a database"); the sizes 8, 14 and 62 are for BergDB's own tests
+ * (maxNodeSize8(), TestNodeSize). Of the other methods, id() and createdTxt() are for the Pub
+ * API, and the rest for tests. Db's Javadoc, "Opening a database", has an example (bergdb
+ * 020-24-09, U9-6).
  * 
  * <p>Part of the Core API, which Db's Javadoc names ("The Core API"; bergdb 020-27, Q1): for
  * low-level control and the most performance, less stable and less safe than the Pub API,

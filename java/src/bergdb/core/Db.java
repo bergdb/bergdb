@@ -71,13 +71,14 @@ import bergdb.stream.ReadBelowFirstPosException;
  * stream.</p>
  * 
  * <p>A Db gives access to the data of one database. It is the main class of the internal
- * low-level implementation, for a user who really needs the highest performance or a feature
- * that the Pub API does not give. Four methods read and write the data, the <i>Core Data
+ * low-level implementation, and should not be used directly unless the highest performance or
+ * a feature that the Pub API does not give is really needed. Four methods read and write the
+ * data, the <i>Core Data
  * API</i>: getOne(), getMany(), getTrans() and execute(); the consumer of the Core Layer calls
  * only them to read and write data. They form a narrow waist with a large code base under it
  * and a large code base above it, and are believed to be feature complete: every feature
- * wanted from the database can be built on them, and what can be built on them is not
- * offered by this class.</p>
+ * wanted from the database can be built on them. Functionality that can be provided by using
+ * the Core API should not be offered by this class.</p>
  * 
  * <p><b>Opening a database</b> (bergdb 020-24-09, U9-6). A Db runs on one stream, the
  * AppendOnlyStream that DbBuilder.mainStream() takes: for a database in a directory, a
@@ -188,11 +189,13 @@ import bergdb.stream.ReadBelowFirstPosException;
  * gives RerunException too, whatever was written; read again at a new time (bergdb 005-70,
  * option A).</p>
  *
- * <p><b>Settings</b> (010-01, P2; bergdb 015-87). A setting that decides the stream's bytes is
- * kept in the stream, under BergDB's keys ("Keys and the layers above"): its setter commits a
- * small internal transaction, a start reads it, and a restart keeps it: setStartupDistance(),
- * setRetainDuration() and setReclaimInternalFraction(). A setting that
- * does not, setCacheSizeIndicator(), lasts for the run.</p>
+ * <p><b>Settings</b> (010-01, P2; bergdb 015-87). Three settings that decide the stream's
+ * bytes are kept in the stream, under BergDB's keys ("Keys and the layers above"): the startup
+ * distance, the retain duration and reclaim's internal fraction. Each setter commits a small
+ * transaction of its own, an internal one for the retain duration and the internal fraction;
+ * a start reads the setting, and a restart keeps it (setStartupDistance(),
+ * setRetainDuration(), setReclaimInternalFraction()). A setting that does not change the
+ * stream's bytes, setCacheSizeIndicator()'s, lasts for the run.</p>
  * 
  * <p><b>Keys and the layers above</b> (bergdb 020-22; 010-01, P12). The Core takes any key
  * and knows nothing of the layers above it. A database of the Pub API (bergdb.pub) keeps its
@@ -1295,7 +1298,11 @@ public class Db implements AutoCloseable {
      * the start's last check (2026-11-28, bergdb 028-70); until then it was written first.
      * So only a start that fails after that check, as at created.txt or the creation's
      * second record, can have appended, and that is written at the close
-     * (DbTesterFailure.testFailedStartAfterTheRecoveryWritesItAtClose).</p>
+     * (DbTesterFailure.testFailedStartAfterTheRecoveryWritesItAtClose). A start refused for
+     * one of the causes that the Throws of StreamIoException, StreamFormatException,
+     * DatabaseNotCreatedException and DatabaseMissingException below name writes nothing,
+     * neither to the stream nor created.txt, and one refused for a cause of
+     * StreamIoException's deletes nothing either.</p>
      * 
      * <p>A start on an empty stream creates the database, and the creation is durable only
      * at the first sync after it (bergdb 028-40): this start writes the creation's records
@@ -1306,8 +1313,8 @@ public class Db implements AutoCloseable {
      * which a next start refuses with DatabaseNotCreatedException.</p>
      * 
      * @throws StreamIoException
-     *          Among others, when the storage does not hold the database's bytes as they
-     *          should be, refused before anything is deleted or written, with as its cause:
+     *          Among others, for the three causes below, when the storage does not hold the
+     *          database's bytes as they should be, with as its cause:
      *          a ReadBelowFirstPosException if the stream lacks bytes of the database before
      *          its first position (bergdb 028-66): the first position is after reclaim's
      *          cut, or the start reads before it, as when a file of a FileStream's was
@@ -2756,8 +2763,9 @@ public class Db implements AutoCloseable {
      * (bergdb 020-24-09, U9-9). A delete of a key that had no value at the transaction's
      * time stores nothing and is not listed, as the Pub API's TransactionInfo leaves it out.
      * Reclaim's work (setRetainDuration()) rides in the records of the actions, a commit's,
-     * the application's own, and a part's of maintain(budget) (bergdb 031-06; 027-03,
-     * section 8.5), so that getValueNodes() of a commit's StoredTrans can list, beside the
+     * the application's own, and the record of each part of maintain(budget) that writes
+     * (bergdb 031-06; 027-03, section 8.5), so that getValueNodes() of a commit's StoredTrans
+     * can list, beside the
      * transaction's own puts and deletes, the values that reclaim copied forward in that
      * record, each with its key and the copy mark (StoredValueNode.isCopy() true; bergdb
      * 027-03, section 12), and reclaim's own keys under "/#i/dreclaim/" that the record
