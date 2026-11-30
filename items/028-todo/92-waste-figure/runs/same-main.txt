@@ -1,0 +1,50 @@
+SpaceProbe 20000 keys, values 0 to 200 bytes, budget 1000, sd 1000000, cache 0, evict -, space.read false
+filled                             kept    5183688 exact live    3606444 stream 5183688 crc 57edc36d
+filled, rest                       kept    4388592 exact live    3553796 stream 11695608 crc 77354698
+one put, rest                      kept    4371208 exact live    3580904 stream 16121088 crc b0610ea2
+overwrites 0.1                     kept    5053984 exact live    3646360 stream 16803864 crc 87077882
+overwrites 0.1, rest               kept    4489944 exact live    3596972 stream 21563840 crc 4f45dc22
+overwrites 0.3                     kept    5926784 exact live    3782644 stream 23000680 crc 77986b5e
+overwrites 0.3, rest               kept    4667152 exact live    3643320 stream 28180960 crc 364cfdfc
+overwrites 1.0                     kept   13037096 exact live    3791084 stream 36550904 crc 665955c9
+overwrites 1.0, rest               kept    4632616 exact live    3593920 stream 42591584 crc b4c4d857
+overwrites 0.3, larger             kept    7761800 exact live    4789524 stream 45720768 crc 0576b191
+overwrites 0.3, larger, rest       kept    5752272 exact live    4577320 stream 51804560 crc bf35a7c0
+deletes 90 %                       kept    8256840 exact live     473392 stream 54309128 crc 6672837f
+deletes 90 %, rest                 kept     538688 exact live     456084 stream 56142608 crc b30f6b51
+restart at rest                    kept     538688 exact live     456084 stream 56142608 crc b30f6b51
+restart, overwrites 0.1            kept     576520 exact live     451636 stream 56180440 crc f635dd66
+restart after writes               kept     576520 exact live     451636 stream 56180440 crc f635dd66
+overwrites 0.1                     kept     611584 exact live     450800 stream 56215504 crc eff5cf38
+overwrites 0.1, rest               kept     531520 exact live     436096 stream 56818696 crc dc44ec39
+restart at rest                    kept     531520 exact live     436096 stream 56818696 crc dc44ec39
+overwrites without calls, 10 x 0.1 kept     887184 exact live     412380 stream 57174360 crc 7592e6b7
+    the stream grew by 355664 bytes until the figure was not a lower bound
+restart                            kept     887184 exact live     412380 stream 57174360 crc 7592e6b7
+deletes all but 50                 kept    1010200 exact live      25284 stream 57297376 crc 0ab666e9
+deletes all but 50, rest           kept      48496 exact live      19296 stream 57609008 crc 2c0706f9
+SpaceProbe 100000 keys, values 0 to 400 bytes, budget 100000, sd 1000000, cache 2000000, evict -, space.read false
+filled                             kept   44409504 exact live   27490184 stream 46425480 crc 70a41d2c
+filled, rest                       kept   32023056 exact live   27222236 stream 80524976 crc 545093a8
+one put, rest                      kept   31704936 exact live   27223132 stream 112491000 crc 58198182
+overwrites 0.1                     kept   38092952 exact live   27557152 stream 118879016 crc 9c46a294
+overwrites 0.1, rest               kept   32200528 exact live   27257412 stream 151789192 crc 5c56a791
+overwrites 0.3                     kept   54339024 exact live   28144844 stream 173927688 crc 180fd8f6
+overwrites 0.3, rest               kept   31810440 exact live   27264556 stream 231715336 crc b1faee0e
+overwrites 1.0                     kept  136479968 exact live   28297416 stream 336384864 crc 9baab487
+overwrites 1.0, rest               kept   32976656 exact live   27412264 stream 374207360 crc 16be52a2
+overwrites 0.3, larger             kept   75754368 exact live   38458644 stream 416985072 crc fead5206
+overwrites 0.3, larger, rest       kept   42698176 exact live   37729492 stream 480465424 crc 4e57bfa3
+deletes 90 %                       kept   63528440 exact live    3831860 stream 501295688 crc c61e38ef
+deletes 90 %, rest                 kept    4357048 exact live    3790468 stream 509513584 crc 15246c13
+restart at rest                    kept    4357048 exact live    3790468 stream 509513584 crc 15246c13
+restart, overwrites 0.1            kept    4702752 exact live    3721420 stream 509859288 crc 0043eb3d
+restart after writes               kept    4702752 exact live    3721420 stream 509859288 crc 0043eb3d
+overwrites 0.1                     kept    5037256 exact live    3668864 stream 510193792 crc b93674a4
+overwrites 0.1, rest               kept    4161696 exact live    3608924 stream 514587664 crc 7e4117b5
+restart at rest                    kept    4161696 exact live    3608924 stream 514587664 crc 7e4117b5
+overwrites without calls, 10 x 0.1 kept    8995248 exact live    3176992 stream 519421216 crc 0f5a8c79
+    the stream grew by 4833552 bytes until the figure was not a lower bound
+restart                            kept    8995248 exact live    3176992 stream 519421216 crc 0f5a8c79
+deletes all but 50                 kept   10819632 exact live      23592 stream 521245600 crc 2683d60b
+deletes all but 50, rest           kept     130096 exact live      23940 stream 522001152 crc 9cb52357

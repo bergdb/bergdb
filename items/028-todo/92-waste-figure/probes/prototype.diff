@@ -1,0 +1,463 @@
+diff --git a/java/src/bergdb/core/Db.java b/java/src/bergdb/core/Db.java
+index 6b9881c2..80621873 100644
+--- a/java/src/bergdb/core/Db.java
++++ b/java/src/bergdb/core/Db.java
+@@ -1252,6 +1252,158 @@ public class Db implements AutoCloseable {
+         return storageManager.getDurableLength();
+     }
+     
++    // ======== bergdb 028-92 prototype: the stream kept and the live bytes ========
++    //
++    // The live bytes V: the state's value nodes and key nodes, each at its size when written
++    // (028-75's V, 028-65's Census.live()). Counted from q, the stream's length at the end
++    // of the start (0 for a created database): VQ, the values stored at or after q and the
++    // key nodes dirty or stored at or after q. VQ is V once a cut at a position at or after q
++    // is decided (spaceFull), as every live byte is then at or after the cut.
++
++    private boolean spaceOn, spaceFull;
++    private long spaceQ, spaceFullAt = -1;
++    private long spaceValues, spaceKeys, spaceCount;
++    private long spaceEstimated, spaceEstimatedBytes, spaceReads, spaceResident;
++    static final boolean SPACE_READ = Boolean.getBoolean("space.read");
++    static final boolean SPACE_WALK = Boolean.getBoolean("space.walk");
++
++    /** A key node counted in VQ: dirty, made in this run, or stored at or after q. */
++    private boolean spaceCounted(KeyNode node) {
++        final long spos = node.getSpos();
++        return node.isDirty() || Spos.isVpos(spos) || spos >= spaceQ;
++    }
++
++    /** The live value that pointer idx of src names is replaced or deleted. */
++    private void spaceValueGone(KeyNode src, int idx, long[] key, byte[] value) {
++        final bergdb.dag.Pointee p = src.getPointee(idx);
++        long pos, size;
++        if (p instanceof ValueNode) {
++            pos = ((ValueNode) p).getSpos();
++            size = StoredValueNode.getByteSizeLong(((ValueNode) p).value, key);
++            spaceResident++;
++        } else {
++            pos = src.getPointerPos(idx);
++            size = -1;
++        }
++        if (!Spos.isVpos(pos) && pos < spaceQ) {
++            return;                                     // not counted
++        }
++        if (size < 0) {
++            if (SPACE_READ) {
++                size = nodeStream.readNodeSize(pos);
++                spaceReads++;
++                if (Boolean.getBoolean("space.debug")) {
++                    System.out.println("    space.debug read: " + Keys.toString(key) + " size "
++                            + size + (value == null ? " (delete)" : " (put of " + value.length + ")"));
++                }
++            } else {
++                size = value != null ? StoredValueNode.getByteSizeLong(value, key)
++                        : spaceCount > 0 ? spaceValues / spaceCount : 0;
++                spaceEstimated++;
++                spaceEstimatedBytes += size;
++            }
++        }
++        spaceValues -= size;
++        spaceCount--;
++    }
++
++    /** The start's last step: VQ from the dirty key nodes, or V by a walk (space.walk). */
++    private void spaceInit(boolean creating) {
++        spaceValues = spaceKeys = spaceCount = 0;
++        if (creating || SPACE_WALK) {
++            final long t0 = System.nanoTime();
++            final long[] w = spaceWalk();
++            spaceValues = w[0];
++            spaceKeys = w[1];
++            spaceCount = w[2];
++            spaceQ = 0;
++            spaceFull = true;
++            spaceFullAt = 0;
++            if (!creating) {
++                System.out.println("    space.walk at the start: " + w[2] + " KVs, "
++                        + (System.nanoTime() - t0) / 1000000 + " ms");
++            }
++        } else {
++            spaceQ = nodeStream.getLength();
++            spaceFull = false;
++            spaceFullAt = -1;
++            // The dirty key nodes of the state, not D: D may hold a node that a touch made
++            // dirty and its transaction replaced (endOfTrans keeps it dirty).
++            spaceKeys = dag.dirtyStateBytes(newGetData());
++            if (Boolean.getBoolean("space.debug")) {
++                final java.util.Set<Node> reach = java.util.Collections.newSetFromMap(
++                        new IdentityHashMap<Node, Boolean>());
++                spaceWalk(reach);
++                final long[] d = new long[4];
++                transSeq.visitGotDirtyNodes(Long.MAX_VALUE, new TransSeq.NodeVisitor() {
++                    public void node(Node node, long tpos, long lastPos) {
++                        if (node instanceof KeyNode && node.isDirty()) {
++                            if (reach.contains(node)) { d[0]++; d[1] += StoredKeyNode.getByteSize((KeyNode) node); }
++                            else { d[2]++; d[3] += StoredKeyNode.getByteSize((KeyNode) node); }
++                        }
++                    }
++                });
++                System.out.println("    space.debug init: dirty reachable " + d[0] + " (" + d[1]
++                        + " B), dirty not reachable " + d[2] + " (" + d[3] + " B); by the walk of"
++                        + " dirty nodes " + spaceKeys + " B");
++            }
++        }
++        spaceEstimated = spaceEstimatedBytes = spaceReads = spaceResident = 0;
++        spaceOn = true;
++    }
++
++    /**
++     * The exact live bytes by a walk of the state at the latest time, as 028-65's Census:
++     * {values, key nodes, KVs}. Reads every key node and value. Under the write lock.
++     */
++    long[] spaceWalk() {
++        return spaceWalk(java.util.Collections.newSetFromMap(new IdentityHashMap<Node, Boolean>()));
++    }
++
++    long[] spaceWalk(final java.util.Set<Node> nodes) {
++        final bergdb.dag.GetMany g = newGetMany();
++        final bergdb.dag.PointerFollower f0 = nodeCollection.maintenance();
++        g.gd.pointerFollower = new bergdb.dag.PointerFollower() {
++            public Node followPointer(Node predecessor, int pointerIndex, bergdb.dag.OpData op) {
++                final Node n = f0.followPointer(predecessor, pointerIndex, op);
++                if (n != null && n.isIndexNode()) nodes.add(n);
++                return n;
++            }
++            public RuntimeException cycle(String message) {
++                return f0.cycle(message);
++            }
++        };
++        g.lookupTime = Long.MAX_VALUE;
++        final long[] r = new long[3];
++        g.stopCondition = new bergdb.dag.GetMany.StopCondition() {
++            public int handleKvt(bergdb.dag.Kvt kvt) {
++                r[0] += StoredValueNode.getByteSizeLong(kvt.value, kvt.key);
++                r[2]++;
++                return CONTINUE;
++            }
++            public void eod() {
++            }
++        };
++        getMany(g);
++        for (Node n : nodes) {
++            if (n instanceof KeyNode) r[1] += StoredKeyNode.getByteSize((KeyNode) n);
++        }
++        return r;
++    }
++
++    /** 028-92 prototype: the stream kept and the live bytes now. */
++    public StreamSpace getStreamSpace() {
++        synchronized (writeLock) {
++            final long len = nodeStream.getLength();
++            final long fp = reclaim.getFirstAvailablePos();
++            final int ex = !spaceFull ? StreamSpace.LOWER_BOUND
++                    : spaceEstimated > 0 ? StreamSpace.ESTIMATE : StreamSpace.EXACT;
++            return new StreamSpace(len - fp, spaceValues, spaceKeys, spaceCount, ex,
++                    spaceEstimated, spaceEstimatedBytes, spaceReads, spaceResident, spaceQ,
++                    spaceFullAt, len);
++        }
++    }
++
+     /**
+      * Called by Reclaim, under the write lock, when it has decided a cut: 'pos' and 'time'
+      * are the new first available position and lookup time. The node ids read at positions
+@@ -1260,6 +1412,10 @@ public class Db implements AutoCloseable {
+      * 100,000 node ids (NodeCollection.idOf) and 128,000 key hashes (KeyModSet).
+      */
+     void cutDecided(long pos, long time) {
++        if (spaceOn && pos >= spaceQ && !spaceFull) {                            // 028-92
++            spaceFull = true;
++            spaceFullAt = pos;
++        }
+         nodeCollection.forgetIdsBelow(pos);
+         keyModSet.forgetUpTo(time);
+     }
+@@ -1569,6 +1725,9 @@ public class Db implements AutoCloseable {
+                 audit(true);
+             }
+         }
++        synchronized (writeLock) {
++            spaceInit(creating);                // bergdb 028-92 prototype
++        }
+         if (creating) {
+             // The creation's second record, the KV of the startup distance, 50 MB
+             // (DEFAULT_STARTUP_DISTANCE; bergdb 028-15, 028-13): the writer's first
+@@ -1783,6 +1942,7 @@ public class Db implements AutoCloseable {
+             }
+             
+             public void keyNodeCreated(KeyNode node) {
++                if (spaceOn) spaceKeys += StoredKeyNode.getByteSize(node);    // 028-92
+                 if (transCheck != null) transCheck.made(node);
+                 setIdOfNode(node);
+                 registerNewNode(node);
+@@ -1797,6 +1957,10 @@ public class Db implements AutoCloseable {
+             }
+             
+             public void valueNodeCreated(ValueNode node, long[] key) {
++                if (spaceOn && !node.isDelete()) {                              // 028-92
++                    spaceValues += StoredValueNode.getByteSizeLong(node.value, key);
++                    spaceCount++;
++                }
+                 setIdOfNode(node);
+                 cache.tickAccessClock();
+                 cache.residents().added(node);
+@@ -1810,6 +1974,9 @@ public class Db implements AutoCloseable {
+             }
+             
+             public void keyNodeReplaced(KeyNode node) {
++                if (spaceOn && spaceCounted(node)) {                            // 028-92
++                    spaceKeys -= StoredKeyNode.getByteSize(node);
++                }
+                 if (transCheck != null) transCheck.replaced(node);
+                 if (x.transInfo != null) replacedInTrans.add(node);
+                 final TestHooks hooks = testHooks;
+@@ -1821,6 +1988,16 @@ public class Db implements AutoCloseable {
+             public void keyNodeOnPath(KeyNode node) {
+                 markAtEndOfOp(node);
+             }
++
++            public void keyNodeGrew(KeyNode node, int s0) {                     // 028-92
++                if (spaceOn && spaceCounted(node)) {
++                    spaceKeys += 16L * (node.size - s0);
++                }
++            }
++
++            public void valueReplaced(KeyNode src, int idx, long[] key, byte[] value) {
++                if (spaceOn) spaceValueGone(src, idx, key, value);              // 028-92
++            }
+             
+             public void topNodeReplaced(TopNode node) {
+                 if (x.transInfo != null) replacedInTrans.add(node);
+@@ -2453,6 +2630,10 @@ public class Db implements AutoCloseable {
+         }
+         
+         if (!node.isDirty()) {
++            if (spaceOn && node instanceof KeyNode && !spaceCounted((KeyNode) node)
++                    && !replacedInTrans.contains(node)) {
++                spaceKeys += StoredKeyNode.getByteSize((KeyNode) node);       // 028-92
++            }
+             node.setDirty(true);
+             x.transInfo.addGotDirtyNode(node);
+             if (x.trans.touch) {
+diff --git a/java/src/bergdb/core/NodeStream.java b/java/src/bergdb/core/NodeStream.java
+index baeede43..ff8a8e7f 100644
+--- a/java/src/bergdb/core/NodeStream.java
++++ b/java/src/bergdb/core/NodeStream.java
+@@ -212,6 +212,13 @@ public class NodeStream implements bergdb.dag.Dag.NodeReader {
+         appendedEnd = trans.nextPos;        // After the append (bergdb 021-13).
+     }
+     
++    /** 028-92 prototype: the size field of the node at spos (027-03, section 9). */
++    public int readNodeSize(long spos) {
++        final byte[] b = new byte[4];
++        rstream.read(spos, b, 0, 4);
++        return Bytes.bytesToIntLE(b, 0);
++    }
++
+     public NodeHeader readNodeHeader(long spos) {
+         // Assumes: node type at buffer[4]
+         // Assumes: id at offset StoredTopNode.ID_OFFSET for TYPE_TOP_NODE.
+diff --git a/java/src/bergdb/core/StreamSpace.java b/java/src/bergdb/core/StreamSpace.java
+new file mode 100644
+index 00000000..33288c62
+--- /dev/null
++++ b/java/src/bergdb/core/StreamSpace.java
+@@ -0,0 +1,52 @@
++package bergdb.core;
++
++/**
++ * bergdb 028-92 prototype: the stream kept and the live bytes at one moment
++ * (Db.getStreamSpace()). Kept in memory only; the database's own decisions do not read it.
++ */
++public final class StreamSpace {
++    /** live is V exactly. */
++    public static final int EXACT = 0;
++    /** live is V but for values whose size was estimated (estimatedValues). */
++    public static final int ESTIMATE = 1;
++    /** Since a restart, before a cut at or after q: live is a lower bound of V. */
++    public static final int LOWER_BOUND = 2;
++
++    /** getStreamLength() - getFirstAvailablePos(). */
++    public final long kept;
++    /** The live bytes: the state's value nodes and key nodes, at their size when written. */
++    public final long live, liveValues, liveKeyNodes, liveKvs;
++    public final int exactness;
++    public final long estimatedValues, estimatedBytes, reads, resident, q, fullAt, length;
++
++    StreamSpace(long kept, long liveValues, long liveKeyNodes, long liveKvs, int exactness,
++            long estimatedValues, long estimatedBytes, long reads, long resident, long q,
++            long fullAt, long length) {
++        this.kept = kept;
++        this.liveValues = liveValues;
++        this.liveKeyNodes = liveKeyNodes;
++        this.live = liveValues + liveKeyNodes;
++        this.liveKvs = liveKvs;
++        this.exactness = exactness;
++        this.estimatedValues = estimatedValues;
++        this.estimatedBytes = estimatedBytes;
++        this.reads = reads;
++        this.resident = resident;
++        this.q = q;
++        this.fullAt = fullAt;
++        this.length = length;
++    }
++
++    /** The waste: the stream kept less the live bytes, 0 if the live bytes are more. */
++    public long waste() {
++        return Math.max(0, kept - live);
++    }
++
++    public String toString() {
++        return "kept " + kept + " live " + live + " (values " + liveValues + ", key nodes "
++                + liveKeyNodes + ", KVs " + liveKvs + ") "
++                + new String[] {"EXACT", "ESTIMATE", "LOWER_BOUND"}[exactness]
++                + " estimated " + estimatedValues + " (" + estimatedBytes + " B) reads " + reads
++                + " resident " + resident + " q " + q + " fullAt " + fullAt;
++    }
++}
+diff --git a/java/src/bergdb/dag/Dag.java b/java/src/bergdb/dag/Dag.java
+index ada85bc8..0c103f6c 100644
+--- a/java/src/bergdb/dag/Dag.java
++++ b/java/src/bergdb/dag/Dag.java
+@@ -1229,6 +1229,35 @@ public class Dag {
+     }
+ 
+ 
++    /**
++     * bergdb 028-92 prototype: the bytes (32 + 16 n each) of the dirty key nodes of the state:
++     * those reachable from the space root through live klongs and dirty nodes only, as a
++     * node with a dirty node below it is dirty. Reads nothing from the stream but the root
++     * if it is not resident.
++     */
++    public long dirtyStateBytes(GetData gd) {
++        final KeyNode root = topDs.findRoot(Long.MAX_VALUE, gd);
++        if (root == null || !root.isDirty()) {
++            return 0;
++        }
++        long sum = 0;
++        final ArrayDeque<KeyNode> todo = new ArrayDeque<KeyNode>();
++        todo.push(root);
++        while (!todo.isEmpty()) {
++            final KeyNode node = todo.pop();
++            sum += 32 + 16L * node.size;
++            final PeWriter.Live lv = PeWriter.live(node);
++            for (int j = 0; j < lv.n; j++) {
++                final Node c = node.getPointerNode(lv.idx[j]);
++                if (c instanceof KeyNode && c.isDirty()) {
++                    todo.push((KeyNode) c);
++                }
++            }
++        }
++        return sum;
++    }
++
++
+     // ======== BU1's check (bergdb 024-21; 024-11, BU1, V1, V2, V4 and TU2) ========
+ 
+     /** What checkFill() found: the counts of the walk, and the first violation or null. */
+@@ -1512,6 +1541,13 @@ public class Dag {
+          * by default.
+          */
+         public default void topNodeReplaced(TopNode node) {}
++
++        /** 028-92 prototype: klongs were appended to node, which had s0 before. */
++        public default void keyNodeGrew(KeyNode node, int s0) {}
++
++        /** 028-92 prototype: a put of 'value' (null: a delete) of 'key' replaces the live
++         *  value that pointer idx of src names. */
++        public default void valueReplaced(KeyNode src, int idx, long[] key, byte[] value) {}
+     }
+     
+     public static final NodeChangeListener DO_NOTHING_NODE_CHANGE_LISTENER = new NodeChangeListener() {
+diff --git a/java/src/bergdb/dag/PeWriter.java b/java/src/bergdb/dag/PeWriter.java
+index a8b0dd94..9d7b13ed 100644
+--- a/java/src/bergdb/dag/PeWriter.java
++++ b/java/src/bergdb/dag/PeWriter.java
+@@ -346,6 +346,13 @@ final class PeWriter {
+             if (leafOf[k] == null) {
+                 continue;
+             }
++            if (liveOp[k]) {
++                // 028-92 prototype: the old value of a put or a delete.
++                leafOf[k].searchEq(Long.MAX_VALUE, keys[k][keys[k].length - 1], kwi);
++                if (kwi.klong != Klong.NULL) {
++                    pd.nodeChangeListener.valueReplaced(leafOf[k], kwi.pointerIndex, keys[k], values[k]);
++                }
++            }
+             if (values[k] != null) {
+                 final ValueNode vn = new ValueNode(values[k]);
+                 pd.nodeChangeListener.valueNodeCreated(vn, keys[k]);
+@@ -941,10 +948,12 @@ final class PeWriter {
+                         continue;
+                     }
+                     if (values[i] != null) {
++                        oldValue(current(x, lv, ch, cv), keys[i], values[i]);   // 028-92 prototype
+                         final ValueNode vn = new ValueNode(values[i]);
+                         pd.nodeChangeListener.valueNodeCreated(vn, keys[i]);
+                         setChange(x, lv, ch, cv, new Tgt(vn));
+                     } else if (current(x, lv, ch, cv) != null) {
++                        oldValue(current(x, lv, ch, cv), keys[i], null);         // 028-92 prototype
+                         pd.nodeChangeListener.valueNodeCreated(ValueNode.createDelete(), keys[i]);
+                         setChange(x, lv, ch, cv, REMOVED);
+                     }
+@@ -1693,6 +1702,7 @@ final class PeWriter {
+     /** emitKs: the klongs that make the base hold F: a time klong, a bitmap if a compare
+      *  value left, and a key klong for each entry new or repointed. */
+     private void append(KeyNode base, Live lb, List<FEnt> f) {
++        final int s0 = base.size;       // 028-92 prototype
+         final long[] removed = removedCvs(lb, f);
+         if (removed.length > 0) {
+             base.addDeleteKlong(tt, emitBits(base, removed));
+@@ -1702,6 +1712,7 @@ final class PeWriter {
+                 addEntry(base, e.cv, e.t, true);
+             }
+         }
++        pd.nodeChangeListener.keyNodeGrew(base, s0);
+         pd.nodeChangeListener.keyNodeChanged(base);
+     }
+ 
+@@ -1712,6 +1723,7 @@ final class PeWriter {
+      * bitmap, as no compare value leaves.
+      */
+     private void appendPlanned(VN v) {
++        final int s0 = v.base.size;     // 028-92 prototype
+         for (Ent e : v.es) {
+             final VN c = (VN) e.ch;
+             final Object sub = emit(c);
+@@ -1727,12 +1739,14 @@ final class PeWriter {
+                 addEntry(v.base, i == 0 ? e.cv : parts.get(i).cv, parts.get(i).t, true);
+             }
+         }
++        pd.nodeChangeListener.keyNodeGrew(v.base, s0);
+         pd.nodeChangeListener.keyNodeChanged(v.base);
+     }
+ 
+     /** emitKs for a leaf by counts: the bitmap of the entries removed, then a key klong for
+      *  each entry set, in increasing order of compare value (F's order). */
+     private void appendChanges(KeyNode base, Live lb, List<Ent> ch) {
++        final int s0 = base.size;       // 028-92 prototype
+         int nr = 0;
+         for (Ent e : ch) {
+             if (e.ch == REMOVED) {
+@@ -1754,6 +1768,7 @@ final class PeWriter {
+                 addEntry(base, e.cv, (Tgt) e.ch, true);
+             }
+         }
++        pd.nodeChangeListener.keyNodeGrew(base, s0);
+         pd.nodeChangeListener.keyNodeChanged(base);
+     }
+ 
+@@ -1805,6 +1820,13 @@ final class PeWriter {
+         return (KeyNode) n;
+     }
+ 
++    /** 028-92 prototype: the live value that a put or a delete replaces, if any. */
++    private void oldValue(Tgt old, long[] key, byte[] value) {
++        if (old != null && old.src != null) {
++            pd.nodeChangeListener.valueReplaced(old.src, old.idx, key, value);
++        }
++    }
++
+     /** A node of the tree before that is not reachable after the transaction. */
+     private void replaced(KeyNode node) {
+         pd.nodeChangeListener.keyNodeReplaced(node);

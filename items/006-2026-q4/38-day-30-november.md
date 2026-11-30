@@ -56,6 +56,29 @@ The lead:
 
 * 09:24 lead-1130 started; lead-1127 closed at 09:25 (006-37's
   Outcome, `d0c1c7be`).
+* 10:30 006-38 made (`b97b9e33`). An agent (Opus xhigh) on 028-89 in
+  a clone, branch `028-89`.
+* 10:50 028-92 registered (`408cd4eb`); an agent (Opus xhigh) writes
+  its design.
+* 10:57 lead-1127's run data: the unlanded commits of 17 clones kept
+  as bundles in the lead's state directory; the deletion of the clones
+  (about 70 GB) and of s1's kept app data was refused by the session's
+  permission mode; left for Frans.
+* 11:08 028-89 built on its branch (`7d94ea40`, documents `ed158bf2`):
+  `maintain()`'s pass begins once the take before it has reached the
+  stream's last record. 028-65's sweep: the stream kept against the
+  live bytes at most 2.04 (`main`: 6.60) of 486 idle runs, 1.73 (6.19)
+  of the live runs; RB-007's HoleProbe 20,408 bytes (208,584).
+  `BEFORE COMMIT OK`, `LEVEL 3 OK`, `COUNT GATES OK` (g5). A review by
+  Codex before it lands (11:12).
+* 11:13 028-92's design (section "Design" of the entry):
+  `getStreamSpace()` returning `StreamSpace` (kept, live, exact or a
+  lower bound, waste); the live bytes counted by the writer, exact
+  where complete, a lower bound from a restart to the next cut; a
+  prototype on a branch matched an exact walk to the byte and wrote
+  the same stream as `main`. The design landed; the prototype's code
+  did not. For Frans: the form and name, (r1) or (r2), the figure
+  after a restart, the release.
 
 
 ## 4. Waiting for Frans
@@ -70,8 +93,10 @@ The lead:
   kept stayed the same. (c), or a feedback of `maintain()` (the public
   API), waits for the storage-model work. Default: the documents
   written and landed after the gate, at 11:30.
-* **028-92: the waste figure's method** (the name, the form, the
-  release), from the design's options when it is written.
+* **028-92: the waste figure's method**, from the design (028-92,
+  section "Design"): recommended `getStreamSpace()` and `StreamSpace`
+  (f3), the old value's size read when not in memory (r1), a lower
+  bound from a restart to the next cut (a); the release.
 * Still open from 006-37: 028-77, 028-78 (with 035-03), UB-2, UA-3,
   the theme's wording for 2026.7, P2's text in 010.
 
