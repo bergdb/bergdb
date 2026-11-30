@@ -61,6 +61,10 @@ Frans, 2026-11-30:
   (11:49).
 * That decision is fundamental, a limitation of what the database can
   enforce: rule R7 of 010-04, and the Javadoc (11:53).
+* The theme of 2026.7: **settled foundations**: the big things settled,
+  measured, documented, proven and well tested, with no known bugs;
+  minor things stay open, and the stream format may still change
+  (12:07; 031's readme).
 
 The lead:
 
@@ -118,7 +122,7 @@ The lead:
   (f3), the old value's size read when not in memory (r1), a lower
   bound from a restart to the next cut (a); the release.
 * Still open from 006-37: 028-77, 028-78 (with 035-03),
-  the theme's wording for 2026.7, P2's text in 010.
+  P2's text in 010.
 
 
 ## Outcome

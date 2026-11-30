@@ -4,9 +4,13 @@
 Created 2026-11-20 by Frans Lundberg. Status: open.
 
 Release 2026.7 of BergDB, after 2026.6 (026): its plan, its decisions and
-the work towards it. No theme yet: as with 2026.5 and 2026.6, the theme
-and the scope settle as the work does, not in advance (Frans,
-2026-11-20).
+the work towards it. Its theme: **settled foundations** (Frans,
+2026-11-30), after 2026.5's "solid algorithms" and 2026.6's "proven
+algorithms": the big things of BergDB's foundations are settled,
+measured, documented, proven and well tested, with no known bugs;
+minor things stay open, and the stream format may still change. As
+with 2026.5 and 2026.6, the theme came as the work settled, not in
+advance (Frans, 2026-11-20).
 
 Created together with 2026.8 (032), so that work meant for after 2026.6
 has a place before its release is planned. Work may move between 2026.6,
@@ -155,3 +159,8 @@ got-dirty list and the meta block get nothing beyond 028-67's C3, the
 header's check stays 24 bits, and "the storage owns the integrity of the
 bytes" is rule R6 of 010-04. A check of the nodes' place, a change of the
 format, goes with 028-77's review, not into 2026.7.
+
+2026-11-30. Theme: settled foundations (Frans): settled, measured,
+documented, proven, well tested, with no known bugs; minor things stay
+open, the stream format included. Chosen over "a settled core", as
+"core" names the Core Layer, whose API is the less stable one (006-38).
