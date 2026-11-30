@@ -210,6 +210,17 @@ The lead:
   salts) are not in BergDB; at the first failing record most take it
   as the log's end, BergDB refuses to start. The four readings that
   Frans asked for at 15:19 are done.
+* 16:22 035-10 landed: a proposal of one way forward with storage
+  units, written in the storage model's session at Frans's request of
+  15:23, from a study of the code by five agents and three reviews of
+  the text against the code (two by Codex), using 035-04 and 035-06 to
+  035-09. A unit is an append of whole records, at most 8,000,000
+  bytes, forced; no mark of a unit in the stream, as P2 excludes bytes
+  that timing or durability decide; each record gets a CRC-32C of all
+  its bytes in four bytes that are padding and the commit mark today;
+  a start takes the whole records and has the provider end the stream
+  there, in `FileStream` by a new file, with no truncation. Nothing
+  decided: eight decisions for Frans in its section 10.
 
 
 ## 4. Waiting for Frans
@@ -217,8 +228,14 @@ The lead:
 * **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
   directed by Frans, in a session of its own; 035-04 read; 035-05,
   the concept of storage units, written; the readings 035-06 to 035-09
-  written, for Frans to read; 035-10, a proposal on storage units,
-  under way in the storage model's session.
+  written, for Frans to read; 035-10, a proposal of one way forward
+  with storage units, written, with eight decisions for Frans in its
+  section 10: the atom in the bytes (the record, with P2 as it is, or
+  a unit marked in the stream); how a start ends the stream before a
+  tail (028-77, and 028-67's C2); the largest append, 8,000,000 bytes;
+  the record's check (a record format 10); per-append forcing off
+  removed; a cut reported to the application; 028-78; and when (stage
+  1 in 2026.7 or after it).
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 

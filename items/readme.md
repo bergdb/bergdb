@@ -247,4 +247,5 @@ Index
   of Mohan et al., OSDI 2018 (CrashMonkey: what file systems lost
   after a successful fsync), for 035-03; 035-09: a survey of how
   other append-only logs tell real records from other bytes at their
-  end, for 035-03.
+  end, for 035-03; 035-10: a proposal of one way forward with storage
+  units (nothing decided).

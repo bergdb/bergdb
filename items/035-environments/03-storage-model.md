@@ -367,3 +367,7 @@ storage model" (Frans).
 contract of section 2.1: the stream appended in units of one or more
 whole transactions, each forced before its append returns. Nothing
 decided.
+
+2026-11-30. 035-10 created (Frans): a proposal of one way forward
+with storage units, with the decisions it asks for in its section 10.
+Nothing decided.
