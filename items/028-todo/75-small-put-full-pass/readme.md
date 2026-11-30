@@ -298,3 +298,11 @@ the record format, Frans's; options (c1) to (c3) and (c0), (c1)
 recommended with M2', k = 2 and F = 400 kB; measured with a prototype
 and the probes in `probes/`, the figures in `runs/`. The entry moved
 from a file into this directory. Not built.
+
+2026-11-30. Frans: no runtime state stored in each record, for
+performance and simplicity (10:37), so (c1), (c2) and (c3) are not
+taken now; the deterministic stream stays. An in-memory figure of the
+waste that the application queries is 028-92; the meta block, whose
+overhead is limited and well known, is an option for what the stream
+holds (11:23; 028-92). For 2026.7, proposed by the lead: the rule as it
+is, its cost in the Javadoc and 027-13 (option (a)); 006-38.

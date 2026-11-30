@@ -34,6 +34,16 @@ The rules (Frans, 2026-11-30):
 * Not in the stream, and the database's own decisions (when a commit or
   a `maintain()` call begins a pass) do not read it, so that the stream
   stays a function of the application's actions (P2).
+* An option (11:23): store the figure, or what it needs, in the meta
+  block, whose overhead is limited and well known (128 bytes every
+  200,000; 73 of them reserved, zero, in version 156; 027-03, section
+  6). What the meta block holds is in the stream, so it must be a
+  function of the stream (P2), and a new field is a change of the meta
+  block's version (the stream format, Frans's). With the live bytes in
+  the stream at each meta block, a start would have the figure without
+  the lower bound of the design's (a), and the database's own rule
+  could read it too (028-75's (c), which needs the live bytes in the
+  stream, not in each record). Not designed.
 
 The questions for the design:
 
@@ -229,3 +239,6 @@ branch of a clone (`probes/prototype.diff`), measured with
 `probes/SpaceProbe.java` against an exact walk (`runs/`): exact to the
 byte where complete, the same stream as `main`; the prototype passes
 `before-commit.sh` (BEFORE COMMIT OK). Not built.
+
+2026-11-30. Frans (11:23): storing the figure in the meta block is an
+option, its overhead limited and well known; noted under the rules.
