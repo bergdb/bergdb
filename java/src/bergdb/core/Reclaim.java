@@ -4140,7 +4140,8 @@ public class Reclaim implements Maintenance {
          * bergdb 031-06, landing step 3 (the review's F4): the warm-up of a step's reads before
          * the write lock (Maintenance.warmup). With every object evicted after every
          * transaction, single puts of 1 to 30 bytes on 200 random keys, and maintain() calls,
-         * once without the warm-up and once with it: the same stream, byte for byte, and the
+         * once without the warm-up and once with it: the same stream, byte for byte
+         * (assertSameStream(): from the first available position; bergdb 028-93), and the
          * same steps; without it the steps' scans load versions from the stream under the
          * lock, with it at most a tenth as many.
          */
@@ -4148,60 +4149,134 @@ public class Reclaim implements Maintenance {
         public static void testWarmupBeforeTheLock() {
             final Db.TestHooks saved = Db.testHooks;
             final CutStream[] streams = new CutStream[2];
-            final long[] loads = new long[2], steps = new long[2], values = new long[2];
+            final long[] first = new long[2];
+            final long[][] figures = new long[2][3];
             try {
                 for (int pass = 0; pass < 2; pass++) {
                     Db.testHooks = pass == 0 ? noStepWarmup() : null;
-                    CoreTestClock clock = new CoreTestClock();
-                    long time = Clock.UNITS_PER_SEC;
-                    clock.setTime(time);
                     streams[pass] = new CutStream();
-                    Db db = Db.builder().testSetup(streams[pass]).clock(clock).maxNodeSize8()
-                            .evictionSchedule(Eviction.Schedule.EVERY, 1).start();
-                    try {
-                        db.setStartupDistance(2000);
-                        db.setRetainDuration(1 * Clock.UNITS_PER_SEC);
-                        Stats stats = db.internal().reclaim().enableStats();
-                        java.util.Random r = new java.util.Random(26);
-                        for (int i = 0; i < 3000; i++) {
-                            time += Clock.UNITS_PER_SEC / 20;
-                            clock.setTime(time);
-                            byte[] v = new byte[1 + r.nextInt(30)];
-                            r.nextBytes(v);
-                            db.execute(db.trans().put("/k/" + r.nextInt(200), v).build());
-                            if (i % 97 == 0) {
-                                db.maintain(200);
-                            }
-                        }
-                        db.sync(SyncLevel.ORDINARY);
-                        for (Stats.Iteration st : stats.iterations) {
-                            loads[pass] += st.loads;
-                            steps[pass] += st.steps;
-                            values[pass] += st.values;
-                        }
-                    } finally {
-                        db.stop();
-                    }
+                    first[pass] = warmupWorkload(Db.builder().testSetup(streams[pass]), 3000,
+                            false, figures[pass]);
                 }
             } finally {
                 Db.testHooks = saved;
             }
-            Assert.assertEquals(streams[0].getLength(), streams[1].getLength());
-            Assert.assertEquals(streams[0].getFirstPos(), streams[1].getFirstPos());
-            final int n = (int) (streams[0].getLength() - streams[0].getFirstPos());
+            assertSameStream(streams, first);
+            final long[] loads = {figures[0][0], figures[1][0]};
+            Assert.assertEquals(figures[0][1], figures[1][1]);      // the steps
+            Assert.assertEquals(figures[0][2], figures[1][2]);      // the values
+            Assert.assertTrue("steps " + figures[0][1], figures[0][1] > 10);
+            Assert.assertTrue("loads without the warm-up " + loads[0] + ", with it " + loads[1],
+                    loads[0] > 0 && 10 * loads[1] <= loads[0]);
+        }
+        
+        /**
+         * bergdb 028-93: the stream does not depend on when the write buffer writes, but the
+         * storage's first position does. The workload of testWarmupBeforeTheLock, 1,000 puts,
+         * twice, with a buffer of 64 MB and a buffer time of 1,000 s, so that the buffer writes
+         * only when a sync waits (BufferedStream.flushSoon): once with a sync after every put
+         * and every maintain() call, so that a cut is made at the record after its decision or
+         * in the call, after its sync; once with the test's last sync only, so that the buffer
+         * writes at the calls' syncs of their cuts' tables (Db.syncForCut()) and the last: a
+         * commit's cut waits for the next of them, and one that a newer decision replaces
+         * before it is not made (applyCut()). The same stream (assertSameStream()); the
+         * storages begin at different positions, which testWarmupBeforeTheLock compared until
+         * 028-93: it failed once in before-commit.sh on a loaded machine, when the write
+         * buffer had not written the last cut's table before the last commit of one of its
+         * runs.
+         */
+        @Nano
+        public static void testSameStreamWhenTheBufferWritesLate() {
+            final CutStream[] streams = new CutStream[2];
+            final long[] first = new long[2];
+            for (int run = 0; run < 2; run++) {
+                streams[run] = new CutStream();
+                final DbBuilder b = Db.builder();
+                b.testSetupExceptStream();
+                b.stream("main", streams[run], 64 * 1000 * 1000, 1000 * 1000);
+                first[run] = warmupWorkload(b, 1000, run == 0, null);
+            }
+            Assert.assertTrue("the storages begin at " + streams[0].getFirstPos() + " and "
+                    + streams[1].getFirstPos(), streams[0].getFirstPos() == first[0]
+                    && streams[1].getFirstPos() < first[1]);
+            assertSameStream(streams, first);
+        }
+        
+        /**
+         * The workload of testWarmupBeforeTheLock and testSameStreamWhenTheBufferWritesLate on
+         * the database that 'b' builds, with a test clock, node size 8 and every object
+         * evicted after every transaction: the startup distance 2,000 bytes, the retain
+         * duration 1 s, 'puts' single puts of 1 to 30 bytes on 200 random keys, one every
+         * 50 ms, and maintain(200) after every 97th, from the first; with 'syncEach' a sync
+         * after every put and every call; then a sync, and the database is stopped. Adds the
+         * steps' loads, steps and values to 'figures' if it is not null. Returns the first
+         * available position after the last sync.
+         */
+        private static long warmupWorkload(DbBuilder b, int puts, boolean syncEach,
+                long[] figures) {
+            CoreTestClock clock = new CoreTestClock();
+            long time = Clock.UNITS_PER_SEC;
+            clock.setTime(time);
+            Db db = b.clock(clock).maxNodeSize8().evictionSchedule(Eviction.Schedule.EVERY, 1)
+                    .start();
+            try {
+                db.setStartupDistance(2000);
+                db.setRetainDuration(1 * Clock.UNITS_PER_SEC);
+                Stats stats = db.internal().reclaim().enableStats();
+                java.util.Random r = new java.util.Random(26);
+                for (int i = 0; i < puts; i++) {
+                    time += Clock.UNITS_PER_SEC / 20;
+                    clock.setTime(time);
+                    byte[] v = new byte[1 + r.nextInt(30)];
+                    r.nextBytes(v);
+                    db.execute(db.trans().put("/k/" + r.nextInt(200), v).build());
+                    if (syncEach) db.sync(SyncLevel.ORDINARY);
+                    if (i % 97 == 0) {
+                        db.maintain(200);
+                        if (syncEach) db.sync(SyncLevel.ORDINARY);
+                    }
+                }
+                db.sync(SyncLevel.ORDINARY);
+                if (figures != null) {
+                    for (Stats.Iteration st : stats.iterations) {
+                        figures[0] += st.loads;
+                        figures[1] += st.steps;
+                        figures[2] += st.values;
+                    }
+                }
+                return db.getFirstAvailablePos();
+            } finally {
+                db.stop();
+            }
+        }
+        
+        /**
+         * The same stream (010-01, P2) of two runs of the same actions: 'streams', each after a
+         * sync, and their first available positions then, 'first' (Db.getFirstAvailablePos()).
+         * The same length and first available position, each storage begins at or before it,
+         * and the bytes from it to the end are the same. Not the same first position of the
+         * storage: a cut drops the stream's front once its table is durable, at the first
+         * record after that (cutIfDurable()), in maintain() after the sync of it, or at a
+         * start (initFromDb()), so where the storage begins depends on when the write buffer
+         * wrote (bergdb 028-93, testSameStreamWhenTheBufferWritesLate).
+         */
+        static void assertSameStream(CutStream[] streams, long[] first) {
+            Assert.assertEquals("the length", streams[0].getLength(), streams[1].getLength());
+            Assert.assertEquals("the first available position", first[0], first[1]);
+            for (int i = 0; i < 2; i++) {
+                Assert.assertTrue("the storage begins at " + streams[i].getFirstPos()
+                        + ", after the first available position " + first[i],
+                        streams[i].getFirstPos() <= first[i]);
+            }
+            final int n = (int) (streams[0].getLength() - first[0]);
             final byte[] b0 = new byte[n], b1 = new byte[n];
             try {
-                streams[0].read(streams[0].getFirstPos(), b0, 0, n);
-                streams[1].read(streams[1].getFirstPos(), b1, 0, n);
+                streams[0].read(first[0], b0, 0, n);
+                streams[1].read(first[1], b1, 0, n);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
             Assert.assertTrue("the same bytes", Arrays.equals(b0, b1));
-            Assert.assertEquals(steps[0], steps[1]);
-            Assert.assertEquals(values[0], values[1]);
-            Assert.assertTrue("steps " + steps[0], steps[0] > 10);
-            Assert.assertTrue("loads without the warm-up " + loads[0] + ", with it " + loads[1],
-                    loads[0] > 0 && 10 * loads[1] <= loads[0]);
         }
         
         private static void scanLoadsOnlyValuesToRewrite() {

@@ -112,6 +112,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-93](93-warmup-test-storage-front.md) | Fix | testWarmupBeforeTheLock: a test bug | none | done | 2026-11-30 |
 | [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes: (a); at rest 2.04 (6.6) | none | done | 2026-11-30 |
 | [028-91](91-readers-oracle-heap.md) | Fix | Readers (a5) out of a 2 GB heap: the app's oracle, now a window and anchors | none | done | 2026-11-29 |
 | [028-90](90-review-of-028-83-and-o1.md) | Fix | The review of 028-83 and O1: maintain() in "Interrupts", a stop's flush, older own keys over L9, InterruptStress's maintainer | none | done | 2026-11-29 |
@@ -855,3 +856,13 @@ most 2.04 times the live bytes in 028-65's sweep (6.60 on `main`); its
 and its cost written in the Javadoc of `maintain(int budget)`, 027-13
 and `releases/next.md` by an agent of lead-1130 (branch `028-75-doc`);
 (c) waits for the storage-model work. Open until Frans closes it.
+
+2026-11-30. 028-93 registered by lead-1130 from `before-commit.sh`'s
+failure of 11:47 and done by an agent of lead-1130 (branch
+`028-93-warmup-bytes`, to land): a test bug, not a stream that depends
+on timing. `testWarmupBeforeTheLock` compared where the storage begins,
+which the write buffer's timing decides (a cut is made once its table
+is durable); the bytes from the first available position were the same
+in every run. Reproduced 13 times in 1,740 runs under load; the test now
+compares from the first available position, and a new test forces the
+case. Moved to Closed.
