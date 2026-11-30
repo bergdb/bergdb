@@ -674,7 +674,7 @@ public interface Database extends AutoCloseable {
      * while it waits. Its time has no bound while commits come without a pause: call it
      * when the application is idle, as above, from a thread whose wait holds up no other
      * work, and never inside an rw() action, which then lasts as long as the call and may
-     * outlive the retain duration (Connection.rw(); bergdb 031-08, UA-3).</p>
+     * outlive the retain duration (Connection.rw(); bergdb 010-R7; 031-08, UA-3).</p>
      * 
      * @param budget  The work allowed in this call, in cost units of about 1 kB written.
      * @throws IllegalDbStateException  If the database is stopping or stopped, as a

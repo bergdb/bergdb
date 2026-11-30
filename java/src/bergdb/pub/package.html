@@ -114,7 +114,7 @@ made, BergDB runs the action again; so an action should have no effect but its r
 writes through env. Keep an action short and limited to its reads and writes: it calls no
 other method of the database that waits or writes, such as maintain(), and one that runs
 longer than the retain duration may make rw() throw LookupTimeNotAvailableException, nothing
-written ({@link Connection#rw(Action)}).</p>
+written ({@link Connection#rw(Action)}; bergdb 010-R7).</p>
 
 <h2 id="history">Earlier states</h2>
 

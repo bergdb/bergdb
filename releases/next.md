@@ -218,20 +218,20 @@ maintain(int budget) and reclaim
   has to wait (bergdb 028-90).
 * **An `rw()` action is short and limited; one that outlives the retain
   duration may make `rw()` throw `LookupTimeNotAvailableException`**
-  (bergdb 031-08, UA-3; Frans, 2026-11-30). BergDB's transactions are
-  code only, with no language of their own, so the application keeps
-  the restrictions that the database cannot enforce: an action reads
-  and writes through its environment, is short, does not call the
-  database's other methods that wait or write, such as
+  (bergdb 010-R7; 031-08, UA-3; Frans, 2026-11-30). BergDB's
+  transactions are code only, with no language of their own, so the
+  application keeps the restrictions that the database cannot enforce:
+  an action reads and writes through its environment, is short, does not
+  call the database's other methods that wait or write, such as
   `maintain(int budget)`, another `rw()` or `stop()`, and waits on no
-  threads but those that it hands its environment to; arbitrary code
-  in an action is not supported. An action that runs longer than the
-  retain duration makes `rw()` throw `LookupTimeNotAvailableException`,
-  nothing written, when it reads after reclaim has cut its read time or
-  writes a directory with an index; otherwise it commits, or runs again
-  after a conflict, as before. A new `rw()` is the way out. The Javadoc of `Connection.rw()`, `Action` and
-  `RwEnvironment` says so; the product is unchanged, and 2026.6's
-  `rw()` does the same.
+  threads but those that it hands its environment to; arbitrary code in
+  an action is not supported. An action that runs longer than the retain
+  duration makes `rw()` throw `LookupTimeNotAvailableException`, nothing
+  written, when it reads after reclaim has cut its read time or writes
+  objects of a directory with an index; otherwise it commits, or runs again after a
+  conflict, as before. A new `rw()` is the way out. The Javadoc of
+  `Connection.rw()`, `Action` and `RwEnvironment` says so; the product
+  is unchanged, and 2026.6's `rw()` does the same.
 * **Every accepted action appends one record, and reclaim's work rides
   in the commits' records** (bergdb 031-06, one record an action;
   Frans, 2026-11-27). A transaction, a change of a setting that the

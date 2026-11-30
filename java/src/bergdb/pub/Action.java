@@ -35,7 +35,7 @@ public interface Action {
      * env, and read through env the state that the writes depend on.</p>
      *
      * <p>This method is the application's code, and the database cannot enforce what it
-     * does, so keep it conservative and limited (Connection.rw(); bergdb 031-08, UA-3): it
+     * does, so keep it conservative and limited (Connection.rw(); bergdb 010-R7): it
      * reads and writes through env, is short, does not call the database's other methods
      * that wait or write, such as Database.maintain(), and does not wait on other threads
      * but those that it hands env to. Arbitrary code here is not supported. One that runs

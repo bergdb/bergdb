@@ -471,7 +471,7 @@ public interface Connection extends ReadInterface {
      * again and again, until the thread is interrupted or the database stops (Action.run();
      * bergdb 020-24-11, U11-4).</p>
      * 
-     * <p>An action's code is conservative and limited (bergdb 031-08, UA-3). BergDB's
+     * <p>An action's code is conservative and limited (bergdb 010-R7). BergDB's
      * transactions are code only, with no language of their own, so the database cannot
      * enforce what an action does: the application keeps the restrictions. An action reads
      * and writes through its environment and is short. It does not call the database's
@@ -484,11 +484,11 @@ public interface Connection extends ReadInterface {
      * 031-08, UA-3). The action reads at its read time, which reclaim may cut once the
      * retain duration has passed (Database.getFirstAvailableLookupTime()). A read through
      * the environment after that cut throws it, as the action's exception. A transaction
-     * that writes a directory with an index throws it at its commit, where it reads, at the
-     * action's read time, the previous values whose index entries it deletes. A transaction
-     * that does neither commits, or runs again after a conflict, as any other. rw() does
-     * not run the action again for an expired read time: a new rw() is the way out, with a
-     * new read time.</p>
+     * that puts or deletes at an object key of a directory with an index throws it at its
+     * commit, where it reads, at the action's read time, the previous values whose index
+     * entries it deletes. A transaction that does neither commits, or runs again after a
+     * conflict, as any other. rw() does not run the action again for an expired read time:
+     * a new rw() is the way out, with a new read time.</p>
      * 
      * <p>What the action throws, other than an Error, rw() throws as it is, a checked
      * exception too, and nothing is written (Action.run()).</p>

@@ -19,7 +19,7 @@ package bergdb.pub;
  * so the action should wait for its threads before it returns. Each run of the action has
  * an environment of its own: one kept from an earlier run stays closed. The action waits on
  * these threads only, and the work that it hands them is short, as its own is
- * (Connection.rw(); bergdb 031-08, UA-3).</p>
+ * (Connection.rw(); bergdb 010-R7).</p>
  *
  * <p>Refused calls (bergdb 024-27, QR1). A put or a delete that throws
  * IllegalArgumentException, for its arguments or a limit (the package's
