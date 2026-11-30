@@ -89,6 +89,8 @@ Frans, 2026-11-30:
   Alagappan et al., FAST 2018 (protocol-aware recovery) and Mohan et
   al., OSDI 2018 (CrashMonkey), and a survey of how other append-only
   logs tell real records from other bytes at their end (15:19).
+* More unattended work with the week's remaining allowance: the
+  Javadoc, which is too long in places and not consolidated (18:14).
 
 The lead:
 
@@ -221,6 +223,12 @@ The lead:
   a start takes the whole records and has the provider end the stream
   there, in `FileStream` by a new file, with no truncation. Nothing
   decided: eight decisions for Frans in its section 10.
+* 18:20 028-94 registered by the lead (class 1): the Pub API's
+  Javadoc consolidated, comments only: each statement of the contract
+  in full once, in its home, with an inventory of the statements
+  before and after. An agent (Opus xhigh) in a clone, branch
+  `028-94-javadoc-pub`; an independent review after it. It does not
+  land unattended: the branch is for Frans to read.
 
 
 ## 4. Waiting for Frans
