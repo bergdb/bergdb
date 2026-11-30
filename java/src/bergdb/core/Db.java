@@ -190,8 +190,8 @@ import bergdb.stream.ReadBelowFirstPosException;
  *
  * <p><b>Settings</b> (010-01, P2; bergdb 015-87). A setting that decides the stream's bytes is
  * kept in the stream, under BergDB's keys ("Keys and the layers above"): its setter commits a
- * small internal transaction, a start reads it, a restart keeps it, and DbBuilder has none:
- * setStartupDistance(), setRetainDuration() and setReclaimInternalFraction(). A setting that
+ * small internal transaction, a start reads it, and a restart keeps it: setStartupDistance(),
+ * setRetainDuration() and setReclaimInternalFraction(). A setting that
  * does not, setCacheSizeIndicator(), lasts for the run.</p>
  * 
  * <p><b>Keys and the layers above</b> (bergdb 020-22; 010-01, P12). The Core takes any key
@@ -282,7 +282,7 @@ import bergdb.stream.ReadBelowFirstPosException;
  * which may be longer than a user's (the Pub API's index entries): 500 keys of 111 bytes are
  * 55,500 bytes.</li>
  * <li><b>One of BergDB's own keys</b>, under "/#", which alone may pass L2, has at most
- * MAX_OWN_KEY_BYTES = 1,024 bytes, 147 segments (L9, since 2026-11-28; not a user's limit:
+ * MAX_OWN_KEY_BYTES = 1,024 bytes, 147 segments (L9; not a user's limit:
  * such a key is put only through Trans.Builder's internal calls putLongKey() and
  * deleteLongKey(), which refuse a longer one with an IllegalArgumentException, and execute()
  * refuses one in Trans.kvs or from a key transformation with a DbException). The longest
@@ -856,26 +856,19 @@ public class Db implements AutoCloseable {
      * node ordinals (bergdb 005-02) or its times (Klong.MAX_TIME); a call that is refused,
      * or whose commit fails, leaves the value as it was.
      * 
-     * <p>How commits pace reclaim (bergdb 027-13, sections 1.2 to 1.7; 011-04): it works in
-     * iterations, not as the duration passes. One begins at a user transaction's commit
-     * when the stream has grown by more than twice the startup distance
-     * (getStartupDistance()) since the last one began, and a quarter of the duration has
-     * passed since then. At the commits that follow, it rewrites the live values stored
-     * before its cut point, the position where the iteration before it began (its own start
-     * for the first), a step at a commit, while it has rewritten less than the internal
-     * fraction (a quarter by default, setReclaimInternalFraction()) of what the stream has
-     * grown by since it began. When it has rewritten them all, its end is older than the
-     * retain duration and the startup section has moved past it, the stream is cut at its
-     * cut point and getFirstAvailableLookupTime() moves. So however short the duration,
-     * nothing is cut before the stream has grown by about four times the startup distance
-     * in a small database, and by more in one with much live data, which the first
-     * iteration rewrites; a smaller startup distance cuts sooner and keeps less. After a
-     * mass delete, commits give the space back only as they grow the stream, and slow
-     * writes give it back many retain durations later; maintain(budget) gives it back
-     * without commits: a call continues the iteration in progress, makes its cut, and
-     * begins a pass that rewrites every live value stored before it and cuts at its own
-     * start, while the stream kept holds a record of the application's (bergdb 026-13,
-     * U13-4; 031-04).</p>
+     * <p>How commits pace reclaim, in full in bergdb 027-13, sections 1.2 to 1.7 (011-04): it
+     * works in iterations, not as the duration passes, each begun at a user transaction's
+     * commit once the stream has grown by more than twice the startup distance and a quarter
+     * of the duration has passed since the last one began; its steps at the commits rewrite
+     * the live values stored before its cut point, within the internal fraction
+     * (setReclaimInternalFraction()) of the stream's growth; the cut follows when it is done,
+     * older than the duration, and the startup section has moved past it, and
+     * getFirstAvailableLookupTime() moves. So however short the duration, nothing is cut
+     * before the stream has grown by about four times the startup distance in a small
+     * database, and by more in one with much live data; a smaller startup distance cuts
+     * sooner and keeps less. After a mass delete, commits give the space back only as they
+     * grow the stream, and slow writes give it back many retain durations later;
+     * maintain(budget) gives it back without commits (bergdb 026-13, U13-4; 031-04).</p>
      * 
      * @param duration
      *            Number of time units (see Clock.UNITS_PER_SEC), at least one second.
@@ -916,51 +909,48 @@ public class Db implements AutoCloseable {
      * <p>The budget is the work allowed in the call, in cost units: a unit is about the work
      * of writing 1 kB to the stream (Reclaim.MAINTAIN_UNIT). It is clamped to 100 .. 100,000
      * (Reclaim.MAINTAIN_MIN_BUDGET, MAINTAIN_MAX_BUDGET), and is an indication only: the call
-     * may use less, or none, and may go past it by one part's work (a step of about 16 kB of
-     * KVs, whose last KV is copied whole, whatever its size, a value of up to 8 MiB
-     * (MAX_VALUE_BYTES, L4; Reclaim.planStep); a take of at most 256 kB beyond one
+     * may use less, or none, and may go past it by one part's work, as a part is never split
+     * (a step of about 16 kB of KVs, whose last KV is copied whole, whatever its size, a value
+     * of up to 8 MiB (MAX_VALUE_BYTES, L4); a take of at most 256 kB beyond one
      * transaction's, which is taken whole; a table padded by at most 200 kB up to the next
      * meta block). So the budget bounds the parts of a call, not its bytes: one call of the
      * least budget wrote 8,462,864 bytes, a live value of 8 MiB (bergdb 031-08, UA-5). The
-     * cost is counted from deterministic counts only (maintainPart(), Reclaim.planPart), so
-     * that the stream after the same calls is the same (010-01, P2); the eviction's dead
-     * hand, which writes nothing, is charged by its time, and only after reclaim's work in
-     * the call is done.</p>
+     * cost is counted from deterministic counts only, so that the stream after the same calls
+     * is the same (010-01, P2); the eviction's dead hand, which writes nothing, is charged by
+     * its time, and only after reclaim's work in the call is done (bergdb 027-13, section
+     * 1.10).</p>
      * 
-     * <p>It works in parts (bergdb 031-06; 027-13, section 1.10). Each part is an action of its
-     * own, through the path of a commit (maintainPart()): an empty internal transaction with
-     * its own time from the clock and one record, which carries the first of reclaim's M1 to
-     * M6 that is due, planned under the write lock from the stream before the record; a part
-     * with nothing due writes nothing. A part waits for a running commit, and a commit waits
-     * for the part that runs; reads go on.
-     * The lock is a monitor, which is not fair, so the call hands it over (bergdb 031-04,
-     * Q9): before each part, and again under the lock, it gives way while a commit waits for
-     * the lock, and goes on when none does. A commit that comes during a part then waits
-     * for that part only, of the call's work; under commits without a pause the call waits
-     * as long as they come, with no bound (bergdb 031-08, UA-7: no call of maintain(100)
-     * returned in 10 s beside 8 threads committing without a pause), and an interrupt does
-     * not end the wait (giveWayToWriters()). A cut whose table is not durable is synced
-     * outside the lock, then made. A call when nothing is due writes nothing.</p>
+     * <p>It works in parts, each an action of its own with one record, through the path of a
+     * commit (bergdb 031-06; 027-13, section 1.10); a part with nothing due writes nothing,
+     * and so does a call when nothing is due. A part waits for a running commit, and a commit
+     * waits for the part that runs; reads go on. The write lock is a monitor, which is not
+     * fair, so the call hands it over (bergdb 031-04, Q9): before each part, and again under
+     * the lock, it gives way while a commit waits for the lock. A commit that comes during a
+     * part then waits for that part only, of the call's work; under commits without a pause
+     * the call waits as long as they come, with no bound (bergdb 031-08, UA-7: no call of
+     * maintain(100) returned in 10 s beside 8 threads committing without a pause), and an
+     * interrupt does not end the wait (giveWayToWriters()). A cut whose table is not durable
+     * is synced outside the lock, then made.</p>
      * 
      * @param budget  The work allowed, in cost units of about 1 kB written each.
-     * @throws IllegalDbStateException, DbStoppingException, DbFailedException  On a
-     *      database that is not active, as a transaction (and setRetainDuration()). A stop
-     *      that comes during the call ends it so, a DbStoppingException, also when the
-     *      call's warm-up or the sync of a cut's table met the storage as it closes, whose
-     *      StreamIoException is then the cause (bergdb 028-83; 031-08, UA-2): the parts that
-     *      ran before are kept, each a record of its own, as transactions that have returned
-     *      are, and the database has not failed; what the stop's final flush does not make
-     *      durable, as at an I/O error, close() reports (bergdb 028-90).
+     * @throws IllegalDbStateException  On a database that is not active, as a transaction
+     *      (and setRetainDuration()).
+     * @throws DbStoppingException  On a database that is stopping, as a transaction. A stop
+     *      that comes during the call ends it so, also when the call's warm-up or the sync of
+     *      a cut's table met the storage as it closes, whose StreamIoException is then the
+     *      cause (bergdb 028-83; 031-08, UA-2): the parts that ran before are kept, each a
+     *      record of its own, as transactions that have returned are, and the database has
+     *      not failed; what the stop's final flush does not make durable, as at an I/O
+     *      error, close() reports (bergdb 028-90).
+     * @throws DbFailedException  On a database that has failed, as a transaction.
      * @throws DbException  If the database has used its top node ordinals, or has no time
      *      left after the last one's, Klong.MAX_TIME (bergdb 005-02, 015-55): as a
-     *      transaction is refused.
-     *      Nothing more is written then.
+     *      transaction is refused. Nothing more is written then.
      * @throws StreamIoException  If the sync of a cut's table is interrupted (its cause an
      *      InterruptedIOException): the parts that ran stay written, the cut is made later.
      *      Also when the flag was set before the sync: the call keeps the flag
      *      (giveWayToWriters()), so a call made with the flag set ends at its first sync of
      *      a cut's table that waits (bergdb 028-90).
-     *      Until bergdb 028-83 also at a stop, "Storage is closing.".
      */
     public void maintain(int budget) {
         // A test's limit of the parts that write (TestHooks.maintainMaxParts), else none.
@@ -1150,10 +1140,9 @@ public class Db implements AutoCloseable {
      * the value is in force, refused as a transaction is on a database that is not active,
      * the value unchanged when refused; a restart keeps it.
      * 
-     * <p>Reclaim keeps the fraction as an integer in units of 2^-16 (bergdb 005-79): the
-     * nearest one, (int) Math.round(internalFraction * 65536), so 0.25 is kept exactly and
-     * 0.1 as 6,554 units (0.100006). The product with a power of two is exact, so only
-     * Math.round rounds, half up. No double decides the stream's bytes.</p>
+     * <p>Reclaim keeps the fraction as the nearest integer in units of 2^-16, halves up, so
+     * that no double decides the stream's bytes: 0.25 exactly, 0.1 as 6,554 units, 0.100006
+     * (getInternalFraction(); bergdb 005-79; 027-13, section 1.1).</p>
      * 
      * @param internalFraction  between 0.001 and 0.90 inclusive
      * @throws IllegalArgumentException  if internalFraction is NaN or outside that range; the
@@ -1207,8 +1196,8 @@ public class Db implements AutoCloseable {
     /**
      * The number of transactions that this Db has executed since its start(), BergDB's own
      * included (the settings' commits, the parts of maintain(budget) that write, each with a
-     * record of its own; since bergdb 031-06 reclaim's steps ride in those records and the
-     * commits' and are not counted apart; Keys and the layers above): 0 after a
+     * record of its own; reclaim's steps ride in those records and the commits' and are not
+     * counted apart, bergdb 031-06; Keys and the layers above): 0 after a
      * start, not the number of transactions in the database (bergdb 020-24-09, U9-10). The
      * transaction of the start that creates the database, which puts the startup distance
      * (bergdb 028-15), is not counted.
@@ -1295,15 +1284,13 @@ public class Db implements AutoCloseable {
 
     /**
      * Starts the database by reading from the stream. Call once per Db object
-     * after constructor and before the get/set methods.
+     * after constructor and before the get/set methods. What a start checks and reads, and
+     * the refusals below in full: bergdb 027-11, section 1.
      * 
-     * <p>A start that throws closes the storage before the exception leaves (2026-10-24,
-     * bergdb 005-32): what it appended is written (until 2026-11-04, bergdb 005-11, also the
-     * copies between the main stream and its replicas), the stream is closed and its thread
-     * has ended, and the database is stopped: later calls are refused as after stop(). A
-     * failure of that close is added to the exception as suppressed. Before, the storage ran
-     * on until the garbage collector finalized the Db, and its threads wrote into a database
-     * started after it on the same files. A start refused by a check of what it reads has
+     * <p>A start that throws closes the storage before the exception leaves (bergdb 005-32):
+     * what it appended is written, the stream is closed and its thread has ended, and the
+     * database is stopped: later calls are refused as after stop(). A failure of that close
+     * is added to the exception as suppressed. A start refused by a check of what it reads has
      * appended nothing: recovery's completion of a torn end of the stream is written after
      * the start's last check (2026-11-28, bergdb 028-70); until then it was written first.
      * So only a start that fails after that check, as at created.txt or the creation's
@@ -1314,61 +1301,53 @@ public class Db implements AutoCloseable {
      * at the first sync after it (bergdb 028-40): this start writes the creation's records
      * but does not sync them. To make a new database survive a crash or a restart, call
      * sync(SyncLevel.ORDINARY) after start() (with DbBuilder.createdTxt(File), as the Pub
-     * API uses it, the start syncs the creation itself). A crash before that sync can leave the stream empty, which
-     * a next start creates again, or with part of the creation, which a next start refuses
-     * with DatabaseNotCreatedException.</p>
+     * API uses it, the start syncs the creation itself). A crash before that sync can leave
+     * the stream empty, which a next start creates again, or with part of the creation,
+     * which a next start refuses with DatabaseNotCreatedException.</p>
      * 
      * @throws StreamIoException
-     *          Among others, with a ReadBelowFirstPosException as the cause, if the stream
-     *          lacks bytes of the database before its first position (2026-11-27, bergdb
-     *          028-66): the first position is after reclaim's cut, or the start reads before
-     *          it, as when a file of a FileStream's was removed by hand, or a copy of the
-     *          files missed some. The message has what the storage says, FileStream's a gap
-     *          in its files. The start deletes and writes nothing: no created.txt (bergdb
-     *          028-66, review R2), and since bergdb 028-70 not the completion of a torn end
-     *          of the stream either, which recovery wrote first until then. With the storage's
-     *          exception as the cause, for a FileStream a BadDirStateException, if the
-     *          storage holds bytes before its first position that are not the database's
-     *          (Frans, 2026-11-27; bergdb 028-66): a file before a gap in a FileStream's
-     *          files whose first meta block is not this database's, with its own position
-     *          and this database's ID (RecoverableStream, recover()). The message names the
-     *          file and the way out; the start has deleted and written nothing. With a
-     *          BadDirStateException as the cause, also if created.txt (DbBuilder.createdTxt,
-     *          the Pub API's directories) names another database ID than the stream's first
-     *          meta block (2026-11-28, bergdb 028-81): the stream files and created.txt are of
-     *          two databases, as when another database's first stream file is put in place
-     *          of the database's own. The message names the first stream file, both IDs,
-     *          created.txt and the way out, a restore of the database's files from a backup;
-     *          the start checks it before anything else of the stream, and has deleted and
-     *          written nothing.
+     *          Among others, when the storage does not hold the database's bytes as they
+     *          should be, refused before anything is deleted or written, with as its cause:
+     *          a ReadBelowFirstPosException if the stream lacks bytes of the database before
+     *          its first position (bergdb 028-66): the first position is after reclaim's
+     *          cut, or the start reads before it, as when a file of a FileStream's was
+     *          removed by hand, or a copy of the files missed some; the message has what the
+     *          storage says, FileStream's a gap in its files. The storage's exception, for a
+     *          FileStream a BadDirStateException, if the storage holds bytes before its first
+     *          position that are not the database's (Frans, 2026-11-27; bergdb 028-66): a file
+     *          before a gap in a FileStream's files whose first meta block is not this
+     *          database's, with its own position and this database's ID; the message names
+     *          the file and the way out. A BadDirStateException if created.txt
+     *          (DbBuilder.createdTxt, the Pub API's directories) names another database ID
+     *          than the stream's first meta block (bergdb 028-81), as when another database's
+     *          first stream file is put in place of the database's own, checked before
+     *          anything else of the stream; the message names the first stream file, both IDs,
+     *          created.txt and the way out, a restore of the database's files from a backup.
      * @throws StreamFormatException
-     *          Among others, if the database has another maximum node size than this
-     *          start, 30 but in BergDB's own tests (bergdb 026-08), or none (bergdb
-     *          005-50); and with a VersioningStreamException, a database of release 2026.5 or
-     *          earlier, of the meta block's version 154 (bergdb 028-15, option A), whose
-     *          data is read with the release that wrote it and put into a new database with
-     *          this release (bergdb 028-30); and a database of release 2026.6, of the meta
-     *          block's version 155 and record format 8, which this release does not open,
-     *          with no upgrade path (bergdb 031-06, A3; 028-67). The start then writes
-     *          nothing.
+     *          Among others, if the database has another maximum node size than this start
+     *          ("Opening a database" in the class comment; bergdb 026-08), or none (bergdb
+     *          005-50); and, a VersioningStreamException, a database of a release that this
+     *          one does not open: of release 2026.5 or earlier, of the meta block's version
+     *          154 (bergdb 028-15, option A), whose data is read with the release that wrote
+     *          it and put into a new database with this release (bergdb 028-30); of release
+     *          2026.6, of the meta block's version 155 and record format 8, with no upgrade
+     *          path (bergdb 031-06, A3; 028-67).
      * @throws DatabaseNotCreatedException
      *          If the stream holds a creation that did not complete, and no committed
      *          transaction (bergdb 005-33): a part of the creation's first record, or the
      *          first record alone, without the second, the startup distance's (bergdb
      *          028-18). A crash inside the creating start leaves it, and so does a crash
      *          after the creating start returned, before a sync (above; bergdb 028-40).
-     *          The start writes nothing. Not with created.txt there (DbBuilder.createdTxt,
-     *          the Pub API's directories; since 2026-11-28, bergdb 028-88): the next one.
+     *          Not with created.txt there (DbBuilder.createdTxt, the Pub API's
+     *          directories; bergdb 028-88): the next one.
      * @throws DatabaseMissingException
      *          If created.txt is there (DbBuilder.createdTxt) and the stream holds no data,
      *          as an incomplete creation (above), zeros or a part of the creation's records
-     *          (2026-11-28, bergdb 028-88): created.txt is written only once the creation's
-     *          records are durable in the stream, so the database was created and its
-     *          stream lost bytes, as a storage that lost a stream file's bytes leaves it.
+     *          (bergdb 028-88): as created.txt is there only once the creation's records are
+     *          durable in the stream (DbBuilder.createdTxt()), the database was created and
+     *          its stream lost bytes, as a storage that lost a stream file's bytes leaves it.
      *          The message names created.txt, the stream file and the way out, a restore of
-     *          the database's files from a backup; the start writes nothing. Until 028-88
-     *          a DatabaseNotCreatedException, whose way out, the files removed, made a new
-     *          database where one was lost.
+     *          the database's files from a backup.
      * @throws IllegalDbStateException
      *          If start() has been called already, or stop(): nothing is closed then.
      * @throws DbFailedException
@@ -2776,25 +2755,23 @@ public class Db implements AutoCloseable {
      * and, by getValueNodes(), its puts and deletes, a StoredValueNode each, with its key
      * (bergdb 020-24-09, U9-9). A delete of a key that had no value at the transaction's
      * time stores nothing and is not listed, as the Pub API's TransactionInfo leaves it out.
-     * Since bergdb 031-06 (one record an action) reclaim's work (setRetainDuration()) rides
-     * in the records of the actions: a commit's record, the application's own, and the
-     * record of each part of maintain(budget) that writes carry reclaim's work, so that
-     * getValueNodes() of a commit's StoredTrans can list, beside the transaction's own puts
-     * and deletes, the values that reclaim copied forward in that record, each with its key
-     * and the copy mark (StoredValueNode.isCopy() true; bergdb 027-03, section 12), and
-     * reclaim's own keys under "/#i/dreclaim/" that the record writes, its row and its
-     * table, without the mark (Keys and the layers above). So of a user transaction's
-     * StoredTrans, its own puts and deletes are the value nodes without the mark but those
-     * under "/#i/dreclaim/"; a copy is never at a key of the transaction's own (bergdb
-     * 031-08, UA-6: of 3,000 commits of 20 puts each under a retain duration of 1 s, 1,472
-     * listed more, up to 60 value nodes for 20 puts). The StoredTrans's time (tt) is the
-     * commit's. A copied value is read from the record that
+     * Reclaim's work (setRetainDuration()) rides in the records of the actions, a commit's,
+     * the application's own, and a part's of maintain(budget) (bergdb 031-06; 027-03,
+     * section 8.5), so that getValueNodes() of a commit's StoredTrans can list, beside the
+     * transaction's own puts and deletes, the values that reclaim copied forward in that
+     * record, each with its key and the copy mark (StoredValueNode.isCopy() true; bergdb
+     * 027-03, section 12), and reclaim's own keys under "/#i/dreclaim/" that the record
+     * writes, its row and its table, without the mark (Keys and the layers above). So of a
+     * user transaction's StoredTrans, its own puts and deletes are the value nodes without
+     * the mark but those under "/#i/dreclaim/"; a copy is never at a key of the
+     * transaction's own (bergdb 031-08, UA-6: up to 60 value nodes listed for 20 puts). The
+     * StoredTrans's time (tt) is the commit's. A copied value is read from the record that
      * copied it, so that a get's tpos is that record's, a commit's or a part's. The
      * transaction that wrote the value is found by a get of the key at that record's time
      * less one unit, which gives the value as the copy read it and that value's tpos, again
-     * a copy's if reclaim had copied it before, as the Pub API's
-     * Connection.transactionInfo() does (bergdb 021-17), which lists a record's KVs without
-     * its copies; while that time is not before getFirstAvailableLookupTime().</p>
+     * a copy's if reclaim had copied it before, while that time is not before
+     * getFirstAvailableLookupTime(); the Pub API's Connection.transactionInfo() does so
+     * (bergdb 021-17), and lists a record's KVs without its copies.</p>
      *
      * @throws IllegalArgumentException
      *             If 'tpos' cannot start a transaction: negative (Spos.NULL from a get: the
@@ -3301,23 +3278,23 @@ public class Db implements AutoCloseable {
      * @throws DbException
      *             If the transaction is refused before its go point, and the database goes
      *             on: it passes a limit of "Limits" above, its operations (L1), its keys'
-     *             bytes (L3) or its keys' and values' bytes (L5), or a key transformation
-     *             gives a key over L2 or the keys over L3 (bergdb 024-17, 024-24), or throws
-     *             a RuntimeException (the cause; bergdb 026-06); a value transformation
-     *             throws a RuntimeException (the cause), or gives a value over L4, or values
-     *             that take the transaction over L5 or 005-17's size, and its KVs are left as
-     *             they were (bergdb 026-06; ValueTransformation); a KV is at a key that the
+     *             bytes (L3) or its keys' and values' bytes (L5); a key transformation gives
+     *             a key over L2 or the keys over L3 (bergdb 024-17, 024-24), a value
+     *             transformation a value over L4 or values that take the transaction over L5
+     *             or 005-17's size, or either throws a RuntimeException, the cause (bergdb
+     *             026-06; KeyTransformation, ValueTransformation); a KV is at a key that the
      *             Core writes itself, as written (putLongKey(), deleteLongKey()) or as a key
      *             transformation gave it ("The Core's own keys are refused"; bergdb 024-37);
      *             it is too large for a record (bergdb 005-17), or its dirty index nodes
      *             would not fit in one record (005-31), counted with the keys that its key
-     *             transformations give, and its KVs are left as they were (bergdb 028-50);
-     *             its key transformations make two of its keys one key, and its KVs are left
-     *             as they were (bergdb 024-16; Trans.Builder); the clock's time is out of
+     *             transformations give (bergdb 028-50); its key transformations make two of
+     *             its keys one key (bergdb 024-16; Trans.Builder); the clock's time is out of
      *             range (005-18), or no database time is left after the last one's,
      *             Klong.MAX_TIME; or the database has used its top node ordinals, after
      *             about 2^48 changes of the space root, and then every later transaction is
-     *             refused too; reads go on (bergdb item 005-02).
+     *             refused too; reads go on (bergdb item 005-02). Its KVs are left as they
+     *             were after a value transformation's refusal, the count of 005-31 and two
+     *             keys made one.
      */
     public final void execute(final Trans t) {
         //
