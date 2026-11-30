@@ -417,7 +417,7 @@ public class Trans {
          * be longer than Db.MAX_KEY_BYTES (L2), but only BergDB's keys, those that start with
          * the bytes 01 25, the bkey of "/#" (Db, "Keys and the layers above"): the Pub API's
          * index entries, definitions and markers; and for reclaim's copies of live values.
-         * Such a key has at most Db.MAX_OWN_KEY_BYTES = 1,024 bytes (L9, since 2026-11-28;
+         * Such a key has at most Db.MAX_OWN_KEY_BYTES = 1,024 bytes (L9;
          * the longest that BergDB writes, a Pub index entry, has 496).
          * The value's length (L4) is not checked here: reclaim's step runs inside a user
          * transaction's go point, where a refusal would fail the database, and it copies what

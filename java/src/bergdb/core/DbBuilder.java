@@ -396,10 +396,8 @@ public class DbBuilder {
     
     /**
      * If called, the database will (if possible) create a created.txt file in the
-     * database directory. It has no line "crypto key:" since 2026-11-27 (bergdb 028-69).
-     * A start compares the database ID that the file names with the stream's first meta
-     * block's, before anything else of the stream, and refuses another (2026-11-28, bergdb
-     * 028-81; Db.start()): the stream files and created.txt are of two databases. It takes
+     * database directory. A start compares the database ID that the file names with the
+     * stream's first meta block's and refuses another (Db.start(); bergdb 028-81). It takes
      * nothing else from the file; a missing created.txt, or one that names no ID, is not
      * compared, and the start writes it again, after its last check.
      * 
