@@ -133,7 +133,10 @@ sizes a database by them.
   only repetition was removed (two cases: `stop()`'s "A program that ends
   without stop() or close() loses what is still in the buffer", which
   "Stop or close each Database" says; `DbFailedException`'s second
-  paragraph, which restated "Errors" statement by statement).
+  paragraph, which restated "Errors" statement by statement but for one
+  sentence, on a refusal before a transaction's checks, whose twin is
+  `DbException`'s "A refusal": the review put that sentence back, with a
+  link to `DbException`).
 
 ### Where the durability text lives
 
@@ -338,7 +341,8 @@ of 027 describes yet.
 
 * Database's methods in fewer words: `setRetainDuration()` 61 lines to
   54, `setStartupDistanceInMb()` 61 to 56, `maintain(int budget)` 86 to
-  79, `getStreamSize()`, `setCacheSizeInMb()`,
+  79 (57, 58 and 86 after the review, which restored conditions and
+  hedges), `getStreamSize()`, `setCacheSizeInMb()`,
   `getFirstAvailableLookupTime()`. How reclaim and `maintain()` work
   inside is cited from 027-13 (sections 1, 1.2, 1.7 and 1.10, read for
   this), with the consequence for the application kept; `inventory.md`,
@@ -409,13 +413,13 @@ for Frans to decide:
   `DatabaseBuilder.cacheSizeInMb()` 3): their items hold them; kept, as a
   reader sizes a database by them; they could be cited instead.
 
-### Comments that stay over about 40 lines, and why
+### Comments that stay over about 40 lines, and why (after the review)
 
-* `DatabaseBuilder.start()`, 109: what a start recovers and refuses, and
+* `DatabaseBuilder.start()`, 106: what a start recovers and refuses, and
   each exception with what the start has written (recovery text).
 * `Time.resolve()`, 86: the grammar of a time string, which a caller
   needs to write one.
-* `Database.maintain(int budget)`, 79: 028-75's decision, Frans's words,
+* `Database.maintain(int budget)`, 86: 028-75's decision, Frans's words,
   the R7 sentence, the budget and how long a call takes, each a part of
   the call's contract; its mechanics are cited from 027-13.
 * `Connection.get()`, 74: the home of what a read gives for each class,
@@ -423,8 +427,8 @@ for Frans to decide:
   of format 1 is told; six exceptions.
 * `Connection.rw()`, 65: the R7 and UA-3 text (kept), conflicts, calls
   inside the action, five exceptions.
-* `Database.setStartupDistanceInMb()`, 56, and `setRetainDuration()`,
-  54: the settings' homes, with the measured figures.
+* `Database.setStartupDistanceInMb()`, 58, and `setRetainDuration()`,
+  57: the settings' homes, with the measured figures.
 * `Connection.put()`, 55: the home of a transaction's refusals and its
   size count, to which `delete()`, `rw()` and `WBuilder.execute()` link.
 * `Connection.transactionInfo()`, 50: what it describes, reclaim's
@@ -433,9 +437,100 @@ for Frans to decide:
   (durability text).
 * Class comments: `DbObject`, 71 (the stored format's model, its bytes,
   lookups, copies); `IndexBuilder`, 56 (the index function);
-  `UsePrimaryBuilder`, 53 (what a listing lists and when it throws);
+  `UsePrimaryBuilder`, 52 (what a listing lists and when it throws);
   `Limits`, 47 (the constants, the check of a key, an example);
   `UseIndexBuilder`, 45 (the order and the bounds of a scan).
+
+
+Review
+------
+
+2026-11-30: two independent reviews, one for each pass (`214ee9bf` to
+`472c9fef`, and `472c9fef` to `d7d8bcfa`), read-only, every hunk. No
+statement was lost outright; each review compiled both trees with `javac
+-g:none` and found the class files identical. The findings, each fixed
+in `9314abeb` (comments only):
+
+* S2. The guide's "The directory" had lost "In this process" and turned
+  the instruction "start another database on the same directory only
+  after this one is closed" into a promise (the lock of a recreated path
+  is the JVM's, FileStream's `LOCKED_DIRS`): both restored; inventory D-1
+  corrected.
+* S2. `Connection.setLookupTime()`: a started read "can" be refused (it
+  is refused only if it reaches bytes below the cut,
+  `Db.expiredIfReadBelowCut`): restored.
+* S2. `setRetainDuration()`: the cut's third condition, the startup
+  section moved past the iteration's end (027-13, sections 1.5 and 1.6),
+  restored.
+* S2. `setRetainDuration()`: where the stream kept begins, the last cut
+  point, where the iteration before the cut one began: restored, with
+  027-13, section 1.3 (read); the inventory's citation corrected.
+* S3. `useIndex()` points to `freezeLookupTime()`, the home, not get().
+* S3. `getFirstAvailableLookupTime()`: "While such a job runs" restored.
+* S3. `maintain()`, the budget: "an indication", "depending on its
+  state", "Most parts are small", "the last of them whatever its size",
+  "can write a whole value of 8 MiB beyond it" restored.
+* S3. `maintain()`, the floor of about 200 kB: only "after a pass that
+  ends so" (027-13, section 1.10, M5), as before; "How long a call takes"
+  as before too ("and goes on when none does", "What a caller can rely
+  on").
+* S3. `setStartupDistanceInMb()`: the instruction "call it right after
+  start()" and "DatabaseBuilder has no method for it" restored.
+* S3. `setRetainDuration()`: "The cost is lower for a long duration."
+* S3. `getStreamSize()`: "The storage may hold a little more: a file
+  storage drops whole files", as after the first pass.
+* S3. The guide's "Keys": "A key's suffix decides whether an object may
+  be put at it" ("Objects": a String or a byte[] may be put at any key).
+  "Keys" was reordered and merged from `Connection`'s paragraphs, not
+  moved word for word; its limit of 111 bytes and keyBytes()/checkKey()
+  are now a clause and a link to "Limits", their home.
+* S3. `Limits.MAX_LEVEL_BYTES` points to the guide's "Limits".
+* S3. The guide as one text: "The files" links to "Errors" for "the
+  checks"; one heading for "What a crash keeps" (the bold lead-in gone,
+  its citation inside the first sentence).
+* S3. `RwEnvironment.get()`'s added tag in `Connection.rw()`'s words
+  (the read time, whatever the key); `DbByteArray`'s tag names the limit
+  it checks, `ObjectFormat.checkValueSize(5 + length)` against the
+  format's largest value, 2^31 - 1 less 12 (R15), not L4.
+* S3. The entry's accuracy: `RwEnvironment`'s class comment (a sentence
+  of "Threads" merged with the first paragraph's) and `Action.run()`'s
+  first paragraph (reworded) are as at `214ee9bf` again, but the link to
+  the guide's "Errors". `DbFailedException`'s removed sentence on a
+  refusal before a transaction's checks has its twin in `DbException`'s
+  "A refusal", not in "Errors": the sentence is back, with a link to
+  `DbException`, and "Where the durability text lives" no longer says
+  that the paragraph restated "Errors" whole.
+* S3. Comments outside `bergdb.pub` that cited `Database`'s "Errors" or
+  "Interrupts": `PubTesterJavadoc` (five) and `ReclaimMaintainTester`
+  (one) now cite the guide; `Db.java` is left (below).
+* S3. Lines that the passes had split without reflowing are reflowed,
+  their text unchanged (checked by comparing the comments' words).
+
+A look of the same agent through both passes' diffs for the same kinds of
+slip (each sentence of `214ee9bf` with "can", "may", "about", "while",
+"until", "only", "if", "when" and the like that no longer stands word
+for word, read against its new wording) found three more, fixed in the
+same commit: "Stop or close each Database" had lost "once it is no
+longer used" (from `stop()`); `setStartupDistanceInMb()` "may use 200 to
+1000" had become a plain value; `maintain()`'s "goes on when none does"
+and "What a caller can rely on" (restored with the paragraph).
+
+What the reviews checked and found right: F-D-1, F-B-1 and F-C-1 against
+the code; the sections moved to the guide, word for word apart from
+links and "Keys"; the two added `@throws`, true in the code; the
+citations of 027-13; the class files identical.
+
+After the fixes: Javadoc lines 3,089 (43 files), `Database.java` 492
+(its class comment 41), `Connection.java` 473 (22), package.html 689
+lines.
+
+At landing
+----------
+
+* `java/src/bergdb/core/Db.java`, line 1119, cites "(Database,
+  "Interrupts"; bergdb 005-46)", a section that is now the guide's
+  "Interrupts". Not changed here, as branch 028-95 changes `Db.java`:
+  change it to the guide when both have landed.
 
 
 Log
@@ -455,3 +550,10 @@ type is, Database's methods in fewer words with 027-13 cited for how
 reclaim and maintain() work; F-C-3 and F-A-2 closed; the line-by-line
 reading of groups A to C restored one clause (C-62). Gates: JAVADOC PUB
 OK; BEFORE COMMIT OK; the stripped sources identical to `214ee9bf`'s.
+
+2026-11-30. Two independent reviews of both passes, read-only; their
+findings (four S2, the rest S3) and three more of the same kind fixed in
+`9314abeb`, comments only; "Review" and "At landing" above. Gates:
+JAVADOC PUB OK; BEFORE COMMIT OK; the stripped sources, with
+`PubTesterJavadoc` and `ReclaimMaintainTester`, identical to
+`214ee9bf`'s.

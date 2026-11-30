@@ -53,27 +53,30 @@ X under "The rules in full".
 * D-41, D-42, D-43 (reclaim's cost, its iterations, what stays on disk):
   setRetainDuration(), in fewer words. Left to bergdb 027-13 (sections 1
   and 1.2), cited: that the commits of an iteration rewrite a part each,
-  at most a quarter of the stream's growth; that a cut also waits for the
-  startup section to move past the iteration's end; that the stream kept
-  begins where the iteration before the cut one began.
+  at most a quarter of the stream's growth. After the review: the cut's
+  three conditions are stated, the third, the startup section moved past
+  the iteration's end, with 027-13, sections 1.5 and 1.6; where the stream
+  kept begins (the last cut point, where the iteration before the cut one
+  began) is stated, with 027-13, section 1.3.
 * D-48 (the startup section follows the setting) and D-55 (eviction's
   batches after a decrease): in fewer words, every statement kept (no
   item of 027 says them; the readme lists them under "Text that could
   move to an item").
 * D-62 (maintain(int budget)): 028-75's paragraph, Frans's words of
   2026-11-10, the R7 sentence and the @throws stand word for word. The
-  rest in fewer words; left to bergdb 027-13, section 1.10, cited: that a
-  part's cost is what its record writes and a quarter of what its step
-  reads and that data deleted before the pass is not read again (the
-  consequence kept: a pass costs about the live data), that a call writes
-  up to the next meta block (M5; the consequence kept: the calls keep at
-  least about 200 kB), that a part's step copies the last value whole,
-  whatever its size (kept: up to 8 MiB beyond the budget).
-* D-63 (getStreamSize()): what the files hold beyond the size, in fewer
-  words; that a file storage drops whole files and when the files of a
-  decided cut go are left to bergdb 027-13, section 1.7, cited, the
-  consequence kept (up to an iteration's stream, files that differ
-  between runs while the size is the same).
+  rest: left to bergdb 027-13, section 1.10, cited: that a part's cost is
+  what its record writes and a quarter of what its step reads and that
+  data deleted before the pass is not read again (the consequence kept: a
+  pass costs about the live data). After the review the paragraphs on the
+  meta block (the floor of about 200 kB after a pass that ends so), the
+  budget (an indication, used less depending on the state, most parts
+  small, the last value whole, up to 8 MiB beyond it) and how long a call
+  takes stand as before the second pass, with 027-13, section 1.10,
+  cited.
+* D-63 (getStreamSize()): as after the first pass (the storage may hold
+  a little more, a file storage drops whole files, when a decided cut's
+  files go), with 027-13, section 1.7, cited; the second pass's shorter
+  text was undone by the review.
 * B-38, B-39 (a database of an earlier release refused):
   DatabaseBuilder.start(), the two cases in one sentence, every
   statement kept.
@@ -95,6 +98,41 @@ X under "The rules in full".
   now declares IllegalArgumentException for null and a value over a
   stored value's limit (A-58).
 
+## The review fixes: homes after them
+
+Two reviews of both passes (2026-11-30) found the slips that the readme
+lists under "Review"; the fixes (commit `9314abeb`) give these homes and
+wordings:
+
+* D-1: the guide's "The directory" says "In this process" again and
+  gives the instruction to start another database only after the first is
+  closed; DatabaseBuilder.start() stays the home of the refusal.
+* N-18: Connection.setLookupTime() says "can happen" again; the home of
+  when is Database.getFirstAvailableLookupTime().
+* N-21: Connection.useIndex() points to freezeLookupTime(), the home.
+* N-4, N-5: the guide's "Keys" states the key's form; the limit of 111
+  bytes, how it is counted and Limits.keyBytes() and checkKey() are the
+  guide's "Limits" alone, "Keys" a clause and a link. "Keys" was reordered
+  and merged from Connection's paragraphs, not moved word for word.
+* D-8: the guide's durability section has one heading; the citation
+  020-24-13, U13-3 is inside its first sentence.
+* D-5: "The files" links to "Errors" for "the checks".
+* B-71: Limits.MAX_LEVEL_BYTES points to the guide's "Limits".
+* C-20 to C-23 (RwEnvironment's class comment, its "Threads" with the
+  R7 sentence) and C-34 to C-36 (Action.run()'s first paragraph): as at
+  `214ee9bf`, word for word, but the link to the guide's "Errors"; the
+  first pass had merged a sentence of the first and reworded the
+  second.
+* The refusal before a transaction's checks (DbException, "A refusal"):
+  DbFailedException says it again, with a link to DbException, its home.
+* D-46, D-49 (setStartupDistanceInMb()): the instruction "call it right
+  after start()" and "DatabaseBuilder has no method for it" again; "may
+  use 200 to 1000".
+* D-59 (getFirstAvailableLookupTime()): "While such a job runs" again.
+* D-41: "The cost is lower for a long duration" again.
+* D-12: "Stop or close each Database that is started, once it is no
+  longer used", as stop() said.
+
 The statements are in four groups of files, each with its Found and Left
 alone at its end; the entry's readme collects them.
 
@@ -111,9 +149,12 @@ alone at its end; the entry's readme collects them.
 
 ### Database: the class comment
 
-- D-1. One database at a time has a directory; until the database has closed (close()
-  returned), a start of another there is refused, also at the path after the directory
-  was deleted and made again. Before: Database (class, first paragraph); stop()
+- D-1. One database at a time has a directory: start another database on the same
+  directory only after the first is closed, when its close() has returned; until then a
+  start there is refused. In this process, a start at the directory's path is refused
+  until the database has closed, also when the directory was deleted and made again since
+  (in another process the lock on bergdb.lock refuses it). Before: Database (class, first
+  paragraph); stop()
   ("Start another database ... only after this one is closed"); stop() ("In this process,
   a start at the directory's path is refused until this database has closed");
   DatabaseBuilder.start() ("One database at a time", in full). Home:
@@ -466,8 +507,9 @@ alone at its end; the entry's readme collects them.
   (U1-7). Before and home: setLookupTime(), word for word.
 - N-17. setLookupTime() and freezeLookupTime() undo each other (Q2). Before:
   setLookupTime(); freezeLookupTime(). Home: both, one sentence each, as before.
-- N-18. A lookup time before the first available one cannot be read, also by a read that
-  has started; LookupTimeNotAvailableException; retry later. Before: setLookupTime() (in
+- N-18. A lookup time before the first available one cannot be read: the read throws
+  LookupTimeNotAvailableException; this can happen to a read that has started, and to
+  later reads at the same time, when reclaim cuts; retry later. Before: setLookupTime() (in
   full); freezeLookupTime(); get() and exists() (@throws); Database (D-58, D-61). Home:
   Database.getFirstAvailableLookupTime(). Elsewhere: setLookupTime() (a clause and a
   link). dup
