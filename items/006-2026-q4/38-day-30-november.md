@@ -181,6 +181,12 @@ The lead:
   the storage model's session at Frans's request: the stream appended
   in units of whole transactions, each forced before its append
   returns. Nothing decided.
+* 15:40 035-06 landed (`b3162e35`): the reading of Rebello et al.; ten
+  findings, ten open questions for 035-03 (its section 5), no
+  recommendation. Among them: BergDB makes no force again after a
+  failed one (read in the code); on ext4 and XFS a restart without a
+  reboot can read a failed append from the page cache, which no test
+  covers.
 
 
 ## 4. Waiting for Frans

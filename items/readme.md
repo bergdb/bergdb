@@ -241,4 +241,5 @@ Index
   append-only storage, what BergDB may take for granted (started
   2026-11-30, in 2026.7); 035-04: a reading of Pillai et al., OSDI 2014,
   for 035-03; 035-05: storage units, a concept for 035-03 (nothing
-  decided).
+  decided); 035-06: a reading of Rebello et al., ATC 2020 (fsync
+  failures), for 035-03.

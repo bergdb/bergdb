@@ -84,6 +84,11 @@ Files
   forced before its append returns; what follows from it for the
   contract, a start, positions, replication and encryption, and what
   is open. Nothing decided.
+* [035-06](06-paper-fsync-failures.md): a reading of Rebello et al.,
+  "Can Applications Recover from fsync Failures?" (ATC 2020), for
+  035-03: what file systems do when a force fails, what BergDB's code
+  does at each of its forces when one throws, and the open questions
+  for 035-03.
 
 
 Log
@@ -106,3 +111,6 @@ notes of a discussion in its section 2.
 release 2026.7 that day (031).
 
 2026-11-30. 035-05 created (Frans): the concept of storage units.
+
+2026-11-30. 035-06 created (Frans): a reading of Rebello et al., ATC
+2020, the second reading for 035-03.
