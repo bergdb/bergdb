@@ -922,7 +922,7 @@ recommendation.
 
 ## Log
 
-2026-11-30. Created at Frans's direction, the second reading for
+2026-11-30. Created at Frans's direction, one of the readings for
 035-03 after 035-04: SQLite, LevelDB, RocksDB, PostgreSQL, Kafka, LMDB
 and etcd read in their documentation and source at the tags named
 (section 1.2), and BergDB's code on `main` at `203ba91d`; nothing run.
