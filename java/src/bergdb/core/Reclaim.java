@@ -586,6 +586,9 @@ public class Reclaim implements Maintenance {
 
         /** The row that the record's cut decision marks (in 'rows'), or null. */
         IterationInfo cut;
+        
+        /** D's transactions when the record begins a pass (M1), else -1; for Stats. */
+        int passD = -1;
 
         /** The step's figures for the statistics (Stats.Iteration), counted in apply(). */
         long stepKvs, stepValues, stepValueBytes, stepDropped, scanNodes, atCut;
@@ -860,6 +863,9 @@ public class Reclaim implements Maintenance {
             if (p.eod) {
                 iterationCount++;
             }
+            if (p.passD != -1 && stats != null) {
+                stats.passD.add(p.passD);
+            }
             if (p.cut != null) {
                 applyCut(p);
             }
@@ -936,8 +942,8 @@ public class Reclaim implements Maintenance {
     
     /**
      * The most bytes of index nodes that the take of one part of a maintain() call writes
-     * beyond its share, after its first transaction (TransSeq.takeTo; bergdb 024-32, section
-     * 2.2, M4).
+     * beyond its share, after its first transaction with index nodes (TransSeq.takeTo; bergdb
+     * 024-32, section 2.2, M4; 028-89).
      */
     static final long MAINTAIN_TAKE_BYTES = 256 * 1024L;
     
@@ -951,7 +957,9 @@ public class Reclaim implements Maintenance {
      * <li>M1, the begin of a pass: if a pass is due (passDue: the retain duration is finite,
      * no iteration runs, no done iteration waits for its cut, and the stream kept holds a
      * record of the application's, appA at or after the first available position) and the
-     * startup pos has reached appA, an iteration begins with pStart = L0, the stream's length,
+     * take before it is done (passTaken: the startup pos at or after appA, and D the stream's
+     * last record only, or that record's take no longer shrinking D; bergdb 028-89), an
+     * iteration begins with pStart = L0, the stream's length,
      * tStart = lastTime, the time of the state at L0, endKey the last key live then
      * (lastKeyAt; bergdb 026-05), and pCut = pStart: the pass rewrites every live value stored
      * before it, and its cut drops the stream before it. A commit's iterations cut at the
@@ -959,8 +967,9 @@ public class Reclaim implements Maintenance {
      * <li>M2: a step of the iteration that runs, a call's or a commit's, of MAX_STEP_SIZE,
      * without the commit's allowance (the internal fraction of the growth).</li>
      * <li>M3: the safe positions (planSafe).</li>
-     * <li>M4: if a done iteration waits for the startup pos, or a pass is due and waits for
-     * it to reach appA, the table, whose record's take goes on to that position
+     * <li>M4: if a done iteration waits for the startup pos, the table, whose record's take
+     * goes on to the position that it waits for; or else, if a pass is due and waits for the
+     * take before it, the table, whose record's take goes on to the stream's last record
      * (Trans.maintainTakeTo, TransSeq.takeTo).</li>
      * <li>M5: if an iteration's cut waits for a meta block only, the filler: the table,
      * stored with spaces after its text up to the next meta block (bergdb 031-03, R2).</li>
@@ -969,7 +978,8 @@ public class Reclaim implements Maintenance {
      * 
      * <p>So a pass that a call begins ends by its own construction: once it is cut, appA is
      * before the first available position unless the application has written since its
-     * pStart, and no call begins another. The part's cost, which Db.maintain(budget) sums
+     * pStart, and no call begins another. The take before a pass ends too (passTaken). The
+     * part's cost, which Db.maintain(budget) sums
      * against the budget, is made of deterministic counts only, so that what a call writes
      * does not depend on timing or on what is resident (010-01, P2): the bytes that the
      * part's record took in the stream, and a quarter of the bytes that its step read
@@ -979,7 +989,7 @@ public class Reclaim implements Maintenance {
      * count). A part with nothing due writes nothing.</p>
      */
     private void planPart(RecordPlan p, long lastTime, Kv[] kvs, int maxCopies) {
-        if (passDue() && db.internal().getStartupPosForEvict() >= appA) {          // M1
+        if (passDue() && passTaken()) {                                            // M1
             final IterationInfo it = new IterationInfo();
             it.pStart = p.l0;
             it.tStart = lastTime;
@@ -987,6 +997,7 @@ public class Reclaim implements Maintenance {
             it.endKey = lastKeyAt(lastTime);
             p.rows.add(it);
             p.tableStored = true;
+            p.passD = db.internal().transSeq().getSize();
         } else if (currentIteration(p.rows) != null) {                            // M2
             planStep(p, currentIteration(p.rows), MAX_STEP_SIZE, kvs, maxCopies);
         } else if (planSafe(p)) {                                                  // M3
@@ -1019,10 +1030,8 @@ public class Reclaim implements Maintenance {
     /**
      * Whether a pass is due (maintain()'s M1, bergdb 031-04): the retain duration is finite,
      * no iteration runs, none waits for its cut, and the stream kept holds a record of the
-     * application's (appA at or after the first available position). The pass begins when
-     * the take has also written the index nodes that the application's records made dirty
-     * (the startup pos at or after appA); until then M4 takes to appA, so that those nodes
-     * are written before the pass's pStart and its cut drops them with the rest.
+     * application's (appA at or after the first available position). The pass begins once
+     * the take before it is done (passTaken).
      */
     private boolean passDue() {
         if (retainDuration == Long.MAX_VALUE || currentIteration() != null) {
@@ -1034,6 +1043,40 @@ public class Reclaim implements Maintenance {
             }
         }
         return appA >= firstAvailablePos;
+    }
+    
+    /**
+     * Whether the take before a pass is done (maintain()'s M1; bergdb 028-89): the startup
+     * pos is at or after appA, and D, the transactions of the startup section, holds the
+     * stream's last record only, or that record's take wrote index nodes, but no more than
+     * the record left dirty (TransInfo.takenNodes), so that the take no longer shrinks D.
+     * Until then M4 takes to the stream's last record (maintainTakeTarget()), so that the
+     * index nodes that the records before the pass keep dirty, those of M4's own takes among
+     * them, are written before its pStart and its cut drops them. Until 028-89 the pass began
+     * once the startup pos had reached appA, and its records and the take to its pEnd and
+     * pSafe wrote the nodes that M4's records before it kept dirty after its pStart, where
+     * its cut kept them: a database not written to kept up to 6.6 times its live bytes after
+     * the calls (028-65).
+     *
+     * <p>The take ends by construction. Before a pass the parts are M3, at most one a row
+     * of the table, which does not grow then, and M4, whose take takes at least one
+     * transaction, as its target, the last record, is after the startup pos. So the startup
+     * pos reaches appA, which only the application moves. After it, an M4 part's take
+     * writes index nodes, unless it reaches the last record (TransSeq.takeTo takes the
+     * transactions up to the first one with index nodes whatever their size); the next part
+     * begins the pass unless that take wrote more index nodes than its record left dirty. So
+     * D's got-dirty nodes, a count that only records change and that a restart keeps
+     * (DbStarter), fall with every M4 part and grow only by the M3 parts' own, until a part
+     * begins the pass.</p>
+     */
+    private boolean passTaken() {
+        if (db.internal().getStartupPosForEvict() < appA) {
+            return false;
+        }
+        final TransSeq d = db.internal().transSeq();
+        final TransSeq.TransInfo last = d.last();
+        return d.getSize() <= 1
+                || last.takenNodes > 0 && last.takenNodes <= last.gotDirtyNodes.size();
     }
     
     /**
@@ -1102,8 +1145,9 @@ public class Reclaim implements Maintenance {
                 target = p;
             }
         }
-        if (target == -1 && sp < appA && passDue()) {
-            target = appA;      // The take before a pass (passDue; bergdb 031-04).
+        if (target == -1 && passDue() && !passTaken()) {
+            // The take before a pass, to the last record (passTaken; bergdb 031-04, 028-89).
+            target = db.internal().transSeq().last().tpos;
         }
         return target;
     }
@@ -1863,6 +1907,8 @@ public class Reclaim implements Maintenance {
     static final class Stats {
         final List<Iteration> iterations = new ArrayList<Iteration>();
         final List<Cut> cuts = new ArrayList<Cut>();
+        // D's transactions at the begin of each pass of maintain() (M1; bergdb 028-89).
+        final List<Integer> passD = new ArrayList<Integer>();
         boolean countTouch = true;      // Counting the touch costs time in the writer.
         long tableBytes;                // Bytes of the table stored outside steps.
         // Plans whose step the record's room cut to its first KV to copy, and commits' plans

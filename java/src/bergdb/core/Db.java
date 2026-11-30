@@ -4211,6 +4211,7 @@ public class Db implements AutoCloseable {
             newSp = transSeq.takeTo(newSp, x.trans.maintainTakeTo, 
                     Reclaim.MAINTAIN_TAKE_BYTES, x.transNodes, cap - bytes, room);
         }
+        x.transInfo.takenNodes = tn.topCount + tn.keyCount;     // maintain()'s M1 (028-89)
         x.trans.startupPos = newSp;
         
         // Note: nodeStream.appendNodes() does things beyond writing to stream, it sets spos of nodes.

@@ -52,7 +52,7 @@ public class TransSeq implements PosOfTransBeforeFunction {
         return first == null;
     }
     
-    /** The last transaction, or null; for tests (bergdb 005-31). */
+    /** The last transaction, or null; for tests (bergdb 005-31) and maintain()'s M1 (028-89). */
     TransInfo last() {
         return last;
     }
@@ -274,9 +274,12 @@ public class TransSeq implements PosOfTransBeforeFunction {
      * The take of the empty record of a call of Db.maintain() (bergdb 024-32, section 2.2,
      * M4), after its share (take()): the oldest transactions, whole, as take() takes them,
      * while the startup pos is below 'target', a position that reclaim waits for (an
-     * iteration's pEnd or pSafe, each the tpos of a transaction of the section), until the
-     * taken nodes reach 'budget' bytes; the first transaction is taken whatever its size,
-     * so that each call moves the startup pos. A node counts as in take(). The first
+     * iteration's pEnd or pSafe, each the tpos of a transaction of the section, or the last
+     * transaction before a pass, bergdb 028-89), until the taken nodes reach 'budget' bytes;
+     * the transactions up to the first one with index nodes are taken whatever their size,
+     * so that each call moves the startup pos and, unless it reaches 'target', writes index
+     * nodes (since 028-89; until then the first transaction only, which could be one without
+     * them). A node counts as in take(). The first
      * transaction that does not fit in 'maxBytes', the room left in the record, or in 'room',
      * what the share's take left of the room of the record's got-dirty set (take(); bergdb
      * 031-06, review-main, R2), is not taken. A take beyond the share is allowed by the
@@ -293,7 +296,7 @@ public class TransSeq implements PosOfTransBeforeFunction {
         
         while (first != null && newSp < target) {
             final long cost = recordBytes(first);
-            if (newSp != currentSp && bytes + cost > budget || bytes + cost > maxBytes) {
+            if (bytes > 0 && bytes + cost > budget || bytes + cost > maxBytes) {
                 break;
             }
             if (room != null && !room.take(first)) {
@@ -580,6 +583,13 @@ public class TransSeq implements PosOfTransBeforeFunction {
         
         /** Index nodes that got dirty while the transaction executed. */
         public ArrayList<Node> gotDirtyNodes = new ArrayList<Node>();
+        
+        /**
+         * The index nodes that its record's take wrote, its key and top nodes, for
+         * maintain()'s M1 (bergdb 028-89): Db.store() sets it, and a start counts them in the
+         * record (DbStarter).
+         */
+        public int takenNodes;
 
         TransInfo() {}
         

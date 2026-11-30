@@ -485,6 +485,11 @@ public class DbStarter {
         tinfo.startupPos = storedTrans.startupPos;
         tinfo.lastPos = storedTrans.lastPos;
         tinfo.ownBytes = TransSeq.ownBytes(valueBytes);     // for the take's pace (005-49)
+        for (StoredNode node : storedTrans.nodes) {                 // maintain()'s M1 (028-89)
+            if (node instanceof StoredKeyNode || node instanceof StoredTopNode) {
+                tinfo.takenNodes++;
+            }
+        }
     }
 
     /**

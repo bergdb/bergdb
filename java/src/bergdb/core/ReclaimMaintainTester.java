@@ -18,7 +18,8 @@ import bergdb.stream.CutStream;
  * written to comes back to about a fresh one's stream by maintain() calls alone, also when
  * emptied again after a cut, one written slowly keeps little, and one with live values
  * that is not written to is quiet (028-51), reads are right during and after, and the
- * stream follows the calls, also over a restart (010-01, P2).
+ * stream follows the calls, also over a restart (010-01, P2). A pass begins once the take
+ * before it has reached the last record (028-89), also over restarts.
  */
 public class ReclaimMaintainTester {
     private static final long SEC = Clock.UNITS_PER_SEC;
@@ -33,6 +34,13 @@ public class ReclaimMaintainTester {
      * 024-32's G5 allows (java/stress/CountGates.java).
      */
     private static final long ALLOWANCE = 3L * RecoverableStream.META_BLOCK_DISTANCE;
+    
+    /**
+     * testPassAfterTheTake's bound of the stream kept after the deletes: 401,968 bytes
+     * measured, 1.59 times the live bytes, and 1,413,344 bytes, 5.58 times, before 028-89
+     * (2026-11-30, on 028-65's census).
+     */
+    private static final long KEPT_BOUND = 600000;
 
     private ReclaimMaintainTester() {}
 
@@ -41,6 +49,7 @@ public class ReclaimMaintainTester {
         CutStream stream = new CutStream();
         final CoreTestClock clock = new CoreTestClock();
         final int startupDistance;
+        final boolean smallNodes;   // Node size 8 (DbBuilder.maxNodeSize8), else the default.
         long time = SEC;
         Db db;
         Reclaim.Stats stats;
@@ -51,7 +60,12 @@ public class ReclaimMaintainTester {
         }
 
         Run(long retain, int startupDistance) {
+            this(retain, startupDistance, false);
+        }
+
+        Run(long retain, int startupDistance, boolean smallNodes) {
             this.startupDistance = startupDistance;
+            this.smallNodes = smallNodes;
             clock.setTime(time);
             start();
             if (retain != Long.MAX_VALUE) {
@@ -61,7 +75,11 @@ public class ReclaimMaintainTester {
         }
 
         void start() {
-            db = Db.builder().testSetup(stream).clock(clock).start();
+            final DbBuilder builder = Db.builder().testSetup(stream).clock(clock);
+            if (smallNodes) {
+                builder.maxNodeSize8();
+            }
+            db = builder.start();
             db.setStartupDistance(startupDistance);
             synchronized (db.internal().getWriteLock()) {
                 stats = db.internal().reclaim().enableStats();
@@ -112,6 +130,47 @@ public class ReclaimMaintainTester {
                 Trans.Builder b = db.trans();
                 for (int j = i; j < i + 100 && j < n; j++) b.delete("/k/" + j);
                 exec(b);
+            }
+        }
+
+        /**
+         * Puts n keys "/c/(j mod 97)/j" of 20 random bytes, 100 a transaction (028-65's
+         * LiveProbe).
+         */
+        void fillSmall(int n) {
+            final java.util.Random random = new java.util.Random(1);
+            for (int i = 0; i < n; i += 100) {
+                Trans.Builder b = db.trans();
+                for (int j = i; j < i + 100 && j < n; j++) {
+                    final byte[] v = new byte[20];
+                    random.nextBytes(v);
+                    b.put("/c/" + (j % 97) + "/" + j, v);
+                }
+                exec(b);
+            }
+        }
+
+        /** Deletes the first n keys of fillSmall(), 100 a transaction. */
+        void deleteSmall(int n) {
+            for (int i = 0; i < n; i += 100) {
+                Trans.Builder b = db.trans();
+                for (int j = i; j < i + 100 && j < n; j++) b.delete("/c/" + (j % 97) + "/" + j);
+                exec(b);
+            }
+        }
+
+        /**
+         * Calls maintain(1000) a second apart until five in a row write nothing (028-65's
+         * LiveProbe); at most 10,000 calls, a hang guard.
+         */
+        void rest() {
+            int quiet = 0;
+            for (int i = 0; quiet < 5; i++) {
+                Assert.assertTrue("at rest within 10,000 calls", i < 10000);
+                advance(SEC);
+                final long length = db.getStreamLength();
+                db.maintain(1000);
+                quiet = db.getStreamLength() == length ? quiet + 1 : 0;
             }
         }
 
@@ -591,6 +650,86 @@ public class ReclaimMaintainTester {
             }
         }
         Assert.assertNull(r.get(Long.MAX_VALUE, "/k/" + (n / 2)));
+    }
+
+    /**
+     * The take before a pass (bergdb 028-89): a call begins a pass only once the take has
+     * reached the stream's last record, so that the index nodes that the records before it
+     * keep dirty, those of M4's own takes among them, are written before its pStart and its
+     * cut drops them. 20,000 keys of 20 bytes at node size 8 and a startup distance of 50 MB,
+     * then 90 % of them deleted: each pass begins with D holding the last record only, and
+     * the calls keep less than KEPT_BOUND.
+     */
+    @Nano
+    public static void testPassAfterTheTake() {
+        Run r = new Run(SEC, 50000000, true);
+        try {
+            r.fillSmall(20000);
+            r.rest();
+            r.deleteSmall(18000);
+            r.rest();
+            final java.util.List<Integer> passD;
+            synchronized (r.db.internal().getWriteLock()) {
+                passD = new java.util.ArrayList<Integer>(r.stats.passD);
+            }
+            Assert.assertTrue("passes " + passD, passD.size() >= 2);
+            for (int d : passD) {
+                Assert.assertEquals("D at the begin of each pass, " + passD, 1, d);
+            }
+            Assert.assertTrue("kept " + r.kept(), r.kept() < KEPT_BOUND);
+            Assert.assertFalse(r.maintain());
+        } finally {
+            r.db.close();
+        }
+    }
+
+    /**
+     * The take before a pass over restarts (bergdb 028-89): M1 reads D's last record, the
+     * index nodes that its take wrote (TransSeq.TransInfo.takenNodes), which a start counts
+     * in the record (DbStarter), and its got-dirty nodes. The same calls, with a restart after
+     * every fifth call while the take before the pass runs, give the same D's last record
+     * after each restart and the same stream, byte for byte.
+     */
+    @Nano
+    public static void testTakeBeforeAPassOverRestarts() throws IOException {
+        Run a = new Run(SEC, 50000000, true), b = new Run(SEC, 50000000, true);
+        try {
+            for (Run r : new Run[] {a, b}) {
+                r.fillSmall(10000);
+                r.deleteSmall(9000);
+            }
+            for (int i = 0; i < 3000; i++) {
+                if (i < 300 && i % 5 == 4) {
+                    b.restart();
+                    Assert.assertEquals("D after the restart at call " + i, lastOfD(a.db),
+                            lastOfD(b.db));
+                }
+                a.tick();
+                b.tick();
+                a.db.maintain(BUDGET);
+                b.db.maintain(BUDGET);
+                Assert.assertEquals("call " + i, a.db.getStreamLength(),
+                        b.db.getStreamLength());
+            }
+            Assert.assertTrue("cut", a.db.getFirstAvailablePos() > 0);
+            Assert.assertEquals(a.db.getFirstAvailablePos(), b.db.getFirstAvailablePos());
+            Assert.assertTrue("the same bytes",
+                    java.util.Arrays.equals(a.bytes(), b.bytes()));
+        } finally {
+            a.db.close();
+            b.db.close();
+        }
+    }
+
+    /** D as M1 reads it: its transactions, and the last one's position and node counts. */
+    private static String lastOfD(Db db) {
+        synchronized (db.internal().getWriteLock()) {
+            final TransSeq d = db.internal().transSeq();
+            final TransSeq.TransInfo last = d.last();
+            return d.getSize() + " transactions, the last " + (last == null ? "none" : "at "
+                    + last.tpos + ", taken " + last.takenNodes + ", got dirty "
+                    + last.gotDirtyNodes.size());
+        }
     }
 
     /**

@@ -392,28 +392,55 @@ before it (`Reclaim.planPart`):
 
 * **M1**, a pass (031-04): if R is finite, no iteration runs, no done row
   waits for its cut (not cut, pCut > fp), the stream kept holds a record
-  of the application's (a >= fp), and sp >= a: begin(pStart = L0, tStart
-  = tl) with pCut := pStart, so that the pass rewrites every live value
-  stored before it and its cut drops the stream before it. No condition
-  on the stream's growth or on R div 4. A pass that a call begins ends by
-  its own construction: once it is cut, a is before fp unless the
-  application has written since its pStart, and no call begins another.
-  Until 031-06's merge (2026-11-27) M1 began an iteration of 1.3 when R
-  div 4 had passed and its cut would release 400 kB (028-51), which
-  rewrote the live values of a database not written to in two sets in
-  turn and missed the writes between lastPStart and the table's last
-  store (028-53, RB-007).
+  of the application's (a >= fp), and the take before the pass is done
+  (028-89): sp >= a, and D holds the stream's last record only, or that
+  record's take wrote index nodes, but no more than the record left
+  dirty (`TransInfo.takenNodes`, which a start counts in the record):
+  begin(pStart = L0, tStart = tl) with pCut := pStart, so that the pass
+  rewrites every live value stored before it and its cut drops the
+  stream before it. No condition on the stream's growth or on R div 4. A
+  pass that a call begins ends by its own construction: once it is cut, a
+  is before fp unless the application has written since its pStart, and
+  no call begins another. Until 031-06's merge (2026-11-27) M1 began an
+  iteration of 1.3 when R div 4 had passed and its cut would release 400
+  kB (028-51), which rewrote the live values of a database not written to
+  in two sets in turn and missed the writes between lastPStart and the
+  table's last store (028-53, RB-007).
+
+  The take before the pass (M4) writes the index nodes that the records
+  before pStart keep dirty, the application's and those of M4's own
+  takes, before pStart, so that the cut drops them. Until 028-89
+  (2026-11-30) M1 began once sp >= a: M4's records between a and pStart
+  kept upper nodes dirty in their got-dirty sets, and the pass's records
+  and the take to its pEnd and pSafe wrote them after pStart, where the
+  cut keeps them; a database not written to kept up to 6.6 times its live
+  bytes after the calls (028-65; section 4).
+
+  The take ends by construction (argued; over restarts gated,
+  `testTakeBeforeAPassOverRestarts`). Before the pass the parts are M3,
+  at most one a row, the table not growing then, and M4, whose take takes
+  at least one transaction, its target, the last record, being after sp;
+  so sp reaches a, which only the application moves. From there an M4
+  part's take writes index nodes unless it reaches the last record
+  (`TransSeq.takeTo` takes the transactions up to the first with index
+  nodes whatever their size), and the next part begins the pass unless
+  that take wrote more index nodes than its record left dirty. So D's
+  got-dirty nodes, a count that only records change and that a restart
+  keeps, fall with every M4 part and grow only by the M3 parts' own,
+  until a part begins the pass.
 * **M2**: step(it, MAX_STEP) if an iteration runs, a commit's or a pass,
   without the allowance; the record's room (1.2) may cut it to one copy,
   never to none, so that every part moves the iteration.
 * **M3**: markSafe(), if it marks a row.
 * **M4**: of the rows waiting for their cut, the least wait position
-  (pEnd while pSafe is unknown, then pSafe) after sp, or else a if M1
-  waits for sp to reach it: a record that stores the table and whose
-  take, after its share, goes on with whole transactions of the startup
-  section, oldest first, while sp is below that position: the first
-  whatever its size, then each while the bytes taken (counted as the take
-  counts them, part 6) stay within TAKE_MORE and the record
+  (pEnd while pSafe is unknown, then pSafe) after sp, or else the stream's
+  last record if M1 waits for the take before the pass (028-89; until
+  then a, while sp was below it): a record that stores the table and
+  whose take, after its share, goes on with whole transactions of the
+  startup section, oldest first, while sp is below that position: those
+  up to the first with index nodes whatever their size (until 028-89 the
+  first), then each while the bytes taken (counted as the take counts
+  them, part 6) stay within TAKE_MORE and the record
   (`Trans.maintainTakeTo`, `TransSeq.takeTo`).
 * **M5**: if a row, not cut, meets every condition of 1.6 but has mp <
   pCut: the table, with max(1, META - L0 mod META) spaces after its text
@@ -667,10 +694,24 @@ not active it reads nothing.
   about 400 kB of a fresh stream, and the Pub's too since 028-62). Emptied databases on `main` (031-02,
   section 9.3, RetainChurn, 2026-11-28): 104 to 689 kB of stream kept,
   above 400 kB in 3 of 9 rounds, within the gate's bound: measured.
+* **A database at rest** after `maintain()`'s calls (028-65, 028-89):
+  the stream kept over its live bytes, the state's value and key nodes,
+  in 028-65's sweep (IdleShapeProbe's 486 runs, LiveProbe's 42 cases of
+  7 phases, and its larger runs of 200,000 to 1,000,000 keys), where 400
+  kB or more are kept: at most 2.04 (30,000 keys of 0 bytes, node size
+  8, sd 50 MB), 1.84 at node sizes 14 and 30, 1.73 in LiveProbe, 1.49 in
+  the larger runs; before 028-89 34 runs, 12 phases and 5 larger phases
+  above 2, at sd 50 MB with small values, small nodes and mass deletes,
+  up to 6.60, and 0.7 to 1.8 MB kept for about 15 kB live with 50 keys
+  left (now 140 to 190 kB): measured (028-89). A stream kept below
+  about 200 kB may grow to about META by the pass's padded table (M5),
+  as the Javadoc says, where before the take after the pass's start
+  passed a meta block.
 * **The largest record** with reclaim on (G1, BD1): at most the larger
   of 1 MB and 5 times the mean; gated. **A part of `maintain()`**: one
   record, with one of: a begin, a step of MAX_STEP, the table, the table
-  and a take of TAKE_MORE beyond its first taken transaction, the table
+  and a take of TAKE_MORE beyond the transactions up to its first with
+  index nodes, the table
   padded by at most META bytes, the cut; a call goes past its budget by at
   most one part's cost: argued; gated (ReclaimMaintainTester). A step's
   last KV is copied whole, so one part's cost can be a value of 8 MiB
@@ -789,7 +830,7 @@ not active it reads nothing.
   `commitStepSize` (the cap), `planStep` (1.4), `finishPlan` (the KVs, the
   touch), `RecordPlan` (`charge`), `planSafe` (1.5), `planCut`, `cutRow`,
   `applyCut` (1.6), `cutIfDurable` (1.7), `initFromDb` (1.9), `planPart`
-  and its conditions (1.10; `passDue`, `maintainTakeTarget`,
+  and its conditions (1.10; `passDue`, `passTaken`, `maintainTakeTarget`,
   `cutWaitsForMetaBlock`), `warmup` and `publishWarm` (1.11), `apply`,
   `appA` and `isOwnRecord` (a), `lastKeyAt` (E), `setSettings`,
   `fractionOf`, `IterationInfo`, `IterationTable`, `serializeTable`; the
@@ -799,7 +840,8 @@ not active it reads nothing.
   `checkTakeable`, `putKvs`, `touchPaths`, `chargeStep`,
   `makeDirtyIfNeeded` (`Trans.dirtiedBytes`), `cutDecided`, `maintain`,
   `maintainPart`, `giveWayToWriters`, `warmupStep`, `commitsAhead`,
-  `store` (M4, `TransSeq.takeTo`), `giveBack`, `expiredIfReadBelowCut`,
+  `store` (M4, `TransSeq.takeTo`, `TransInfo.takenNodes`), `giveBack`,
+  `expiredIfReadBelowCut`, `DbStarter` (`takenNodes` at a start),
   the setters; `StoredTrans` (`recordCap`, `stepRoom`, `dirtyLimit`,
   `actionDirtyLimit`, `takeRoom`); `StoredValueNode` (the copy mark) and
   `TransNodes.copyKeys`; `Kv.planned`; `Trans.part`, `Trans.noMaintenance`;
@@ -830,9 +872,10 @@ not active it reads nothing.
   `testStepReserveSplitsSteps`, `testStepReserveIsAConstant`,
   `testQueueBeforeAKeyEnds`, `testCutKeepsMetaBlockTransaction`,
   `testRestartResumesIteration`; ReclaimRetentionTester (7),
-  ReclaimReaderTester (8), ReclaimMaintainTester (8; among them
-  `testCommitGoesBeforeTheNextPart`, the handover, and
-  `testSameStreamOverARestart`), ReclaimRoomTester (6: the record's room
+  ReclaimReaderTester (8), ReclaimMaintainTester (11; among them
+  `testCommitGoesBeforeTheNextPart`, the handover,
+  `testSameStreamOverARestart`, and since 028-89 `testPassAfterTheTake`
+  and `testTakeBeforeAPassOverRestarts`), ReclaimRoomTester (6: the record's room
   at lowered limits, the long key copied by a step, the largest action
   beside the largest old value); `StoredValueNode.testCopyMark`; two of
   DbTesterRestart's (`testReclaimSettingsKeptOverRestarts`,
@@ -930,7 +973,8 @@ mechanism); 024-30, 026-11 (the count gates, G4's lag); 024-32
 count, the pending cut); 026-09 (the values not loaded); 026-10 (the
 forget at a decided cut); 028-26 (the row again, until 031-06); 028-47,
 028-51, 028-53 (M1 until 031-06); 031-03 (the witness, the padded table);
-031-04 (`maintain(int budget)`, the pass, a); 031-05 (the maintenance
+031-04 (`maintain(int budget)`, the pass, a); 028-65 (the stream kept
+at rest); 028-89 (the take before a pass); 031-05 (the maintenance
 decided from the stream before the record); 031-06 (one record an action,
 its probes, its landing: the record's room in step 2, the charge, the cap
 and the warm-up in step 3, its reviews); 028-68 (the reserve a constant);
@@ -1036,3 +1080,8 @@ without a pause (031-08, UA-7). By an agent of lead-1127, on the branch
 2026-11-28. 028-84: 4: G5's bound and the twin's padded table (031-08,
 UA-8); RetainChurn's figures on `main` since 031-06 (031-02, section
 9.3, N1). By an agent of lead-1127, on the branch `docs-1128`.
+
+2026-11-30. 028-89: 1.10's M1 and M4, the take before a pass to the
+stream's last record, and why the take ends; 4 (a part's take, the
+stream kept at rest), 6, 7 and 10 with it. By an agent of lead-1130, on
+the branch `028-89`.
