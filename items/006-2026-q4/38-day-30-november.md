@@ -330,8 +330,9 @@ The lead:
   failed on the release's code. On the branch: BEFORE COMMIT OK,
   LEVEL 2 OK, LEVEL 3 OK, LEVEL 4 OK; BEFORE COMMIT OK on the rebased
   tree. Left in the entry: `LargeReclaimRun`, a trace that reaches
-  M1's second condition, items 5 to 8. As test programs and scripts
-  changed after the day's `night.sh`, the next lead runs it.
+  M1's second condition, items 5 to 8.
+* 22:00 `night.sh` started on `f503eaeb` (run 2026-11-30-2159), as test
+  programs and scripts changed after the day's first run (class 1).
 
 
 ## 4. Waiting for Frans
