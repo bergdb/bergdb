@@ -104,6 +104,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
+| [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: maintain() in the reclaim stress runs, a gate on the reclaim traces' steps, others | none | open |
 
 
 Closed
@@ -899,3 +900,9 @@ verification of the fixes; no statement lost, five changes of meaning
 and about twenty smaller flaws fixed on the branches; comments only,
 the class files the same before and after. Both landed on `main` at
 Frans's word, with both passes. Done; moved to Closed.
+
+2026-11-30. 028-98 registered by lead-1130 from the audit 030-41 (the
+gaps in the checks). 028-96 (the dirty count of a record with a step)
+and 028-97 (030-26 brought current with `main`, a draft) registered
+from it too; each is on a branch until it lands, with its line here
+then.

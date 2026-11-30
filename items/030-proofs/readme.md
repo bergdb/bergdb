@@ -643,6 +643,15 @@ Files
   reclaim and the aim reached, and the work to release 2026.6; the size
   of `lean/` day by day, and how the work went. 026-28 tells it as an
   overview. Written 2026-11-24. Status: done.
+* [030-41](41-keep-it-true-2026-11-30/readme.md). Keep it true: 030-26
+  and the guarantees G1 to G14 audited against `main` at `d2cdada7` in
+  four parts, with the gate (GATE OK). The proofs stand, the model
+  followed the code and the named checks run; 030-26's text is stale
+  in many places; three findings of substance: what a crash leaves
+  (035-01, 035-02), a mixed record that passes every check (028-67),
+  and the dirty-node bound for a record that carries a step (028-96).
+  Written 2026-11-30. Status: done; its findings in 028-96, 028-97,
+  028-98 and the storage model (035-03).
 
 
 Log
@@ -661,3 +670,12 @@ review in order (Frans).
 fault (F6); 028-45, a test of Db's dirty-node count with transformations
 (F7); 028-46, DagTester's deletes at node size 62 with the joins' heights
 asserted (F8).
+
+2026-11-30. 030-41 made at Frans's word: the claim audited against
+`main` (the gate GATE OK on `d2cdada7`). The statement change of
+2026-11-27 (`StepTx` without its fourth conjunct and its index,
+`MaintenanceOK` for each operation; 031-06's landing, `6dd13845`) is
+recorded here from it: it was made under Frans's choice A1 (e) of
+031-06, section 8; his word on the restated statement itself is asked
+for (030-41, section 2). 030-26 is brought current in 028-97, a draft
+for Frans.

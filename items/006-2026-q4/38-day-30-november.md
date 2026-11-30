@@ -277,6 +277,22 @@ The lead:
   pinned statements and `lean/` since the tag of 2026.6. An audit, not
   a repair: no change to `java/`, `lean/`, 030-26 or 030-38. The
   proofs' gate (`lean/contract/gate.sh`) runs on `main` beside it.
+* 20:30 030-41 landed: the four parts and its readme. The gate on
+  `main` at `d2cdada7`: GATE OK (254 theorems on the standard axioms
+  only, 144 files pinned). The proofs stand, the model followed the
+  code (the step model on 2026-11-27 with 031-06; 028-89 inside the
+  model's freedom) and every named check runs and passed. Of 106
+  sentences and guarantees judged: 70 hold as stated, 27 with a stale
+  text, 6 not covered, 1 in part, 2 cannot be told. Three findings of
+  substance: "a crash leaves at most a torn tail" does not hold on
+  APFS (035-01, 035-02) and no limit states it; a mixed record passes
+  every check (028-67); the dirty-node bound's theorems do not speak
+  of the touched nodes of a record that carries a step (since 031-06).
+  From it, by the lead (class 1): 028-96 (the dirty count of a record
+  with a step: the argument and a unit test, an agent, Fable high),
+  028-97 (030-26 brought current with `main`: a draft on a branch for
+  Frans, an agent, Fable high) and 028-98 (the gaps in the checks,
+  registered).
 
 
 ## 4. Waiting for Frans
@@ -298,6 +314,12 @@ The lead:
   F-D-1, F-B-1 and F-C-1, each confirmed against the code by a
   review), and whether the text that each entry lists moves from the
   Javadoc to items.
+* **The proof claim** (030-41): whether Frans's choice A1 (e) of
+  031-06, section 8, covers the restated statement of 2026-11-27
+  (`StepTx`, `MaintenanceOK`), as a statement changes only on his
+  word; the draft of 030-26 current with `main` (028-97, on a branch),
+  to read; and, with the storage model, how the claim speaks of what
+  a crash leaves.
   Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
   and 028-92 (after 2026.7).
 
