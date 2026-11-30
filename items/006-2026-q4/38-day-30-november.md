@@ -73,7 +73,7 @@ The lead:
   as bundles in the lead's state directory; the deletion of the clones
   (about 70 GB) and of s1's kept app data was refused by the session's
   permission mode; left for Frans.
-* 11:08 028-89 built on its branch (`7d94ea40`, documents `ed158bf2`):
+* 11:08 028-89 built on its branch (`7817c198`, documents `fc596f50`):
   `maintain()`'s pass begins once the take before it has reached the
   stream's last record. 028-65's sweep: the stream kept against the
   live bytes at most 2.04 (`main`: 6.60) of 486 idle runs, 1.73 (6.19)

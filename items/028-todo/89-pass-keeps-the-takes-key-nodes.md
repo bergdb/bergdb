@@ -2,7 +2,7 @@
 ==============================================================================
 
 Status: done (2026-11-30): (a) built on the branch `028-89`
-(7d94ea40), the gates green; (b) not built, as no ratio well above 2
+(7817c198), the gates green; (b) not built, as no ratio well above 2
 stays. Kind: Investigate. Frans: none.
 Created 2026-11-28 by Frans Lundberg.
 
@@ -127,7 +127,7 @@ cut can drop them.
 
 028-65's sweep (`probes/sweep.sh`, both parts) and its larger runs
 (`runs/large-main.txt`'s cases), on `main` at b97b9e33 and on the branch
-at 7d94ea40, kept/live by 028-65's census, of the runs that keep 400 kB
+at 7817c198, kept/live by 028-65's census, of the runs that keep 400 kB
 or more; bytes only. `main` at b97b9e33 gave 028-65's figures of
 78b05863 for the IdleShapeProbe grid (the same 357 runs, medians and
 largest).
@@ -163,7 +163,7 @@ largest).
   in the last 20 R, and every LiveProbe phase came to rest.
 
 The probes of RB-006, RB-007 and RB-010 (033's `probes/`,
-`runs-2026-11-27.txt`'s commands), on b97b9e33 and 7d94ea40:
+`runs-2026-11-27.txt`'s commands), on b97b9e33 and 7817c198:
 
 * RB-007, HoleProbe 4000 20000: 208,584 bytes kept, the twin's 29,000,
   now 20,408 and 23,072; HoleProbe 20000 20000: 152,272 and 113,608, now
@@ -190,12 +190,12 @@ is (b)'s part, left as it is.
 
 ### 4. The gates
 
-On 7d94ea40: `java/before-commit.sh` BEFORE COMMIT OK;
+On 7817c198: `java/before-commit.sh` BEFORE COMMIT OK;
 `java/stress/level3.sh` LEVEL 3 OK (its conformance with the Lean
 model's reclaim set, C-STEP's 5,593 transactions); `java/stress/count-gates.sh
 g5` COUNT GATES OK (G5's emptied database keeps 181,208 bytes). The
 sweep, its larger runs and the RB probes ran on the prototype and again
-on 7d94ea40's jar: the same output. On 33d86d54, after the review's
+on 7817c198's jar: the same output. On ff76bc5b, after the review's
 fixes (the hook's default is the constant, so the stream is unchanged):
 BEFORE COMMIT OK; LEVEL 3 OK.
 
@@ -207,11 +207,11 @@ Log
 
 2026-11-30. (a) prototyped, measured with 028-65's sweep and the probes
 of RB-006, RB-007 and RB-010, and built on the branch `028-89`
-(7d94ea40) with two tests and 027-13's 1.10, by an agent of lead-1130:
+(7817c198) with two tests and 027-13's 1.10, by an agent of lead-1130:
 the largest kept/live 2.04, 6.60 on `main`. (b) not built: no ratio
 well above 2 stays. Done.
 
-2026-11-30. Codex reviewed the branch at ed158bf2 for lead-1130: nothing
+2026-11-30. Codex reviewed the branch at fc596f50 for lead-1130: nothing
 above S3, no counterexample to the end, to P2 or to the budget in its
 runs (120 workloads at lowered limits, 117 continuations after a crash
 or a stop, 57 torn tails, the RB probes, G5). Its two S3 fixed on the
