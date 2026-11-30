@@ -116,7 +116,10 @@ import bergdb.stream.MemoryStream;
  * this JVM, so of runs A, B and E together, a rerun at a start included: PE's appends,
  * replacements, compactions, cuts, joins, collapses, new roots and dropped empty nodes.
  * conformance.sh sums them over a set's traces and requires a join in each draining
- * configuration (bergdb 026-25).
+ * configuration (bergdb 026-25). With reclaim, the line before it counts run A's records by
+ * the kinds of reclaim's work: a step in a commit's record, a step in a part's record, and the
+ * passes that maintain() began, by M1's first and second condition (reclaimKinds(); bergdb
+ * 028-98); conformance.sh sums them and requires each kind in the reclaim set.
  *
  * With reclaim (bergdb item 001, WP R2; bergdb 001-07, 2.7) every executed
  * transaction is a record: run A records each through Db's test hooks (Db.TestHooks), and
@@ -401,6 +404,8 @@ public class TraceExport {
         int copies;
         /** A record of a user transaction, a commit (with reclaim). */
         boolean commit;
+        /** A record of a part of maintain() (with reclaim; bergdb 028-98). */
+        boolean part;
         /** Their keys, read from the record's value nodes (StoredValueNode.isCopy). */
         final TreeSet<long[]> copyKeys = new TreeSet<long[]>(Keys::compareArrays);
         /**
@@ -892,6 +897,13 @@ public class TraceExport {
     int epoch = 0, crashes = 0;
     /** Steps of reclaim seen, for crash=K; set when the hook makes the crash. */
     int stepsSeen = 0;
+    /**
+     * Run A's passes begun by maintain() (M1; bergdb 028-98), by the condition of the take
+     * before the pass that held (Reclaim.passTaken, 028-89): D of the stream's last record
+     * only (the first), or a last record whose take wrote index nodes but no more than it left
+     * dirty (the second); told by the plan's passD, D's transactions at the begin.
+     */
+    int passesFirst = 0, passesSecond = 0;
     boolean crashing = false;
 
     /** The exception of a crash (crash=K): thrown by the hook of a step's record. */
@@ -1154,6 +1166,10 @@ public class TraceExport {
         recordDirty(db, rec);
         if (live) recordLive(db, rec);
         if (retain > 0) recordReclaim(db, x, touched, rec);
+        if (x.plan instanceof Reclaim.RecordPlan && ((Reclaim.RecordPlan) x.plan).passD != -1) {
+            if (((Reclaim.RecordPlan) x.plan).passD <= 1) passesFirst++;
+            else passesSecond++;
+        }
         // The copies that the record's bytes mark are the plan's (bergdb 031-06).
         long[][] planned = x.plan == null || x.plan.copyKeys == null ? new long[0][] : x.plan.copyKeys;
         TreeSet<long[]> plannedSet = new TreeSet<long[]>(Keys::compareArrays);
@@ -1382,6 +1398,7 @@ public class TraceExport {
         final Trans t = data.trans;
         rec.kind = t.touch ? "step" : !t.isInternal() ? "user" : t.part ? "part" : "table";
         rec.commit = !t.isInternal();
+        rec.part = t.part;
         if (t.touch) {
             TreeSet<Long> ids = new TreeSet<Long>();
             for (Node x : touched) {
@@ -2110,6 +2127,25 @@ public class TraceExport {
         out.close();
     }
 
+    /**
+     * Run A's records by the kinds of reclaim's work that conformance.sh requires of the
+     * reclaim set (bergdb 028-98), in one line on stdout, not in the trace: the records with a
+     * step in a commit's record, those with a step in a part's record, and the passes that
+     * maintain() began (M1), by the first and by the second condition of the take before the
+     * pass (027-13, section 1.10).
+     */
+    String reclaimKinds() {
+        int commitSteps = 0, partSteps = 0;
+        for (Rec r : recs) {
+            if ("step".equals(r.kind) && r.commit) commitSteps++;
+            if ("step".equals(r.kind) && r.part) partSteps++;
+        }
+        return "Reclaim kinds: steps in a commit's record " + commitSteps
+                + ", steps in a part's record " + partSteps + ", passes begun by maintain() "
+                + (passesFirst + passesSecond) + " (first condition " + passesFirst
+                + ", second condition " + passesSecond + ")";
+    }
+
     /** The Dag's counters of this JVM, in one line (see the class comment). */
     static String dagCounters() {
         return "Dag counters: transactions " + bergdb.dag.Dag.statTransactions + ", appends "
@@ -2171,6 +2207,7 @@ public class TraceExport {
         System.out.println("TraceExport seed=" + x.seed + " n=" + x.n + rc + re + ": "
                 + x.nodes.size() + " nodes, " + x.errors.size() + " errors, " + probeFails
                 + " probe failures; " + args[1]);
+        if (x.retain > 0) System.out.println(x.reclaimKinds());
         System.out.println(dagCounters());
         if (Audit.EVERY > 0) System.out.println(Audit.summary());   // -Daudit=N (WP J1)
     }

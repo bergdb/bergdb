@@ -51,7 +51,9 @@
 #      test (lean/test-traces/step-faults.sh); since bergdb 031-06 (one record an
 #      action: a step rides in a commit's or a part's record, its copies marked)
 #      also every record against its action as submitted (C-STEP's STEP-action, on
-#      ACT lines). Since bergdb 030-31 also
+#      ACT lines). Since bergdb 028-98 the set must hold a step in a commit's record,
+#      one in a part's record and a pass that maintain() began (TraceExport's counts,
+#      printed). Since bergdb 030-31 also
 #      conformance.sh crash (1 seed quick, 3 full): reclaim across restarts and
 #      crashes of the traced run, each iteration that spans a restart checked
 #      (C-STEP's STEP-resume). It needs the checker (cd ../lean && lake build,
@@ -190,6 +192,7 @@ sh stress/conformance.sh reclaim $CONF_SEEDS > $LOG/conformance.txt 2>&1
 grep -q '^CONFORMANCE OK' $LOG/conformance.txt || fail "conformance.sh reclaim" $LOG/conformance.txt
 echo "   conformance: $(grep '^   traces:' $LOG/conformance.txt | sed 's/^ *//'); C-CUT $(grep '^   C-CUT:' $LOG/conformance.txt | sed 's/^ *C-CUT: //')"
 echo "   C-STEP: $(grep '^   C-STEP:' $LOG/conformance.txt | sed 's/^ *C-STEP: //')"
+echo "   $(grep '^   Reclaim kinds' $LOG/conformance.txt | sed 's/^ *//')"
 sh stress/conformance.sh crash $CRASH_SEEDS > $LOG/conformance-crash.txt 2>&1
 grep -q '^CONFORMANCE OK' $LOG/conformance-crash.txt || fail "conformance.sh crash" $LOG/conformance-crash.txt
 echo "   across restarts and crashes: $(grep '^   traces:' $LOG/conformance-crash.txt | sed 's/^ *//')"
