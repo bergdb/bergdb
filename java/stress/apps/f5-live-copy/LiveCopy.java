@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * App f5 of 031-08 (part B): a copy of a running database's files, taken while it is written
- * to, and what the documents promise of it. The Pub API's Database ("The files") says to
+ * to, and what the documents promise of it. The Pub API's guide ("The files") says to
  * copy a stopped database's files; FileStream's Javadoc ("A backup by a copy of the files",
  * bergdb 028-62), the stream of every Pub database, says more: a copy that lists the files
  * and then copies them in the order of their names, the last one last, begun after a

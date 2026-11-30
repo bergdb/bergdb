@@ -606,11 +606,11 @@ public class PubTesterJavadoc {
 
     /**
      * The guide (bergdb.pub's package.html), "Errors": the conversion of a read value to
-     * the caller's object is not the
-     * database's read; what it throws, an Error too, fails only that call (bergdb 019-40).
-     * Connection.get(): a constructor that throws gives ObjectCreationException with its
-     * exception as the cause; so do usePrimary()'s and useIndex()'s next(), and a get in an
-     * rw-transaction's action, which ends the action; the database goes on.
+     * the caller's object is not the database's read; what it throws, an Error too, fails
+     * only that call (bergdb 019-40). Connection.get(): a constructor that throws gives
+     * ObjectCreationException with its exception as the cause; so do usePrimary()'s and
+     * useIndex()'s next(), and a get in an rw-transaction's action, which ends the action;
+     * the database goes on.
      */
     @Nano
     public static void testConversionErrorFailsOnlyTheCall() {
@@ -850,9 +850,8 @@ public class PubTesterJavadoc {
 
     /**
      * The guide (bergdb.pub's package.html), "Interrupts": an rw() that waits to run again
-     * after a conflict, when the
-     * thread is interrupted, throws a DbException and is not run; its writes are not made,
-     * the flag is set, and the database goes on.
+     * after a conflict, when the thread is interrupted, throws a DbException and is not
+     * run; its writes are not made, the flag is set, and the database goes on.
      */
     @Nano
     public static void testRwInterruptedAfterConflict() {
@@ -1561,10 +1560,10 @@ public class PubTesterJavadoc {
 
     /**
      * The guide (bergdb.pub's package.html), "Interrupts": an interrupt of the calling
-     * thread never fails the database;
-     * every call but sync(), Job.join() and an rw() that waits after a conflict ignores it
-     * until it is done, and the thread's interrupt flag is set when the call returns. A
-     * Job's join() returns the status at once, BUILDING while the build goes on.
+     * thread never fails the database; every call but sync(), Job.join() and an rw() that
+     * waits after a conflict ignores it until it is done, and the thread's interrupt flag
+     * is set when the call returns. A Job's join() returns the status at once, BUILDING
+     * while the build goes on.
      */
     @Nano
     public static void testInterruptFlagKept(TestEnvironment env)
@@ -1740,11 +1739,11 @@ public class PubTesterJavadoc {
 
     /**
      * The guide (bergdb.pub's package.html), "Interrupts": sync() only waits, and an
-     * interrupt ends the wait: it throws a
-     * DbException (a StreamIoException whose cause is an InterruptedIOException), the
-     * transaction stays committed, and the flag is set. So do Connection.sync() and
-     * Transaction.sync(), with or without a level (bergdb 020-19, J6); SyncLevel.NONE does
-     * not wait. The stream holds its appends, so that each sync waits.
+     * interrupt ends the wait: it throws a DbException (a StreamIoException whose cause is
+     * an InterruptedIOException), the transaction stays committed, and the flag is set. So
+     * do Connection.sync() and Transaction.sync(), with or without a level (bergdb 020-19,
+     * J6); SyncLevel.NONE does not wait. The stream holds its appends, so that each sync
+     * waits.
      */
     @Nano
     public static void testSyncInterrupted() {

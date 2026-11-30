@@ -174,7 +174,7 @@ import bergdb.pub.util.BadFormatException;
  * before: as a cut tail where its zeros begin inside the last record and end in it, the
  * record's size, read before them, reaching to or past the stream's end; else, where they
  * begin at a record's start or reach past the end of the record they begin in, refused,
- * "Bad transaction size in db stream, 0, spos P" (Database, "What a crash keeps"; bergdb
+ * "Bad transaction size in db stream, 0, spos P" (the Pub API's guide, "Durability"; bergdb
  * 031-08, UB-5 (e)); so is a
  * stream whose only file is all zeros, so that the repair never empties a stream
  * (DatabaseBuilder's open() would then create a database in its place; the start refuses

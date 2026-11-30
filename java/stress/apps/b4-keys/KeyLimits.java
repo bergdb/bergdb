@@ -12,12 +12,12 @@ import java.util.*;
 
 /**
  * B4 of 026-13: bergdb.pub.Limits.keyBytes() and checkKey() (bergdb 026-02) against real puts
- * and deletes of odd keys, written from the Javadoc of Limits, Connection ("Keys"), WBuilder,
- * the package's Limits and Objects, and Db's "Limits" only.
+ * and deletes of odd keys, written from the Javadoc of Limits, Connection, WBuilder,
+ * the package's Keys, Limits and Objects, and Db's "Limits" only.
  *
  * The oracle of a key's bytes: its UTF-8 and one byte more for each '/' (Limits.keyBytes);
  * of its form: starts with '/', at least one more char, does not end with '/', no "//", no
- * lone surrogate (Connection, "Keys"). For each key: keyBytes() equals the oracle or throws
+ * lone surrogate (the package's "Keys"). For each key: keyBytes() equals the oracle or throws
  * for a bad form; checkKey() throws iff a bad form or over 111 bytes; a put, w().put,
  * rw() put, delete or w().delete of it throws the very IllegalArgumentException with the
  * same message iff checkKey() threw, and writes nothing then; a taken put reads back. At the

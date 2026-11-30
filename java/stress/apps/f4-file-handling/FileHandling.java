@@ -13,7 +13,7 @@ import java.util.*;
 
 /**
  * App f4 of 031-08 (part B): a user's handling of a stopped database's files, against what
- * Database's Javadoc ("The files", "What a crash keeps") and DatabaseBuilder.start() say. Two
+ * the Pub API's guide ("The files", "Durability") and DatabaseBuilder.start() say. Two
  * databases A and B of the same shape (the Pub API, a startup distance of 5 MB, 500 to 700
  * transactions of puts and deletes of values that name their database and transaction, a
  * sync after each, so that the app knows where each transaction's records end) are made
@@ -302,7 +302,7 @@ public class FileHandling {
             if (inside > 0) {
                 final long at = inside;
                 // More than 8 MB: left in the stream; the zeros begin inside the record and reach past
-                // its end, which Database's "What a crash keeps" refuses ("a longer run of zeros that
+                // its end, which the guide's "Durability" refuses ("a longer run of zeros that
                 // reaches past a transaction's end"); FileStream's "as a cut tail where its zeros begin
                 // inside the last record" reads otherwise (UB-5 (e)).
                 runCase("the last file cut inside a record and 9 MB of zeros appended", A, dir -> {
@@ -572,7 +572,7 @@ public class FileHandling {
         } catch (Common.Fail f) {
             if (m == -2 && f.getMessage().contains("database")) {
                 // Another database's file of the same name and length in place of one, and not the
-                // last: the documents allow it (Database, "Errors": the checks are a best effort,
+                // last: the documents allow it (the guide, "Errors": the checks are a best effort,
                 // and damage that passes them gives wrong values with no error); UB-5.
                 outcome = "accepted, and reads give another database's values (best effort, documented): " + f.getMessage();
                 notes.add(name + ": " + outcome);

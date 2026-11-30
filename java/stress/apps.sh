@@ -129,7 +129,8 @@
 #                      restarts, with a cache and readers, on a copy: the ref's bytes.
 #   FileHandling (f4)  a stopped database's files deleted, cut, swapped with another's, put
 #                      back, left with gaps or read-only: each start accepted or refused as
-#                      Database's Javadoc says, a refusal changing no file.
+#                      the Pub API's guide ("The files and the directory") and
+#                      DatabaseBuilder.start() say, a refusal changing no file.
 #   LiveCopy (f5)      copies of a running database's files (FileStream's procedure, cp of
 #                      the files, cp -R): each accepted copy the state after k transactions,
 #                      k between the last sync before it and the last commit in it.

@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.*;
  *     database goes on.
  *  4. setRetainDuration() of null, 0 s and 0.999 s: IllegalArgumentException, the value
  *     unchanged and nothing written.
- *  5. An Error thrown in an rw() action fails the database (Database, "Errors"); then
+ *  5. An Error thrown in an rw() action fails the database (the guide, "Errors"); then
  *     maintain(), setRetainDuration() and a put throw DbFailedException, close() returns,
  *     and the restart has every transaction that a sync() returned for.
  *  6. The end of the clock: a test clock near 2^56 - 1 (Clock.getTime()); transactions and

@@ -93,9 +93,9 @@ public final class Limits {
 
     /**
      * L6: the most bytes of an object's levels in an entry of an index, 111, as a key's. The
-     * package's {@linkplain bergdb.pub##limits Limits} says how a level is counted. A put of an object whose levels for an index
-     * of its directory are longer is refused at its commit with IllegalArgumentException
-     * (bergdb 024-17, L6; 024-26, U26-3).
+     * package's {@linkplain bergdb.pub##limits Limits} says how a level is counted. A put
+     * of an object whose levels for an index of its directory are longer is refused at its
+     * commit with IllegalArgumentException (bergdb 024-17, L6; 024-26, U26-3).
      */
     public static final int MAX_LEVEL_BYTES = PubKeys.MAX_LEVEL_BYTES;
 

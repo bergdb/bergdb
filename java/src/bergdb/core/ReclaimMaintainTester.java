@@ -546,21 +546,20 @@ public class ReclaimMaintainTester {
      * A call of maintain() whose thread's interrupt flag is set waits for a commit that
      * waits for the write lock as any call does, in parks of 20 us, and ends with the flag
      * set (bergdb 028-83; 031-08, UA-9). The Pub API's guide, "Interrupts": maintain()
-     * ignores an
-     * interrupt until it is done, and the flag is set when the call returns or throws. Until
-     * 028-83 the handover's parks (Db.giveWayToWriters) returned at once while the flag was
-     * set, and the call spun on a core as long as commits came: MaintainSpins of 031-08
-     * measured 3,961 ms of CPU in 5 s beside 8 writers. The test holds the lock with a commit
-     * that waits for it, starts the call with the flag set, waits until the call gives way
-     * (Db.TestHooks.givingWay), holds the lock 200 ms more, and lets it go; the hook gaveWay
-     * gives the parks of the wait, which the hooks time. A park waits 20 us or more unless
-     * the flag is set or it is woken, so the parks are at most the wait's time over 20 us;
-     * the bound is twice that, and 1,000 more. The spinning wait made one turn every few
-     * hundred nanoseconds, a hundred times more. The count does not depend on the machine's
-     * speed: a slow or loaded machine parks longer and counts fewer; the 200 ms is not a
-     * limit, and the waits' time limits are hang guards. The call may then throw for its
-     * sync, as maintain()'s Javadoc allows for an interrupt: a StreamIoException whose cause
-     * is an InterruptedIOException.
+     * ignores an interrupt until it is done, and the flag is set when the call returns or
+     * throws. Until 028-83 the handover's parks (Db.giveWayToWriters) returned at once
+     * while the flag was set, and the call spun on a core as long as commits came:
+     * MaintainSpins of 031-08 measured 3,961 ms of CPU in 5 s beside 8 writers. The test
+     * holds the lock with a commit that waits for it, starts the call with the flag set,
+     * waits until the call gives way (Db.TestHooks.givingWay), holds the lock 200 ms more,
+     * and lets it go; the hook gaveWay gives the parks of the wait, which the hooks time. A
+     * park waits 20 us or more unless the flag is set or it is woken, so the parks are at
+     * most the wait's time over 20 us; the bound is twice that, and 1,000 more. The
+     * spinning wait made one turn every few hundred nanoseconds, a hundred times more. The
+     * count does not depend on the machine's speed: a slow or loaded machine parks longer
+     * and counts fewer; the 200 ms is not a limit, and the waits' time limits are hang
+     * guards. The call may then throw for its sync, as maintain()'s Javadoc allows for an
+     * interrupt: a StreamIoException whose cause is an InterruptedIOException.
      */
     @Nano
     public static void testInterruptedCallWaits() throws Exception {

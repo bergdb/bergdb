@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  *   random   a kill after 30 to 1,500 ms, at any point of the actions, starts and syncs.
  * Checks:
  *   K1  at each kill the stream files hold a prefix of the ref's stream, byte for byte, but
- *       for a run of zeros at the end of the last file (Database, "What a crash keeps":
+ *       for a run of zeros at the end of the last file (the guide, "Durability":
  *       APFS can leave zeros there), and every action that a sync returned for;
  *   K2  the start after the kill: if the stream, without such zeros, ends where an action of
  *       the ref ended, the start writes nothing (every file's bytes as before) and holds the
