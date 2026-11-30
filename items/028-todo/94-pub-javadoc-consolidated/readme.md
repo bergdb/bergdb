@@ -1,9 +1,9 @@
 028-94. Implement: the Pub API's Javadoc, consolidated and shorter
 ==================================================================
 
-Status: built on the branch `028-94-javadoc-pub`, not landed; for Frans
-to read. Kind: Implement. Frans: to read the branch and decide whether
-it lands.
+Status: built on the branch `028-94-javadoc-pub` in two passes, not
+landed; for Frans to read. Kind: Implement. Frans: to read the branch
+and decide whether it lands, the first pass alone or both.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the Javadoc of the Pub API, the packages `bergdb.pub` and
@@ -18,7 +18,10 @@ paragraphs where it applied: the same fact stated in several places, in
 different words, and a method's comment that runs long before it says
 what the method does.
 
-Frans: to read the branch and decide whether it lands.
+Frans: to read the branch and decide whether it lands, the first pass
+alone (up to `472c9fef`) or both; and to confirm the three wordings that
+the first pass changed to what the code supports (F-D-1, F-B-1, F-C-1,
+under "Found").
 
 Done when: each statement of the contract stated in full once, at its
 home, and elsewhere in a clause with a link; each method's comment
@@ -32,8 +35,8 @@ First step: an inventory of every statement an application may rely on
 or must obey, with every place that states it.
 
 
-Result
-------
+Result: the first pass
+----------------------
 
 All 43 Java files and the three HTML files were read and inventoried; 25
 Java files and `package.html` changed, the others left as they were
@@ -135,12 +138,13 @@ sizes a database by them.
 ### Where the durability text lives
 
 The storage model is under review (035-03, 035-10), and this text will
-be rewritten after its decisions. After this change it is in:
+be rewritten after its decisions. After both passes it is in:
 
-* `Database`'s class comment: "Errors", "The files", "The directory",
-  "A backup of a running database", "What a crash keeps" with the
-  paragraph on a power loss, the full disk, "Stop or close each
-  Database", "The write buffer and the buffer time".
+* The guide (`bergdb.pub`'s package.html): "Errors", "Durability: what a
+  crash keeps" (with the paragraph on a power loss and "The write buffer
+  and the buffer time"), "The files and the directory" (with "The
+  directory", "A backup of a running database" and the full disk).
+* `Database`'s class comment: "Stop or close each Database".
 * `Database`: `stop()` (its first paragraph), `close()`, `sync()`,
   `sync(SyncLevel)`, the crash sentences of `setRetainDuration()`,
   `setStartupDistanceInMb()` and `deleteIndex()`,
@@ -150,8 +154,11 @@ be rewritten after its decisions. After this change it is in:
 * `DatabaseBuilder.create()` and `start()` (created.txt, what a start
   writes and refuses), `DatabaseMissingException`,
   `DatabaseNotCreatedException`.
-* `DbFailedException` now links to "Errors" for what the next start
-  recovers.
+* `DbFailedException` links to the guide's "Errors" for what the next
+  start recovers.
+
+After the first pass alone, the first three of the guide's sections were
+sections of `Database`'s class comment.
 
 ### Found
 
@@ -191,10 +198,11 @@ Stale, contradictory or wrong statements, with the evidence; the IDs are
   Pub API call reaches a database before its start. Not changed.
 * F-C-3. `RwEnvironment.get()` declares no `LookupTimeNotAvailableException`,
   though `ReadInterface.get()`, which it overrides, does, and
-  `Connection.rw()` says that such a read throws it. Not added.
+  `Connection.rw()` says that such a read throws it. Not added in the
+  first pass; added in the second.
 * F-A-2. `DbByteArray`'s constructor has no `@throws`, though it throws
   `IllegalArgumentException` for null and for a value that is too long.
-  Not added.
+  Not added in the first pass; added in the second.
 * F-A-1, no contradiction: `DbObject` said "No class outside BergDB
   extends DbValue", `DbValue` "outside this package"; both hold (a
   package-private constructor, a sealed package). `DbValue`'s wording is
@@ -230,7 +238,9 @@ Stale, contradictory or wrong statements, with the evidence; the IDs are
 ### How to read the change
 
 * The commits, one group of types each, then this entry:
-  `git log --oneline main..028-94-javadoc-pub`.
+  `git log --oneline main..028-94-javadoc-pub`. The first pass alone is
+  `main..472c9fef`; the second pass `472c9fef..028-94-javadoc-pub`
+  ("Second pass" below).
 * The diff, best read by words:
   `git diff --word-diff main...028-94-javadoc-pub -- java/src`; or one
   commit at a time with `git show --word-diff <commit>`.
@@ -247,6 +257,187 @@ Stale, contradictory or wrong statements, with the evidence; the IDs are
   --stat` and `git diff -w --stat` name the same files.
 
 
+Second pass
+-----------
+
+A second pass was made on 2026-11-30 on top of the first, in commits of
+its own, so that the first pass can land alone or with it. Its aim is the
+reader's: a programmer reads the guide (`bergdb.pub`'s package.html)
+once from top to bottom, a type's class comment when starting to use the
+type, and a method's comment when calling it; each paragraph was judged
+by whether a programmer needs it to use the Pub API correctly. The
+rules of the first pass hold: comments only, no statement lost,
+weakened, strengthened or changed; Frans's decided texts and the
+durability text moved at most.
+
+The commits:
+
+* First pass: `91d3745f`, `1929044f`, `551343f5`, `f852764f`, and the
+  entry `472c9fef`.
+* Second pass: `c485362b` (the guide takes the rules that span types),
+  `1fe901af` (Database's methods in fewer words; "Keys" to the guide),
+  `e8f422f9` (Limits and `start()` in fewer words; the two `@throws`
+  added; Job's clause restored), `9a95e8e1` (UsePrimaryBuilder),
+  `ea4a8cb9` (the guide's "Good to know"), `27fa8ea7` (Database's first
+  sentence), and the entry's update after them.
+
+The figures of the three states (Javadoc lines; package.html in lines):
+
+| | 214ee9bf | 472c9fef | Second pass |
+|---|--:|--:|--:|
+| Javadoc, 43 files                 | 3,507 | 3,281 | 3,076 |
+| Database.java                     |   700 |   652 |   483 |
+| Database's class comment          |   155 |   193 |    42 |
+| Connection.java                   |   560 |   514 |   472 |
+| Connection's class comment        |    74 |    69 |    22 |
+| package.html                      |   480 |   477 |   698 |
+| The Javadoc and package.html      | 3,987 | 3,758 | 3,774 |
+
+So the second pass moved about 230 lines into the guide and cut about
+the same number elsewhere: the text as a whole is as long as after the
+first pass, but each concept is now stated once, where a reader looks
+for it, and a type's class comment says what the type is. What keeps it
+long is listed below: Frans's decided texts and the durability text,
+which the rules keep, the measured figures, and internals that no item
+of 027 describes yet.
+
+### The guide and the class comments: the homes chosen
+
+* The guide is the home of what spans types, read once: the examples,
+  "Good to know" (a digest whose bullets link to the rules), and the
+  rules in full: "Keys" (new: the key's form and what a key costs, from
+  `Connection`), "Limits", "Threads" (new, from `Connection`), "Errors",
+  "Durability: what a crash keeps" (with the write buffer and the buffer
+  time), "The files and the directory" (with a backup of a running
+  database and a full disk) and "Interrupts" (new, all four from
+  `Database`'s class comment), then "The API and its jar", "Strings",
+  "Objects", "Null and absent fields" and "Encryption". A key, a thread,
+  an error, a crash, the files and an interrupt concern every type that
+  takes a key, a connection, a builder, an action's environment, an
+  iterator, every call that can fail or wait; `Database`'s class comment
+  was 155 lines (193 after the first pass) of such rules, read by whoever
+  starts with `Database` and missed by whoever starts elsewhere.
+* A class comment is the home of what the type is, its example and its
+  own rules: `Database` (stop or close it, what a started database
+  holds, its settings: 42 lines), `Connection` (what it does, one
+  thread, links to the rules: 22 lines), `DatabaseBuilder`, `WBuilder`,
+  `RwEnvironment` (its threads, refused calls), `IndexBuilder` (the index
+  function), `UsePrimaryBuilder`, `UseIndexBuilder`, `DbObject` (the
+  stored format's model), `Limits` (the constants and the checks).
+* Time and lookups, transactions, indexes and maintenance stay with their
+  methods and types: their rules are the contract of a method or a type
+  (`setLookupTime()`, `freezeLookupTime()`,
+  `getFirstAvailableLookupTime()`, `setRetainDuration()`; `rw()`,
+  `WBuilder`, `put()`'s refusals; `IndexBuilder`, `UseIndexBuilder`;
+  `maintain(int budget)`), which a programmer reads when calling it; the
+  guide's examples ("Earlier states", "Read, then write", "Indexes") and
+  "Where to read more" lead there. Moving them into the guide would put a
+  method's contract away from the method.
+
+### What changed besides
+
+* Database's methods in fewer words: `setRetainDuration()` 61 lines to
+  54, `setStartupDistanceInMb()` 61 to 56, `maintain(int budget)` 86 to
+  79, `getStreamSize()`, `setCacheSizeInMb()`,
+  `getFirstAvailableLookupTime()`. How reclaim and `maintain()` work
+  inside is cited from 027-13 (sections 1, 1.2, 1.7 and 1.10, read for
+  this), with the consequence for the application kept; `inventory.md`,
+  "The second pass", names each sentence left to 027-13.
+* In `maintain(int budget)` 028-75's paragraph (what a later write
+  costs, that a call does not tell how much it gave back), Frans's words
+  of 2026-11-10, the R7 sentence and the `@throws` stand word for word.
+* `Limits` leaves the count of an index entry's levels to the guide's
+  "Limits"; `DatabaseBuilder.start()` says the refusal of an earlier
+  release's database in one sentence; `UsePrimaryBuilder` leaves the
+  freeze and the stop to `Connection` and `Database`; the guide's "Good
+  to know" keeps its advice and links to the sections.
+* F-C-3 and F-A-2 closed: `RwEnvironment.get()` declares
+  `LookupTimeNotAvailableException`, in the words of `Connection.rw()`
+  and the exception; `DbByteArray`'s constructor declares
+  `IllegalArgumentException` for null and a value over a stored value's
+  limit, as `ObjectFormat.checkValueSize()` throws.
+* The three wordings that the first pass changed to what the code
+  supports stay, for Frans to confirm: F-D-1 (`freezeLookupTime()`, "may
+  throw"), F-B-1 (created.txt written once the creation is durable),
+  F-C-1 (when an index build fails).
+
+### The line-by-line reading of groups A to C
+
+Every changed line of the first pass's commits `1929044f`, `551343f5`
+and `f852764f`, which subagents had written, was read against
+`inventory.md`. One clause had been dropped: `Job`'s class comment said
+that `getStatus()` "follows a build without exceptions" (C-62); it is
+restored. No other statement was lost, weakened, strengthened or
+changed; each moved statement was found at its home: DbObject's (the
+constructor's refusal of format 1, `Builder.build()`'s limits, each
+Builder's thread rule, `DbValue`'s sealed package and U5-10), DbArray's
+element types (DbObject's model), DataFormatException's places,
+`DatabaseBuilder.start()`'s exceptions (DatabaseMissingException's three
+cases with what the start did not write, DatabaseNotCreatedException's
+way out), Limits' sentences in the guide's "Limits", `Action.run()`'s
+first paragraph (the same meaning in other words), RwEnvironment's (the
+environment's validity, a get's classes), IndexBuilder's and Job's
+(IndexBuildException), UsePrimaryBuilder's (`Connection.get()`). The
+second pass was written and read line by line by one agent.
+
+### Text that could move to an item
+
+Text on how BergDB works inside that no item of 027 describes yet; kept,
+for Frans to decide:
+
+* `Database.setStartupDistanceInMb()`: how the startup section follows
+  the setting, commit by commit (6 lines; 007-06, 007-07): to 027-11.
+* `Database.setCacheSizeInMb()` and `DatabaseBuilder.cacheSizeInMb()`:
+  how eviction works, batches of 2 ms, down to three quarters of the
+  budget, least recently used, a read's wait (about 12 lines): to 027-12,
+  a stub now.
+* The guide's "Keys": key nodes of 7 bytes and shared starts (5 lines)
+  and the measured costs (11 lines; 020-24-13, 024-08): to 027-07, a stub
+  now.
+* `Database`'s "What a started database holds": how the write buffer
+  grows and shrinks (6 lines; 026-07): to 027-14.
+* The guide's durability text: the write buffer's mechanics (6 lines),
+  the power-loss paragraph's zeros, IDs and checks (24 lines), "The
+  files" (files before a gap, created.txt's ID; 20 lines): to 027-14 and
+  027-11 when 035's decisions rewrite it; kept word for word until then.
+* `DbObject`'s "The lookups": the binary search on the table of fields
+  (1 line): to 027-18, a stub now.
+* `DatabaseBuilder.start()`: the magic bytes of the last meta block, one
+  every 200,000 bytes (3 lines): 027-03 has the format.
+* The measured figures at their homes (`setRetainDuration()` 8 lines,
+  `setStartupDistanceInMb()` 14, the guide's "Keys" 11,
+  `DatabaseBuilder.cacheSizeInMb()` 3): their items hold them; kept, as a
+  reader sizes a database by them; they could be cited instead.
+
+### Comments that stay over about 40 lines, and why
+
+* `DatabaseBuilder.start()`, 109: what a start recovers and refuses, and
+  each exception with what the start has written (recovery text).
+* `Time.resolve()`, 86: the grammar of a time string, which a caller
+  needs to write one.
+* `Database.maintain(int budget)`, 79: 028-75's decision, Frans's words,
+  the R7 sentence, the budget and how long a call takes, each a part of
+  the call's contract; its mechanics are cited from 027-13.
+* `Connection.get()`, 74: the home of what a read gives for each class,
+  which the other reads link to; the database's own byte[]; how an object
+  of format 1 is told; six exceptions.
+* `Connection.rw()`, 65: the R7 and UA-3 text (kept), conflicts, calls
+  inside the action, five exceptions.
+* `Database.setStartupDistanceInMb()`, 56, and `setRetainDuration()`,
+  54: the settings' homes, with the measured figures.
+* `Connection.put()`, 55: the home of a transaction's refusals and its
+  size count, to which `delete()`, `rw()` and `WBuilder.execute()` link.
+* `Connection.transactionInfo()`, 50: what it describes, reclaim's
+  copies, the walk of a key's versions, four exceptions.
+* `Database.stop()`, 42: what a stop refuses and what it writes
+  (durability text).
+* Class comments: `DbObject`, 71 (the stored format's model, its bytes,
+  lookups, copies); `IndexBuilder`, 56 (the index function);
+  `UsePrimaryBuilder`, 53 (what a listing lists and when it throws);
+  `Limits`, 47 (the constants, the check of a key, an example);
+  `UseIndexBuilder`, 45 (the order and the bounds of a scan).
+
+
 Log
 ---
 
@@ -255,3 +446,12 @@ and built by an agent of lead-1130 on the branch `028-94-javadoc-pub`
 (from `214ee9bf`), three of its subagents taking the groups A to C of
 `inventory.md`. Gates: JAVADOC PUB OK; BEFORE COMMIT OK; the stripped
 sources identical.
+
+2026-11-30. Second pass by the same agent of lead-1130, on top of the
+first, in commits of its own: the guide takes the rules that span types
+(Keys, Threads, Errors, Durability, The files and the directory,
+Interrupts), Database's and Connection's class comments say what the
+type is, Database's methods in fewer words with 027-13 cited for how
+reclaim and maintain() work; F-C-3 and F-A-2 closed; the line-by-line
+reading of groups A to C restored one clause (C-62). Gates: JAVADOC PUB
+OK; BEFORE COMMIT OK; the stripped sources identical to `214ee9bf`'s.

@@ -104,7 +104,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
-| [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated and shorter | to read | built on the branch `028-94-javadoc-pub`, not landed |
+| [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated and shorter | to read | built on the branch `028-94-javadoc-pub` in two passes, not landed |
 
 
 Closed
@@ -883,3 +883,10 @@ full at one home and elsewhere in a clause with a link (356 statements
 in its `inventory.md`), 3,507 Javadoc lines to 3,281; eight findings
 listed, three wordings changed to what the code supports. For Frans to
 read.
+
+2026-11-30. 028-94's second pass on its branch, on top of the first, in
+commits of its own: the guide takes the rules that span types, the class
+comments of Database (155 lines before, 42 now) and Connection (74, 22)
+say what the type is, Database's methods in fewer words with 027-13
+cited; Javadoc lines 3,281 to 3,076, the guide 477 to 698 lines. Frans
+may land the first pass alone or both.

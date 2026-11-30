@@ -11,6 +11,90 @@ place before. A type's name stands for its class comment, a method for
 its comment; "the package" is `bergdb.pub`'s package.html. Item
 citations are written without "bergdb".
 
+The bullets below give each statement's home after the first pass. The
+second pass (the section that follows) moved some homes and cut some
+places to a clause; where it names a statement, its home is the one it
+gives.
+
+## The second pass: homes that changed
+
+The guide is `bergdb.pub`'s package.html; "the guide's X" is its section
+X under "The rules in full".
+
+* D-2, D-3, D-4 (errors, a failed database, what fails only the call):
+  home now the guide's "Errors", moved word for word; the item citation
+  019-10 set inside the first sentence, "see getFirstAvailableLookupTime()"
+  a link to Database's. Elsewhere every "Database, "Errors"" is now a link
+  to the guide's.
+* D-8, D-9 (what a crash keeps, a power loss) and D-16 (the write buffer
+  and the buffer time): home now the guide's "Durability: what a crash
+  keeps", word for word. Database's "Stop or close each Database" (D-12)
+  links to it for the buffer time.
+* D-5 (the files), D-6 (the directory), D-7 (a backup of a running
+  database), D-10 (a full disk): home now the guide's "The files and the
+  directory", word for word but "this one" of D-1's clause, now "it", and
+  links in place of "above". D-1's home stays DatabaseBuilder.start().
+* D-11 (interrupts): home now the guide's "Interrupts", word for word,
+  the citation 005-46 inside the first sentence.
+* D-12, D-13, D-14, D-15, D-17: Database's class comment, as before; it
+  now opens with what the type is and the list of the guide's sections.
+* N-2, N-3 (threads; each thread its own connection): home now the
+  guide's "Threads", word for word. Connection's class comment keeps a
+  clause and a link; the guide's "Good to know" keeps its advice and a
+  link.
+* N-4, N-5, N-6 (the key format; the limit of 111 bytes as stored, home
+  still the guide's "Limits"; what a key costs): home now the guide's
+  "Keys", the measured figures in a paragraph of their own, in fewer
+  words. Limits' reference to Connection's "Keys" now links to the
+  guide's.
+* N-7, N-8 (strings, objects): Connection's class comment now one
+  sentence with links to the guide's Keys, Limits, Strings, Objects and
+  Null and absent fields; their homes unchanged.
+* D-41, D-42, D-43 (reclaim's cost, its iterations, what stays on disk):
+  setRetainDuration(), in fewer words. Left to bergdb 027-13 (sections 1
+  and 1.2), cited: that the commits of an iteration rewrite a part each,
+  at most a quarter of the stream's growth; that a cut also waits for the
+  startup section to move past the iteration's end; that the stream kept
+  begins where the iteration before the cut one began.
+* D-48 (the startup section follows the setting) and D-55 (eviction's
+  batches after a decrease): in fewer words, every statement kept (no
+  item of 027 says them; the readme lists them under "Text that could
+  move to an item").
+* D-62 (maintain(int budget)): 028-75's paragraph, Frans's words of
+  2026-11-10, the R7 sentence and the @throws stand word for word. The
+  rest in fewer words; left to bergdb 027-13, section 1.10, cited: that a
+  part's cost is what its record writes and a quarter of what its step
+  reads and that data deleted before the pass is not read again (the
+  consequence kept: a pass costs about the live data), that a call writes
+  up to the next meta block (M5; the consequence kept: the calls keep at
+  least about 200 kB), that a part's step copies the last value whole,
+  whatever its size (kept: up to 8 MiB beyond the budget).
+* D-63 (getStreamSize()): what the files hold beyond the size, in fewer
+  words; that a file storage drops whole files and when the files of a
+  decided cut go are left to bergdb 027-13, section 1.7, cited, the
+  consequence kept (up to an iteration's stream, files that differ
+  between runs while the size is the same).
+* B-38, B-39 (a database of an earlier release refused):
+  DatabaseBuilder.start(), the two cases in one sentence, every
+  statement kept.
+* B-71 (how an index entry's levels are counted, L6): home the guide's
+  "Limits" alone; Limits' class comment a clause and a link. That one
+  string level holds 110 ASCII characters, said only by Limits, moved into
+  the guide's "Limits".
+* C-62: Job's class comment says again that getStatus() "follows a build
+  without exceptions", which the first pass had dropped as said by
+  getStatus() (found by the line-by-line reading of groups A to C).
+* C-72, C-73 (a listing's lookup time; an iterator after a stop):
+  UsePrimaryBuilder now says them in clauses, with the homes
+  Connection.freezeLookupTime() and Database.stop().
+* P-2 ("Good to know"): the bullets on keys, threads, a failed database,
+  an index build and the write buffer keep their advice in a clause and
+  link to the guide's sections, IndexBuildException and Database.
+* F-C-3: RwEnvironment.get() now declares LookupTimeNotAvailableException
+  (home of the rule: Connection.rw()). F-A-2: DbByteArray's constructor
+  now declares IllegalArgumentException for null and a value over a
+  stored value's limit (A-58).
+
 The statements are in four groups of files, each with its Found and Left
 alone at its end; the entry's readme collects them.
 
