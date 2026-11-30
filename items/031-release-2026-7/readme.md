@@ -47,6 +47,15 @@ What 2026.6 does not finish comes here, unless Frans decides otherwise.
   built in 031-06's landing, with the format's other changes.
 * 031-07, the stream's checksums reviewed, the new 3-byte check of
   028-67 with them (Frans, 2026-11-27).
+* The storage model: 035-03's review, with 028-77 (strict append-only
+  storage, or tail rewrites at a start) and 028-78 (a deleted copy's
+  bytes pass C3), is part of the release's foundations (Frans,
+  2026-11-30, 12:31). The review is directed by Frans; its first step is
+  035-04, a reading of Pillai et al., OSDI 2014, and how it applies to
+  BergDB. After it: P2's text in 010 (Frans, 12:33), and the release's
+  "ready to leave" checklist, as the storage model may change what
+  2026.7 holds (Frans, 12:36). 028-92, a figure of the stream's waste,
+  is parked until it, not in 2026.7 (Frans, 12:24).
 
 
 Files
@@ -164,3 +173,8 @@ format, goes with 028-77's review, not into 2026.7.
 documented, proven, well tested, with no known bugs; minor things stay
 open, the stream format included. Chosen over "a settled core", as
 "core" names the Core Layer, whose API is the less stable one (006-38).
+
+2026-11-30. The storage model (035-03, 028-77, 028-78) in 2026.7,
+directed by Frans, 035-04 its first step (12:31); P2's text in 010 and
+the "ready to leave" checklist after it (12:33, 12:36); 028-92 parked
+until it (12:24); 028-75 closed (12:23). Frans's decisions; 006-38.

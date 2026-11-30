@@ -1,7 +1,8 @@
 # 035-03. The storage model: what BergDB may take for granted
 
-Created 2026-11-28 by Frans Lundberg. Status: open: not started (after
-2026.7's work is stable); notes of 2026-11-28 in section 2.
+Created 2026-11-28 by Frans Lundberg. Status: open: started
+2026-11-30, in 2026.7, directed by Frans (Frans, 2026-11-30); its first
+step is 035-04; notes of 2026-11-28 in section 2.
 
 A review of what append-only storage means for BergDB, exactly, and of
 what its code may take for granted from the storage under it. It is the

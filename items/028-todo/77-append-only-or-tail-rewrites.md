@@ -1,8 +1,9 @@
 028-77. Decide: strict append-only storage, or tail rewrites at a start
 =====================================================================
 
-Status: open. Kind: Decide. Frans: decision, after 2026.7's work is
-stable (Frans, 2026-11-28).
+Status: open; in 2026.7 (Frans, 2026-11-30), its review 035-03
+directed by Frans, its first reading 035-04. Kind: Decide. Frans:
+decision.
 Created 2026-11-28 by Frans Lundberg.
 
 What: BergDB assumes append-only storage, with integrity and durability
@@ -168,3 +169,11 @@ nodes) is taken with this entry (Frans, 07:30).
 
 2026-11-28. 028-78 (a deleted copy's bytes pass C3) named as taken with
 this entry.
+
+2026-11-30. In 2026.7 (Frans, 12:31): the storage model is part of the
+release's foundations. Its review, 035-03, is directed by Frans; its
+first step is 035-04, a reading of Pillai et al., "All File Systems Are
+Not Created Equal" (OSDI 2014), and how it applies to BergDB. This
+entry also takes what is left of 028-75's (c) as far as the storage
+model goes (Frans, 12:23; 028-75 closed). P2's text in 010 waits for
+this decision (Frans, 12:33).

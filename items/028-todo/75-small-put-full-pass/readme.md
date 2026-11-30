@@ -1,10 +1,10 @@
 028-75. Decide: one small put, then maintain() calls rewrite the whole live data
 ==============================================================================
 
-Status: open: for 2026.7 (a), the documents written (2026-11-30);
-(c) waits for the storage-model work (Frans, 2026-11-30); (c)'s design
-of 2026-11-28 below, not built. Kind: Decide. Frans: decision (whether
-the entry closes, and (c) later).
+Status: done (2026-11-30): (a) for 2026.7, documented (38d9dfb4).
+What is left of (c) went on (Frans, 2026-11-30): feedback to the
+application on the waste to 028-92, the storage model to 028-77; (c)'s
+design of 2026-11-28 below, not built. Kind: Decide. Frans: none.
 Created 2026-11-27 by Frans Lundberg.
 
 What: `Reclaim.passDue` (`Reclaim.java`, M1 of `planPart`) begins a
@@ -321,3 +321,8 @@ and Core), 027-13's 1.10 and 9, `releases/next.md` (with 028-89's
 line). RmPassProbe run again on `main` at f736274b, after 028-89: the
 figures within 1 percent of 2026-11-27's (`runs/pass-f736274b.txt`).
 Open: whether it closes is Frans's.
+
+2026-11-30. Done (Frans, 12:23): (a) is documented for 2026.7
+(38d9dfb4). What is left of (c) goes to 028-92, a figure of the waste
+that the application queries, and to 028-77, the storage model, each
+with a pointer to this entry.

@@ -1,8 +1,8 @@
 028-78. Decide: a deleted copy of the database's bytes in the tail pass C3
 ==========================================================================
 
-Status: open. Kind: Decide. Frans: decision, with 028-77's review
-(035-03).
+Status: open; in 2026.7, with 028-77 (Frans, 2026-11-30). Kind:
+Decide. Frans: decision, with 028-77's review (035-03).
 Created 2026-11-28 by Frans Lundberg.
 
 What: since 028-67's C3 a meta block holds its own position and the
@@ -124,3 +124,6 @@ Log
 
 2026-11-28. Registered by lead-1127 from the review's F1; for Frans,
 with 028-77.
+
+2026-11-30. In 2026.7, with 028-77 and its review 035-03 (Frans,
+12:31).

@@ -101,10 +101,9 @@ Open
 |---|---|---|---|---|
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
 | [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
-| [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the whole live data | decision | (a) for 2026.7 documented; (c) waits (storage model) |
-| [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open |
-| [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open |
-| [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | open (designed: getStreamSpace(); Frans) |
+| [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
+| [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
+| [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
 
 
 Closed
@@ -112,6 +111,7 @@ Closed
 
 | ID | Kind | What | Frans | Status | Closed |
 |---|---|---|---|---|---|
+| [028-75](75-small-put-full-pass/readme.md) | Decide | One small put, then maintain() calls rewrite the live data: (a) for 2026.7, documented | decided | done | 2026-11-30 |
 | [028-93](93-warmup-test-storage-front.md) | Fix | testWarmupBeforeTheLock: a test bug | none | done | 2026-11-30 |
 | [028-89](89-pass-keeps-the-takes-key-nodes.md) | Investigate | A pass that maintain() begins keeps the take's index nodes: (a); at rest 2.04 (6.6) | none | done | 2026-11-30 |
 | [028-91](91-readers-oracle-heap.md) | Fix | Readers (a5) out of a 2 GB heap: the app's oracle, now a window and anchors | none | done | 2026-11-29 |
@@ -866,3 +866,10 @@ is durable); the bytes from the first available position were the same
 in every run. Reproduced 13 times in 1,740 runs under load; the test now
 compares from the first available position, and a new test forces the
 case. Moved to Closed.
+
+2026-11-30. Frans's decisions of 12:23 to 12:33: 028-75 closed, (a)
+documented for 2026.7; what is left of (c) goes to 028-92 (a figure
+of the waste for the application) and 028-77 (the storage model).
+028-92 parked until the storage model is decided, not in 2026.7. The
+storage model, 028-77 and 028-78 with 035-03, is in 2026.7; its review
+is directed by Frans, its first step 035-04. 028-75 moved to Closed.

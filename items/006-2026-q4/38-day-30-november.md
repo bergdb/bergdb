@@ -65,6 +65,22 @@ Frans, 2026-11-30:
   measured, documented, proven and well tested, with no known bugs;
   minor things stay open, and the stream format may still change
   (12:07; 031's readme).
+* 028-75 is done: (a) documented for 2026.7; what is left of (c) goes
+  to 028-92 (feedback to the application on the waste) and 028-77 (the
+  storage model), with a pointer in each (12:23).
+* 028-92 is parked until the storage model is decided, not in 2026.7;
+  its design and the prototype's branch stay (12:24).
+* The storage model (035-03, with 028-77 and 028-78) is in 2026.7, as
+  part of the release's foundations. 035-03's review is directed by
+  Frans; the lead helps. Its first step is 035-04, a thorough reading
+  of Pillai et al., "All File Systems Are Not Created Equal" (OSDI
+  2014), and how it applies to BergDB (12:31).
+* P2's text in 010 waits for the storage model: its draft names the
+  fault that the storage may leave, which 028-77 decides; it goes into
+  010 once the storage model is settled, in 2026.7 (12:33).
+* 2026.7's "ready to leave" checklist waits until the storage model is
+  settled, as the storage model may change what 2026.7 holds (12:36).
+* lead-1127's run data: Frans deletes it himself (12:38).
 
 The lead:
 
@@ -79,7 +95,8 @@ The lead:
 * `testWarmupBeforeTheLock` failed once in a gate under load (11:47): a
   possible break of P2, so priority 1; an agent (Opus xhigh) reproduces
   and bisects it (class 1). It was a test bug: 028-93.
-* 2026.7's "ready to leave" checklist, by default at 13:00 (class 2): a
+* 2026.7's "ready to leave" checklist, proposed by default at 13:00
+  (class 2); held by Frans until the storage model is settled (12:36): a
   draft in 031, one section for each word of the theme (settled,
   measured, documented, proven, well tested, no known bugs), each with
   what `main` shows today and what is missing: the open 028 bugs; a
@@ -139,22 +156,19 @@ The lead:
   from the first available position were the same in every run, so P2
   holds. The test compares those bytes now, and a new test forces the
   case. BEFORE COMMIT OK on the rebased tree.
+* 12:23 to 12:38 Frans went through the open decisions (section 2):
+  028-75 closed, 028-92 parked, the storage model in 2026.7 with P2's
+  text and the checklist after it, lead-1127's run data his to delete.
+* 12:34 An agent (Opus xhigh) on 035-04, the reading of the paper, in a
+  clone, branch `035-04`.
 
 
 ## 4. Waiting for Frans
 
-* **028-75: whether the entry closes.** (a) is documented for 2026.7
-  (`38d9dfb4`); (c), or a feedback of `maintain()` (the public API),
-  waits for the storage-model work. Proposed: the entry stays open
-  until then.
-* **2026.7's "ready to leave" checklist** (section 2): by default at
-  13:00.
-* **028-92: the waste figure's method**, from the design (028-92,
-  section "Design"): recommended `getStreamSpace()` and `StreamSpace`
-  (f3), the old value's size read when not in memory (r1), a lower
-  bound from a restart to the next cut (a); the release.
-* Still open from 006-37: 028-77, 028-78 (with 035-03),
-  P2's text in 010.
+* **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
+  directed by Frans; 035-04, the reading of Pillai et al., under way.
+  Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
+  and 028-92 (after 2026.7).
 
 
 ## Outcome

@@ -1,9 +1,11 @@
 028-92. Implement: an in-memory figure of the stream's waste, in the Core API
 ============================================================================
 
-Status: open (designed 2026-11-30, section "Design"; not built). Kind:
-Implement. Frans: decision (the method's name and form, and the
-release).
+Status: parked until the storage model is decided (035-03, 028-77),
+not in 2026.7 (Frans, 2026-11-30); designed 2026-11-30, section
+"Design"; not built. It takes 028-75's (c) as far as feedback to the
+application goes. Kind: Implement. Frans: decision (the method's name
+and form, and the release).
 Created 2026-11-30 by Frans Lundberg.
 
 What: the Core API (`bergdb.core.Db`) gets a method that tells how
@@ -242,3 +244,9 @@ byte where complete, the same stream as `main`; the prototype passes
 
 2026-11-30. Frans (11:23): storing the figure in the meta block is an
 option, its overhead limited and well known; noted under the rules.
+
+2026-11-30. Parked until the storage model is decided, not in 2026.7
+(Frans, 12:24): the storage model may change what the figure counts and
+where it is kept. The design and the prototype's branch (cbd60815)
+stay. It takes what is left of 028-75's (c) as far as feedback to the
+application goes (Frans, 12:23; 028-75 closed).
