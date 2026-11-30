@@ -520,6 +520,16 @@ the code; the sections moved to the guide, word for word apart from
 links and "Keys"; the two added `@throws`, true in the code; the
 citations of 027-13; the class files identical.
 
+A verification of the fix commit `9314abeb` on 2026-11-30, read-only,
+the class files identical, confirmed the fixes and found three things
+left: `FileStream`'s citation of `Database`'s "What a crash keeps" (and,
+by the grep it asked for, the same kind in `KillRestartHarness`, the
+apps KeyLimits, E6Refusals, KillBytes, FileHandling and LiveCopy and in
+`apps.sh`'s list of the apps); a line of 128 characters in
+`Limits.MAX_LEVEL_BYTES`; lines split and not reflowed in
+`PubTesterJavadoc` and `ReclaimMaintainTester`. Fixed in `301874a6`,
+comments only.
+
 After the fixes: Javadoc lines 3,089 (43 files), `Database.java` 492
 (its class comment 41), `Connection.java` 473 (22), package.html 689
 lines.
@@ -531,6 +541,13 @@ At landing
   "Interrupts"; bergdb 005-46)", a section that is now the guide's
   "Interrupts". Not changed here, as branch 028-95 changes `Db.java`:
   change it to the guide when both have landed.
+* `items/027-algorithms/14-storage.md`, line 106: "the Pub API's
+  `Database` gives the procedure in its words ("A backup of a running
+  database")", now a paragraph of the guide's "The files and the
+  directory".
+* `items/027-algorithms/01-docs-2026-11-12/levels.md`, line 811:
+  "`Database`'s Javadoc, "The files", says so", now the guide's; 027-01
+  is a snapshot that is not updated.
 
 
 Log
