@@ -1,22 +1,25 @@
 package bergdb.pub;
 
 /**
- * The environment of a read-write transaction (Connection.rw()): the action reads and writes
- * the database's entries through it, and sets the transaction's outputs, its results for the
- * caller. Of several puts and deletes of one key in the action, the last one counts, as in a
+ * Transaction environment for a read-write transaction (rw-transaction).
+ * The action of an rw-transaction uses this environment to get/set database key-value entries,
+ * and to set the outputs of the transaction: its results for the caller.
+ * The environment is valid only while Action.run() runs; a call to it after that
+ * throws IllegalStateException.
+ * Of several puts and deletes of one key in the action, the last one counts, as in a
  * WBuilder (bergdb 015-40, 020-25).
  *
  * <p>Threads (bergdb 021-21). The action may use the environment from several threads
  * while it runs, such as a parallel stream over keys, or a task that it hands the
  * environment to and waits for. Their reads and writes are taken one at a time: each read
  * is at the transaction's read time and in its read set, each put and delete is in the
- * transaction, and of several of one key the last one taken counts. The environment is
- * valid only while Action.run() runs: it is closed when the action returns or throws, before
- * the commit, for every thread, and a call after that, or one that has not made its change
- * by then, throws IllegalStateException and changes nothing, so the action should wait for
- * its threads before it returns. Each run of the action has an environment of its own: one
- * kept from an earlier run stays closed. The action waits on these threads only, and the
- * work that it hands them is short, as its own is (Connection.rw(); bergdb 010-R7).</p>
+ * transaction, and of several of one key the last one taken counts. The environment is closed when the
+ * action returns or throws, before the commit, for every thread: a call after that, or one
+ * that has not made its change by then, throws IllegalStateException and changes nothing,
+ * so the action should wait for its threads before it returns. Each run of the action has
+ * an environment of its own: one kept from an earlier run stays closed. The action waits on
+ * these threads only, and the work that it hands them is short, as its own is
+ * (Connection.rw(); bergdb 010-R7).</p>
  *
  * <p>Refused calls (bergdb 024-27, QR1). A put or a delete that throws
  * IllegalArgumentException, for its arguments or a limit (the package's
@@ -53,10 +56,10 @@ public interface RwEnvironment extends ReadInterface {
      *             exception (bergdb 021-06).
      * @throws IllegalArgumentException  If key does not follow the allowed format, or is
      *             null, or if clazz is null, as for Connection.get() (bergdb 020-25).
-     * @throws bergdb.pub.util.LookupTimeNotAvailableException  If the read needs data that
-     *             reclaim has removed: the action ran longer than the retain duration, and a
-     *             read through the environment after reclaim's cut of its read time throws
-     *             it, as the action's exception (Connection.rw(); bergdb 031-08, UA-3).
+     * @throws bergdb.pub.util.LookupTimeNotAvailableException  If reclaim has cut the
+     *             action's read time, which it may once the retain duration has passed: a
+     *             read through the environment after that cut throws it, as the action's
+     *             exception (Connection.rw(); bergdb 031-08, UA-3).
      * @see Connection#get(String, Class)
      */
     public <TYPE> TYPE get(String key, Class<TYPE> clazz);
@@ -88,11 +91,10 @@ public interface RwEnvironment extends ReadInterface {
      * copied at the put: the caller may change or reuse its array afterwards. A String, and
      * each string in an object, is stored as well-formed UTF-8 (the package's
      * {@linkplain bergdb.pub##strings Strings}), and an object is put only at an object key,
-     * one without a suffix or with ".obj" (the package's
-     * {@linkplain bergdb.pub##objects Objects}). With key replace on, as the connection had
-     * it at rw(), each "${transactionTime}" in the key is replaced by the transaction's time,
-     * the time of the run that commits (Connection.setEnableKeyReplace(); bergdb 020-24-02,
-     * I-6).
+     * one without a suffix or with ".obj" (the package's {@linkplain bergdb.pub##objects
+     * Objects}). With key replace on, as the connection had it at rw(), each
+     * "${transactionTime}" in the key is replaced by the transaction's time, the time of
+     * the run that commits (Connection.setEnableKeyReplace(); bergdb 020-24-02, I-6).
      *
      * @see WBuilder#put(String, Object)
      * @throws IllegalArgumentException if 'key' is null or otherwise of an invalid format,

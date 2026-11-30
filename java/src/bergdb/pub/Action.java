@@ -7,18 +7,21 @@ package bergdb.pub;
  */
 public interface Action {
     /**
-     * Runs the transaction's reads and writes: it reads through env and writes through env
-     * values that depend on what it read. This method may run more than once: if another
-     * transaction modifies what it read before its writes are applied, it runs again (the
-     * approach of software transactional memory to the isolation of transactions). Its reads
-     * read the latest state as of its first read, not the transaction's own puts and deletes
-     * (RwEnvironment.get()). Results for the caller go through outputs: the caller gets those
-     * of the run that committed (RwEnvironment.setOutput(), Transaction.getOutput()).
-     *
-     * <p>If this method throws a RuntimeException, or any other Throwable that is not an
-     * Error, such as a checked exception thrown without a declaration, nothing is written,
-     * rw() throws it as it is, and the database goes on; an Error fails the database
-     * (the package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-11, U11-7).</p>
+     * Runs the database changes by reading from the database and 
+     * writing values to it that depends on the values read.
+     * This method may run more than once if the read data was modified
+     * by someone else after being read by this method and before 
+     * the modifications were applied.
+     * Its reads read the latest state as of its first read, not the transaction's
+     * own puts and deletes (RwEnvironment.get()).
+     * This method is the core of the STM approach (software transactional
+     * memories) to attaining isolation of transactions.
+     * Results for the caller go through outputs (RwEnvironment.setOutput()):
+     * the caller gets those of the run that committed (Transaction.getOutput()).
+     * If this method throws a RuntimeException, or any other Throwable that is not an Error,
+     * such as a checked exception thrown without a declaration, nothing is written, rw()
+     * throws it as it is, and the database goes on; an Error fails the database (the
+     * package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-11, U11-7).
      *
      * <p>The transaction is made of the reads and writes through env only. A call of a
      * Connection, this one or another, or of the Database inside this method, such as a

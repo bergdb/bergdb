@@ -23,11 +23,11 @@ package bergdb.pub;
  * {@link Limits#keyBytes(String)} (bergdb 026-02).</p>
  *
  * <p>A builder is for one thread, as its Connection (the package's {@linkplain
- * bergdb.pub##threads Threads}). One that
- * threads share anyway takes their calls one at a time: each put() and delete() made
- * before execute() is in the transaction, and one after it, also one that waited for it,
- * throws IllegalStateException (bergdb 021-22). execute() spends the builder, also when it
- * throws, except when another thread is in a call of the connection ({@link #execute()}).</p>
+ * bergdb.pub##threads Threads}). One that threads share anyway takes their calls one at a
+ * time: each put() and delete() made before execute() is in the transaction, and one after
+ * it, also one that waited for it, throws IllegalStateException (bergdb 021-22). execute()
+ * spends the builder, also when it throws, except when another thread is in a call of the
+ * connection ({@link #execute()}).</p>
  *
  * @author Frans Lundberg
  */
@@ -67,12 +67,12 @@ public interface WBuilder {
      *             than 8 MiB as stored, a byte[], a String's UTF-8 or an object's stored
      *             value, counted before anything is copied (L4; the package's
      *             {@linkplain bergdb.pub##limits Limits}; bergdb 024-17, 021-23). Or if the
-     *             object cannot be stored exactly (the package's
-     *             {@linkplain bergdb.pub##objects Objects}; bergdb 020-09): its class, or a
-     *             class it reaches, is not a Data Object class; an array in it has a null
-     *             element; a value's class is not its field's type; it has a reference cycle,
-     *             or is nested deeper than 16 levels of objects and arrays. The message names
-     *             the class or the place. A null field is not refused: it is left out, absent.
+     *             object cannot be stored exactly (the package's {@linkplain
+     *             bergdb.pub##objects Objects}; bergdb 020-09): its class, or a class it
+     *             reaches, is not a Data Object class; an array in it has a null element; a
+     *             value's class is not its field's type; it has a reference cycle, or is
+     *             nested deeper than 16 levels of objects and arrays. The message names the
+     *             class or the place. A null field is not refused: it is left out, absent.
      *             The put is not added, and the builder is spoiled (the class comment).
      * @throws IllegalStateException  If execute() was called: the builder is spent. Or if
      *             the builder is spoiled: an earlier put() or delete() was refused.
@@ -89,10 +89,9 @@ public interface WBuilder {
      * @throws IllegalStateException  If execute() was called before: the builder is spent.
      *             Or if another thread is in a call of the connection (the package's
      *             {@linkplain bergdb.pub##threads Threads}): nothing is run, and the
-     *             builder is left unspent. Or if the
-     *             builder is spoiled: a put() or delete() of it was refused, and nothing is
-     *             written, none of its other puts and deletes either; the message names the
-     *             first refused call.
+     *             builder is left unspent. Or if the builder is spoiled: a put() or
+     *             delete() of it was refused, and nothing is written, none of its other
+     *             puts and deletes either; the message names the first refused call.
      * @throws bergdb.pub.util.DbException
      *             If the transaction is refused, as for Connection.put(): nothing of it is
      *             written, and the database goes on; it passes a limit of a transaction (500

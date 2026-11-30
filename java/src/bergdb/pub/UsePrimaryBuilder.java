@@ -40,10 +40,9 @@ package bergdb.pub;
  * Database.setRetainDuration()) throws LookupTimeNotAvailableException from its iterator's
  * hasNext() or next(). After Database.stop(), an iterator throws IllegalDbStateException
  * from hasNext() or next() at its next read from the database, as Database.stop() says. A
- * value that the type cannot be
- * made from throws from next() what get() throws: ObjectCreationException, or
- * DataFormatException for a value read as a String that is not well-formed UTF-8 (bergdb
- * 021-06); the iterator can go on after it.</p>
+ * value that the type cannot be made from throws from next() what get() throws:
+ * ObjectCreationException, or DataFormatException for a value read as a String that is not
+ * well-formed UTF-8 (bergdb 021-06); the iterator can go on after it.</p>
  *
  * <p>An iterator holds nothing to release, and has no close(): no lock, no file, and no
  * hold on reclaim, whose cuts may pass its lookup time as said above; in memory, only its

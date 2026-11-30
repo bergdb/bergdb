@@ -605,7 +605,8 @@ public class PubTesterJavadoc {
     }
 
     /**
-     * Database, "Errors": the conversion of a read value to the caller's object is not the
+     * The guide (bergdb.pub's package.html), "Errors": the conversion of a read value to
+     * the caller's object is not the
      * database's read; what it throws, an Error too, fails only that call (bergdb 019-40).
      * Connection.get(): a constructor that throws gives ObjectCreationException with its
      * exception as the cause; so do usePrimary()'s and useIndex()'s next(), and a get in an
@@ -848,7 +849,8 @@ public class PubTesterJavadoc {
     }
 
     /**
-     * Database, "Interrupts": an rw() that waits to run again after a conflict, when the
+     * The guide (bergdb.pub's package.html), "Interrupts": an rw() that waits to run again
+     * after a conflict, when the
      * thread is interrupted, throws a DbException and is not run; its writes are not made,
      * the flag is set, and the database goes on.
      */
@@ -882,7 +884,7 @@ public class PubTesterJavadoc {
      * Connection.put(), delete() and WBuilder.execute() (bergdb 020-23, V1-2): a write at an
      * object key runs as an rw() does (bergdb 020-10, section 5.1), so it may wait to run
      * again after a conflict, and an interrupt then throws a DbException, the transaction not
-     * run, the flag set, and the database goes on (Database, "Interrupts"). The conflict:
+     * run, the flag set, and the database goes on (the guide, "Interrupts"). The conflict:
      * another connection writes the key after the write's read time, in an indexed
      * directory, where the write reads the key's previous value.
      */
@@ -1558,7 +1560,8 @@ public class PubTesterJavadoc {
     }
 
     /**
-     * Database, "Interrupts": an interrupt of the calling thread never fails the database;
+     * The guide (bergdb.pub's package.html), "Interrupts": an interrupt of the calling
+     * thread never fails the database;
      * every call but sync(), Job.join() and an rw() that waits after a conflict ignores it
      * until it is done, and the thread's interrupt flag is set when the call returns. A
      * Job's join() returns the status at once, BUILDING while the build goes on.
@@ -1736,7 +1739,8 @@ public class PubTesterJavadoc {
     }
 
     /**
-     * Database, "Interrupts": sync() only waits, and an interrupt ends the wait: it throws a
+     * The guide (bergdb.pub's package.html), "Interrupts": sync() only waits, and an
+     * interrupt ends the wait: it throws a
      * DbException (a StreamIoException whose cause is an InterruptedIOException), the
      * transaction stays committed, and the flag is set. So do Connection.sync() and
      * Transaction.sync(), with or without a level (bergdb 020-19, J6); SyncLevel.NONE does

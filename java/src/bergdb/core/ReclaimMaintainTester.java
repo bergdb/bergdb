@@ -545,7 +545,8 @@ public class ReclaimMaintainTester {
     /**
      * A call of maintain() whose thread's interrupt flag is set waits for a commit that
      * waits for the write lock as any call does, in parks of 20 us, and ends with the flag
-     * set (bergdb 028-83; 031-08, UA-9). Database, "Interrupts": maintain() ignores an
+     * set (bergdb 028-83; 031-08, UA-9). The Pub API's guide, "Interrupts": maintain()
+     * ignores an
      * interrupt until it is done, and the flag is set when the call returns or throws. Until
      * 028-83 the handover's parks (Db.giveWayToWriters) returned at once while the flag was
      * set, and the call spun on a core as long as commits came: MaintainSpins of 031-08

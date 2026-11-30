@@ -172,8 +172,7 @@ background close of stop() then.</li>
 <li>Each started database holds a write buffer of 64 KiB to 10 MB of heap until it closes,
 as its writes need ({@link Database}, "What a started database holds"). What many databases
 open in one JVM must set is the cache budget: by default each database's cache may grow to a
-fifth of
-the JVM's maximum heap, so give each a budget that leaves room for the others
+fifth of the JVM's maximum heap, so give each a budget that leaves room for the others
 ({@link DatabaseBuilder#cacheSizeInMb(int)}).</li>
 <li>A transaction is written to storage soon after it returns; sync() waits until it is
 durable, and so does close().</li>
@@ -185,8 +184,8 @@ db.newConnection() another, for a second view, such as a reader at another looku
 <li>Earlier states are kept forever, until Database.setRetainDuration() limits them: a deleted
 value stays readable at the lookup times before its delete until then.</li>
 <li>If the database fails, on an I/O error for example, the application should end its
-process; the next start recovers the database as after a crash
-(<a href="#errors">Errors</a>).</li>
+process; the next start recovers the database as after a crash (<a
+href="#errors">Errors</a>).</li>
 <li>join() of an index's build throws {@link bergdb.pub.util.IndexBuildException} if the build
 failed, as when the index was deleted while it was building or the build met a value that it
 cannot index; the exception says why and what follows.</li>
@@ -206,13 +205,11 @@ settings, maintain() and indexes.</li>
 <li>{@link UsePrimaryBuilder}: list the keys of a directory.</li>
 <li>{@link Time}: a time of the database's clock.</li>
 <li>The rules below: <a href="#keys">Keys</a>, <a href="#limits">Limits</a>, <a
-href="#threads">Threads</a>,
-<a href="#errors">Errors</a>, <a href="#durability">What a crash keeps</a>,
-<a href="#files">The files and the directory</a>, <a href="#interrupts">Interrupts</a>,
-<a href="#api">The API and its jar</a>,
-<a href="#strings">Strings</a>,
-<a href="#objects">Objects</a>, <a href="#null">Null and absent fields</a>,
-<a href="#encryption">Encryption</a>.</li>
+href="#threads">Threads</a>, <a href="#errors">Errors</a>, <a href="#durability">What a
+crash keeps</a>, <a href="#files">The files and the directory</a>, <a
+href="#interrupts">Interrupts</a>, <a href="#api">The API and its jar</a>, <a
+href="#strings">Strings</a>, <a href="#objects">Objects</a>, <a href="#null">Null and absent
+fields</a>, <a href="#encryption">Encryption</a>.</li>
 </ul>
 
 <h2 id="rules">The rules in full</h2>
@@ -222,10 +219,8 @@ href="#threads">Threads</a>,
 <p>A key starts with '/', has at least one more character, does not end with '/', and has no
 "//" and no lone surrogate (bergdb 015-49); every call that takes a key refuses another key,
 and null, with IllegalArgumentException. A put or a delete refuses a key of more than 111
-bytes as stored, its UTF-8 and one byte more for each '/' (<a href="#limits">Limits</a>;
-bergdb 024-17, L2); {@link Limits#keyBytes(String)} counts them and
-{@link Limits#checkKey(String)} checks a key before a call. A key's suffix decides what may be
-put at it (<a href="#objects">Objects</a>).</p>
+bytes as stored (<a href="#limits">Limits</a>). A key's suffix decides whether an object may
+be put at it (<a href="#objects">Objects</a>).</p>
 
 <p>A key is stored as a path of key nodes, one for each 7 bytes of the key as stored, so a
 key costs stream bytes, memory and time in proportion to its length, many times what a value
@@ -270,20 +265,19 @@ a key that lists them written last (Limits.MAX_VALUE_BYTES).</li>
 key's: a string level takes its UTF-8 and a byte, but the characters U+0000 and U+0001 two
 bytes each; a bytes level its bytes and a byte, but the bytes 0x00 and 0x01 two each (so one
 bytes level holds at most 110 bytes, or 55 zero bytes, and one string level 110 ASCII
-characters); a long or a double 8 bytes. A put of an
-object whose levels for an index of its directory are longer throws IllegalArgumentException;
-index such a value by a hash of it, or by a prefix as a level of its own. An index built over
-objects put before it gives such an object no entry (Limits.MAX_LEVEL_BYTES).</li>
+characters); a long or a double 8 bytes. A put of an object whose levels for an index of its
+directory are longer throws IllegalArgumentException; index such a value by a hash of it, or
+by a prefix as a level of its own. An index built over objects put before it gives such an
+object no entry (Limits.MAX_LEVEL_BYTES).</li>
 <li><b>A transaction</b> (a put, a delete, a w() or an rw()) has at most 500 operations, the
 keys it puts or deletes, and at most 32 MiB of keys and values. A delete is an operation
-whether
-its key has a value or not. An object put at a key of a
-directory with k indexes is up to 1 + 2k operations (the object and, for each index, the
-entry of its old value deleted and of its new one put): 500 objects without indexes, 166
-with one. The keys of the transaction, its index entries among them, take at most 56
-KiB. A transaction over these is refused with DbException at its commit. Larger work is done
-in several transactions, with a key written last that readers look at first
-(Limits.MAX_OPERATIONS, MAX_TRANS_BYTES and MAX_TRANS_KEY_BYTES).</li>
+whether its key has a value or not. An object put at a key of a directory with k indexes is
+up to 1 + 2k operations (the object and, for each index, the entry of its old value deleted
+and of its new one put): 500 objects without indexes, 166 with one. The keys of the
+transaction, its index entries among them, take at most 56 KiB. A transaction over these is
+refused with DbException at its commit. Larger work is done in several transactions, with a
+key written last that readers look at first (Limits.MAX_OPERATIONS, MAX_TRANS_BYTES and
+MAX_TRANS_KEY_BYTES).</li>
 </ul>
 
 <h3 id="threads">Threads</h3>
@@ -302,9 +296,9 @@ use its environment from several threads ({@link RwEnvironment}).</p>
 
 <p>Each thread uses a connection of its own: {@link Database#connection()} gives the
 calling thread its connection, the same object at each call in that thread, and is the one
-to use; it sets the connection's lookup time to Time.MAX at each call.
-{@link Database#newConnection()} makes another, for a second view in a thread, such as a
-reader at another lookup time, which the thread keeps (bergdb 020-24-03, U3-8).</p>
+to use; it sets the connection's lookup time to Time.MAX at each call. {@link
+Database#newConnection()} makes another, for a second view in a thread, such as a reader at
+another lookup time, which the thread keeps (bergdb 020-24-03, U3-8).</p>
 
 <h3 id="errors">Errors</h3>
 
@@ -336,22 +330,22 @@ cleanly, so a sync() or close() may then wait (bergdb 019-39).</p>
 <p>Everything else the database throws fails only that call, and the database goes on: a
 transaction refused by its checks, such as one that is too large, a read whose lookup
 time has expired (LookupTimeNotAvailableException; see {@link
-Database#getFirstAvailableLookupTime()}), a
-bad argument. The conversion of a read value to your object is not the database's
-read: what it throws, an Error too, fails only that call (bergdb 019-40).</p>
+Database#getFirstAvailableLookupTime()}), a bad argument. The conversion of a read value to
+your object is not the database's read: what it throws, an Error too, fails only that call
+(bergdb 019-40).</p>
 
 <h3 id="durability">Durability: what a crash keeps</h3>
 
-<p><b>What a crash keeps</b> (bergdb 020-24-13, U13-3). The transactions are written to
-the stream one after another, in the order of their commits, each in a record of its own
-with the index entries that it makes: a put(), a delete(), a WBuilder's execute() and an
-rw() alike. A crash or a power loss cuts the stream's tail, and the start drops a record
-that the cut reached: the database then holds a prefix of the transactions, each whole
-or not at all, and none after one that is missing. A sync() returns when the stream is
-durable up to its transaction, and so every transaction committed before it, from any
-connection; {@link Connection#sync()} waits for the last transaction of its connection. So an
-import that syncs after each batch finds after a crash every batch up to the last that a
-sync() returned for, and goes on after the last batch that it finds.</p>
+<p>The transactions are written to the stream one after another (bergdb 020-24-13, U13-3),
+in the order of their commits, each in a record of its own with the index entries that it
+makes: a put(), a delete(), a WBuilder's execute() and an rw() alike. A crash or a power
+loss cuts the stream's tail, and the start drops a record that the cut reached: the database
+then holds a prefix of the transactions, each whole or not at all, and none after one that
+is missing. A sync() returns when the stream is durable up to its transaction, and so every
+transaction committed before it, from any connection; {@link Connection#sync()} waits for
+the last transaction of its connection. So an import that syncs after each batch finds after
+a crash every batch up to the last that a sync() returned for, and goes on after the last
+batch that it finds.</p>
 
 <p>A power loss must leave a cut tail and no other bytes: the file storage forces each
 append to the device before the append returns, and relies on a file system that keeps a
@@ -398,22 +392,23 @@ error, and the transactions in the lost part are gone, also those that a sync() 
 for; the next write goes where the cut is, so the lost file can no longer be put back. A
 stream file deleted or cut anywhere else is refused by the start, and other damage to the
 files is refused by the start or fails a read (DbFailedException), or passes the checks
-(above). The files before a gap in the stream's files, as a power loss can leave among
-the old files that reclaim's cut deletes, are not the stream: the start deletes them if
-each one is the database's, by its first meta block, and else refuses, with a
-StreamIoException that names the file, having deleted and written nothing (bergdb
-028-66). created.txt names the database's ID: a start whose first stream file holds
-another, as another database's file put in place of the database's own, or the stream
-files of one database beside the created.txt of another, is refused in the same way, with
-a message that names the files and says to restore them from a backup (bergdb 028-81). So
-leave the files alone while the database is stopped, as while it runs, and copy, move or
-restore a stopped database's files all together: the stream's files and created.txt.</p>
+(<a href="#errors">Errors</a>). The files before a gap in the stream's files, as a power
+loss can leave among the old files that reclaim's cut deletes, are not the stream: the start
+deletes them if each one is the database's, by its first meta block, and else refuses, with
+a StreamIoException that names the file, having deleted and written nothing (bergdb 028-66).
+created.txt names the database's ID: a start whose first stream file holds another, as
+another database's file put in place of the database's own, or the stream files of one
+database beside the created.txt of another, is refused in the same way, with a message that
+names the files and says to restore them from a backup (bergdb 028-81). So leave the files
+alone while the database is stopped, as while it runs, and copy, move or restore a stopped
+database's files all together: the stream's files and created.txt.</p>
 
 <p><b>The directory</b> (bergdb 005-63; 021-20, from 020-24-10, U10-1). One database at a
-time has a directory: until it has closed, when its close() has returned, a start of
-another there is refused, also at the directory's path after the directory was deleted
-and made again ({@link DatabaseBuilder#start()}). Delete, move or
-replace the directory only after close() has returned, too. A database whose directory is
+time has a directory ({@link DatabaseBuilder#start()}): start another database on the same
+directory only after the first is closed, when its close() has returned; until then, a start
+there is refused. Delete, move or replace the directory only after close() has returned,
+too. In this process, a start at the directory's path is refused until the database has
+closed, also when the directory was deleted and made again since. A database whose directory is
 deleted, moved or replaced while it runs, or after stop() while it closes, fails
 (DbFailedException, or a StreamIoException of close()), at the latest when it needs its
 next stream file; what it wrote after the delete is lost with the directory. It checks the
@@ -430,26 +425,25 @@ replaced. Otherwise it writes nothing into the directory that is then at the pat
 changes a stream file only by appends at its end, removes files only whole, oldest first,
 and renames none; it writes no byte twice but where a start left a tail of zeros of the
 last file out of the stream (<a href="#durability">What a crash keeps</a>): its first write
-after the start
-writes over them. So a copy of the stream files of a running database is a backup when it
-is taken so: after a transaction that changed something, committed since the start, and a
-sync() that returned after it (so that the copy does not overlap that first write; a
-commit alone can return before its bytes reach the file), list the stream files
-(*.bergdb) of the directory, then copy them in the order of their names, the last one
-last, with created.txt, which does not change; bergdb.lock is not needed. The copy is the
-database as a kill of the process would leave it at the moment the copy read the last
-file's end: it holds every transaction that a sync() returned for before the copy began,
-maybe later ones, each whole or not at all, and a start on it recovers it as after a
-kill. A file that reclaim deletes while the copy reads it stays readable on macOS and
-Linux, and a start on the copy makes the cut again, which deletes it. A listed file that
-reclaim deleted before the copy opened it is missing from the copy: a start then takes
-the copy, and deletes the files before the missing one, or refuses it with a
-StreamIoException that says that the stream lacks bytes of the database, having deleted
-and written nothing (bergdb 028-66, 028-70); take the copy again. A copy made otherwise,
-as of the directory's files in another order (cp -R, a file manager, a sync tool), is not
-known to be a backup. Not run on Windows, where reclaim's delete of a file that a copy
-holds open can fail, and that fails the database. The Core's bergdb.stream.FileStream ("A
-backup by a copy of the files") says the same of its files.</p>
+after the start writes over them. So a copy of the stream files of a running database is a
+backup when it is taken so: after a transaction that changed something, committed since the
+start, and a sync() that returned after it (so that the copy does not overlap that first
+write; a commit alone can return before its bytes reach the file), list the stream files
+(*.bergdb) of the directory, then copy them in the order of their names, the last one last,
+with created.txt, which does not change; bergdb.lock is not needed. The copy is the database
+as a kill of the process would leave it at the moment the copy read the last file's end: it
+holds every transaction that a sync() returned for before the copy began, maybe later ones,
+each whole or not at all, and a start on it recovers it as after a kill. A file that reclaim
+deletes while the copy reads it stays readable on macOS and Linux, and a start on the copy
+makes the cut again, which deletes it. A listed file that reclaim deleted before the copy
+opened it is missing from the copy: a start then takes the copy, and deletes the files
+before the missing one, or refuses it with a StreamIoException that says that the stream
+lacks bytes of the database, having deleted and written nothing (bergdb 028-66, 028-70);
+take the copy again. A copy made otherwise, as of the directory's files in another order (cp
+-R, a file manager, a sync tool), is not known to be a backup. Not run on Windows, where
+reclaim's delete of a file that a copy holds open can fail, and that fails the database. The
+Core's bergdb.stream.FileStream ("A backup by a copy of the files") says the same of its
+files.</p>
 
 <p>A full disk fails the database as any I/O error does (U8-4). Nothing inside the
 database frees space: a delete writes, and reclaim writes the values it keeps before it
@@ -461,17 +455,16 @@ several times the live data ({@link Database#setRetainDuration(Duration)}).</p>
 <h3 id="interrupts">Interrupts</h3>
 
 <p>An interrupt of the calling thread never fails the database (bergdb 005-46). Three calls
-only wait, and an interrupt ends the wait: sync() throws a
-DbException, and the transaction stays committed; a Job's join() returns the job's
-status; and a transaction that waits to run again after a conflict throws a DbException,
-not run. maintain() ignores an interrupt in its parts and in its wait for commits, and
-ends on it only at a sync of a cut's table that waits, which it makes when the table is
-not yet durable: it throws a DbException (a StreamIoException whose cause is an
-InterruptedIOException), the parts that ran written and the cut made later; as the flag
-is kept through the call, a call made with the flag set ends at its first such sync
-(bergdb 028-90). Every other call ignores an interrupt until it is done. Either way, the
-thread's interrupt flag is set when the call returns or throws, if it was set before or
-during the call.</p>
+only wait, and an interrupt ends the wait: sync() throws a DbException, and the transaction
+stays committed; a Job's join() returns the job's status; and a transaction that waits to
+run again after a conflict throws a DbException, not run. maintain() ignores an interrupt in
+its parts and in its wait for commits, and ends on it only at a sync of a cut's table that
+waits, which it makes when the table is not yet durable: it throws a DbException (a
+StreamIoException whose cause is an InterruptedIOException), the parts that ran written and
+the cut made later; as the flag is kept through the call, a call made with the flag set ends
+at its first such sync (bergdb 028-90). Every other call ignores an interrupt until it is
+done. Either way, the thread's interrupt flag is set when the call returns or throws, if it
+was set before or during the call.</p>
 
 <h3 id="api">The API and its jar</h3>
 
@@ -576,11 +569,10 @@ type, such as a subclass; a reference cycle; nesting deeper than 16 levels; a st
 lone surrogate (see Strings); a stored value of more than 8 MiB (<a href="#limits">Limits</a>;
 DbObject alone takes up to 2^31 - 9 bytes, the largest Java array), counted before anything
 is copied, the message naming the place where the count passes it (bergdb 021-23). An object
-or an array that the object
-refers to twice is stored twice, and a get makes two equal ones: a stored object holds no
-references (bergdb 020-09, section 4.5), so an array of a thousand references to one array
-of 1 MB stores 1 GB. An array put at a key is stored as an object with the field "array", a
-primitive's wrapper with the field "p".</p>
+or an array that the object refers to twice is stored twice, and a get makes two equal ones:
+a stored object holds no references (bergdb 020-09, section 4.5), so an array of a thousand
+references to one array of 1 MB stores 1 GB. An array put at a key is stored as an object
+with the field "array", a primitive's wrapper with the field "p".</p>
 
 <p>A put of a large object needs heap for its copies while it runs: about 4 to 5 times the
 object's stored size, beside the object itself. With a heap of 4 GB, an object of 0.5 GB was
@@ -588,9 +580,8 @@ stored and one of 1.05 GB was not; with 5 GB it was (bergdb 020-24-12, U12-2). p
 WBuilder.put() convert the object at the call, so an OutOfMemoryError there fails only the
 call; an OutOfMemoryError in an rw(), whose action converts it, or in the transaction of
 any of them, fails the database, as any Error there does (<a href="#errors">Errors</a>).
-Either way
-the application should end its process. So keep an object's stored size below a fifth of
-the heap that the application leaves free.</p>
+Either way the application should end its process. So keep an object's stored size below a
+fifth of the heap that the application leaves free.</p>
 
 <p>A get is best effort: a stored field is matched to the class's field of its name; a value
 that fits the field's type is set exactly, else the nearest value (an integer clamped, never
@@ -677,15 +668,15 @@ stores a placeholder.</p>
 <h3 id="encryption">Encryption</h3>
 
 <p>BergDB has no encryption since release 2026.4. The releases up to 2026.3 could encrypt a
-database's
-stream with a crypto key (DatabaseBuilder.cryptoKey()), and that encryption is removed: it
-gave every write at one position of the stream the same keystream, in two databases with one
-key, in a copy written on beside the database, and after a crash cut the stream's tail, so one
-who saw both versions of the files could learn the data; and it did not keep the data from
-being changed (bergdb 020-24-07). To keep the data secret on disk, use full-disk encryption,
-such as FileVault on macOS, LUKS on Linux or BitLocker on Windows, or encrypt the values in
-the application before it puts them. start() refuses a database that an earlier release
-encrypted, and writes nothing; the release notes of 2026.4 say how to move its data.</p>
+database's stream with a crypto key (DatabaseBuilder.cryptoKey()), and that encryption is
+removed: it gave every write at one position of the stream the same keystream, in two
+databases with one key, in a copy written on beside the database, and after a crash cut the
+stream's tail, so one who saw both versions of the files could learn the data; and it did
+not keep the data from being changed (bergdb 020-24-07). To keep the data secret on disk,
+use full-disk encryption, such as FileVault on macOS, LUKS on Linux or BitLocker on Windows,
+or encrypt the values in the application before it puts them. start() refuses a database
+that an earlier release encrypted, and writes nothing; the release notes of 2026.4 say how
+to move its data.</p>
 
 <h3 id="dependencies">The package's dependencies</h3>
 

@@ -302,12 +302,12 @@ public final class DbObject extends DbValue {
     }
     
     /**
-     * Converts a Data Object to a DbObject, exactly (the package's
-     * {@linkplain bergdb.pub##objects Objects}; bergdb 020-09, section 4): a Data Object
-     * class stores its public, non-static, non-transient fields, each by its declared type; a
-     * null field is left out (absent); an array put at the top is wrapped in the field
-     * "array", a primitive, a wrapper or a String in the field "p". A DbObject is returned as
-     * it is. A byte[] is refused: a put stores it as it is, its bytes, not as an object.
+     * Converts a Data Object to a DbObject, exactly (the package's {@linkplain
+     * bergdb.pub##objects Objects}; bergdb 020-09, section 4): a Data Object class stores
+     * its public, non-static, non-transient fields, each by its declared type; a null field
+     * is left out (absent); an array put at the top is wrapped in the field "array", a
+     * primitive, a wrapper or a String in the field "p". A DbObject is returned as it is. A
+     * byte[] is refused: a put stores it as it is, its bytes, not as an object.
      *
      * @throws IllegalArgumentException  If 'object' is null or a byte[]; if it is not a Data
      *      Object, or a class it reaches is not (bergdb 020-09, section 3); if an array in it

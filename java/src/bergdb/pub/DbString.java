@@ -11,8 +11,8 @@ import bergdb.pubimp.ObjectFormat;
 /**
  * A string value: the type char 's', DbObject.STRING. Immutable. A string is Unicode text,
  * stored as well-formed UTF-8 (RFC 3629), as every string BergDB stores: one with a lone
- * surrogate is refused (bergdb 021-04; the package's
- * {@linkplain bergdb.pub##strings Strings}).
+ * surrogate is refused (bergdb 021-04; the package's {@linkplain bergdb.pub##strings
+ * Strings}).
  * 
  * @author Frans Lundberg
  */

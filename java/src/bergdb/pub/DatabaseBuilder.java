@@ -84,8 +84,8 @@ public interface DatabaseBuilder {
      * cache size depends on application code, the operating system and the JVM. What the
      * database must keep in memory, the nodes changed since its startup position, is never
      * evicted and may exceed the budget. It follows the startup distance, not the budget:
-     * about 2 to 3 times the startup distance of heap
-     * ({@link Database#setStartupDistanceInMb(int)}).</p>
+     * about 2 to 3 times the startup distance of heap ({@link
+     * Database#setStartupDistanceInMb(int)}).</p>
      *
      * <p>A budget below what the database must keep slows it down, by design: the database
      * is then over its budget all the time, each commit ends with a batch of eviction, and a
@@ -145,18 +145,16 @@ public interface DatabaseBuilder {
      * <p>A start may write to the stream: it completes a cut tail, as a crash leaves it, and
      * writes created.txt if it is missing, after its last check of what it reads, so a start
      * refused by a check of the stream writes nothing to the stream or created.txt (bergdb
-     * 028-70). On a full disk a start may therefore be refused,
-     * with a StreamIoException, or may work, and the database then fails at the first write
-     * that needs room (the package's {@linkplain bergdb.pub##errors Errors}; bergdb
-     * 020-24-08, U8-2).</p>
+     * 028-70). On a full disk a start may therefore be refused, with a StreamIoException,
+     * or may work, and the database then fails at the first write that needs room (the
+     * package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-08, U8-2).</p>
      *
      * <p>BergDB has no encryption since release 2026.4 (bergdb 020-28; the package's
      * {@linkplain bergdb.pub##encryption Encryption}). A database that an earlier release
      * encrypted, with a crypto key, is refused, and the start has opened, created and written
      * nothing: its created.txt names the key, and start() throws a VersioningStreamException,
      * a StreamFormatException, that says so; without its created.txt, start() reads the
-     * stream,
-     * whose first bytes read are not those of a BergDB stream, and throws a
+     * stream, whose first bytes read are not those of a BergDB stream, and throws a
      * StreamFormatException that names this case among the likely causes. Its data can be
      * moved with the earlier release, as the release notes of 2026.4 say.</p>
      *
@@ -174,31 +172,30 @@ public interface DatabaseBuilder {
      *             disk or with a stream file missing, throws the storage's exception, a
      *             StreamIoException, or a StreamFormatException for a damaged stream
      *             (the package's {@linkplain bergdb.pub##errors Errors}; bergdb 020-24-08,
-     *             U8-2); a StreamIoException also for a
-     *             file before a gap in the stream's files that is not the database's
-     *             (the package's {@linkplain bergdb.pub##files The files}; bergdb 028-66),
-     *             and for stream files and a
+     *             U8-2); a StreamIoException also for a file before a gap in the stream's
+     *             files that is not the database's (the package's {@linkplain
+     *             bergdb.pub##files The files}; bergdb 028-66), and for stream files and a
      *             created.txt of two databases, created.txt naming another database ID than
-     *             the first stream file's (bergdb 028-81), and the start has then deleted and
-     *             written nothing.
-     *             A StreamFormatException also if the stream is not a BergDB stream, or is
-     *             damaged where the start reads it first: the magic bytes of its last meta
-     *             block, one of the blocks written at every 200,000 bytes of the stream, so in
-     *             a database of less than 200 kB its first bytes; or if an earlier release
-     *             encrypted it (above). The message names the likely causes, and the start
-     *             has written nothing (bergdb 005-33, 005-40, 020-28).
-     *             A VersioningStreamException, a StreamFormatException, also if the database
-     *             holds an index of BergDB 2026.3 and before: such a database does not start,
-     *             and is made again from its data (the package's
+     *             the first stream file's (bergdb 028-81), and the start has then deleted
+     *             and written nothing. A StreamFormatException also if the stream is not a
+     *             BergDB stream, or is damaged where the start reads it first: the magic
+     *             bytes of its last meta block, one of the blocks written at every 200,000
+     *             bytes of the stream, so in a database of less than 200 kB its first
+     *             bytes; or if an earlier release encrypted it (above). The message names
+     *             the likely causes, and the start has written nothing (bergdb 005-33,
+     *             005-40, 020-28). A VersioningStreamException, a StreamFormatException,
+     *             also if the database holds an index of BergDB 2026.3 and before: such a
+     *             database does not start, and is made again from its data (the package's
      *             {@linkplain bergdb.pub##objects Objects}; bergdb 020-08). And a
      *             VersioningStreamException, this release not opening it and the start, as
      *             create() on its directory, changing no file, if an earlier release wrote
      *             the database: one before 2026.6 (meta blocks of version 154; the message
-     *             names release 2026.5), whose data is read with that release and put into a
-     *             new database with this one, as the release notes say (bergdb 024-26, U26-8;
-     *             028-15, 028-30); or release 2026.6 (meta blocks of version 155, records of
-     *             format 8; the message names release 2026.6), which has no upgrade path and
-     *             which release 2026.6 still opens (bergdb 031-06, A3; 028-67).
+     *             names release 2026.5), whose data is read with that release and put into
+     *             a new database with this one, as the release notes say (bergdb 024-26,
+     *             U26-8; 028-15, 028-30); or release 2026.6 (meta blocks of version 155,
+     *             records of format 8; the message names release 2026.6), which has no
+     *             upgrade path and which release 2026.6 still opens (bergdb 031-06, A3;
+     *             028-67).
      * @throws DatabaseNotCreatedException
      *             If the database's creation did not complete: a crash, as a power loss,
      *             while it was created left a part of it, and no data. The start has written

@@ -11,15 +11,15 @@ import bergdb.pub.util.SyncLevel;
  * its lookup time (setLookupTime()).
  *
  * <p>A connection is used by one thread at a time, and each thread uses its own, the one
- * that {@link Database#connection()} gives it: the package's
- * {@linkplain bergdb.pub##threads Threads} says what a call from a second thread does.</p>
+ * that {@link Database#connection()} gives it: the package's {@linkplain
+ * bergdb.pub##threads Threads} says what a call from a second thread does.</p>
  *
  * <p>A key is a path such as "/notes/a.txt", of at most 111 bytes as stored, and a value a
  * String, a byte[] or an object of a Data Object class, which a put stores exactly and a get
  * converts best effort. The rules are the package's {@linkplain bergdb.pub##keys Keys}
- * (also what a key costs), {@linkplain bergdb.pub##limits Limits},
- * {@linkplain bergdb.pub##strings Strings}, {@linkplain bergdb.pub##objects Objects} and
- * {@linkplain bergdb.pub##null Null and absent fields}.</p>
+ * (also what a key costs), {@linkplain bergdb.pub##limits Limits}, {@linkplain
+ * bergdb.pub##strings Strings}, {@linkplain bergdb.pub##objects Objects} and {@linkplain
+ * bergdb.pub##null Null and absent fields}.</p>
  *
  * <p>After a DbFailedException, or an Error such as an OutOfMemoryError, the application
  * should end its process: the database, or its environment, has failed (the package's
@@ -82,11 +82,12 @@ public interface Connection extends ReadInterface {
      * <p>A call to this method undoes the effect of a previous call to freezeLookupTime(),
      * and a later call to freezeLookupTime() undoes this one's (bergdb 018-04, Q2).</p>
      *
-     * <p>A lookup time before the first available lookup time cannot be read, also by a read
-     * that has already started, once reclaim has cut old data: the read throws
-     * LookupTimeNotAvailableException, and a later lookup time is the way out
-     * ({@link Database#getFirstAvailableLookupTime()} says when). A reader that needs a state
-     * older than the retain duration must not rely on it staying available.</p>
+     * <p>A lookup time before the first available lookup time cannot be read: the read
+     * throws LookupTimeNotAvailableException. This can happen to a read that has already
+     * started, and to later reads with the same lookup time, when the database reclaims old
+     * data ({@link Database#getFirstAvailableLookupTime()} says when). A reader that needs a
+     * state older than the retain duration must not rely on it staying available; it can
+     * catch the exception and retry with a later time.</p>
      *
      * @param lookupTime
      *            The database time to use for read operations. Use
@@ -157,8 +158,8 @@ public interface Connection extends ReadInterface {
      * byte[]; for a Data Object class, a new object of the class, made by its public
      * no-argument constructor, with each stored field that the class has converted to its
      * field's type, best effort, and the others as the constructor set them (the package's
-     * {@linkplain bergdb.pub##objects Objects} and
-     * {@linkplain bergdb.pub##null Null and absent fields}; bergdb 020-09).
+     * {@linkplain bergdb.pub##objects Objects} and {@linkplain bergdb.pub##null Null and
+     * absent fields}; bergdb 020-09).
      *
      * <p>A primitive class or its wrapper, such as int.class or Integer.class, reads the
      * field "p" of the stored object, where a put of a wrapper stores it, and an array class
@@ -442,7 +443,7 @@ public interface Connection extends ReadInterface {
      * deleted since t, until the first available lookup time passes t: then an iterator
      * throws LookupTimeNotAvailableException from hasNext() or next().
      *
-     * <p>A read for freezeLookupTime(), as get() is. A scan does not change
+     * <p>A read for freezeLookupTime(), as that method says. A scan does not change
      * transactionInfo(), which describes get() and exists() only.</p>
      *
      * @param indexName
