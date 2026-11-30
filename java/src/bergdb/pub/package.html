@@ -178,7 +178,7 @@ the JVM's maximum heap, so give each a budget that leaves room for the others
 <li>A transaction is written to storage soon after it returns; sync() waits until it is
 durable, and so does close().</li>
 <li>A long key costs many times its length in the stream and in memory, as a key is stored
-as a path of nodes, one for each 7 bytes: keep keys short ({@link Connection}, "Keys"). A key
+as a path of nodes, one for each 7 bytes: keep keys short (<a href="#keys">Keys</a>). A key
 has at most 111 bytes (<a href="#limits">Limits</a>).</li>
 <li>A Connection is for one thread: db.connection() gives each thread its own, the same object
 at each call in the thread, and is the one to use; db.newConnection() makes another, for a
@@ -211,7 +211,8 @@ settings, maintain() and indexes.</li>
 <li>{@link IndexBuilder} and {@link UseIndexBuilder}: define a user index, and scan it.</li>
 <li>{@link UsePrimaryBuilder}: list the keys of a directory.</li>
 <li>{@link Time}: a time of the database's clock.</li>
-<li>The rules below: <a href="#limits">Limits</a>, <a href="#threads">Threads</a>,
+<li>The rules below: <a href="#keys">Keys</a>, <a href="#limits">Limits</a>, <a
+href="#threads">Threads</a>,
 <a href="#errors">Errors</a>, <a href="#durability">What a crash keeps</a>,
 <a href="#files">The files and the directory</a>, <a href="#interrupts">Interrupts</a>,
 <a href="#api">The API and its jar</a>,
@@ -221,6 +222,37 @@ settings, maintain() and indexes.</li>
 </ul>
 
 <h2 id="rules">The rules in full</h2>
+
+<h3 id="keys">Keys</h3>
+
+<p>A key starts with '/', has at least one more character, does not end with '/', and has no
+"//" and no lone surrogate (bergdb 015-49); every call that takes a key refuses another key,
+and null, with IllegalArgumentException. A put or a delete refuses a key of more than 111
+bytes as stored, its UTF-8 and one byte more for each '/' (<a href="#limits">Limits</a>;
+bergdb 024-17, L2); {@link Limits#keyBytes(String)} counts them and
+{@link Limits#checkKey(String)} checks a key before a call. A key's suffix decides what may be
+put at it (<a href="#objects">Objects</a>).</p>
+
+<p>A key is stored as a path of key nodes, one for each 7 bytes of the key as stored, so a
+key costs stream bytes, memory and time in proportion to its length, many times what a value
+of that length costs. Keys share key nodes by their starts of 7, 14 and 21 bytes: a start
+that no other key has, the whole key included when it has exactly 7, 14 or 21 bytes, costs a
+key node of its own, about 226 bytes of heap while in memory, so one byte more or less of a
+key or of a common prefix can add or save a key node a key. Keep keys short, put large data
+in values, and let keys that are written together share their start.</p>
+
+<p>Measured: in a test of 200,000 keys, each with a String value of 11 bytes, written 1,000
+to a transaction, a key of 13 bytes took about 70 bytes of the stream, a key of 114 bytes
+whose first 100 differ from key to key about 1,200 to 1,400 bytes, and keys of 120 bytes that
+shared their first 109 about 190 (bergdb 020-24-13, U13-1). With empty values and every node
+in memory, a million keys that shared their starts took about 130 bytes of heap a key (127
+at ten million), keys of 7 bytes 356, and random keys, put in random order, 181 at 6 bytes
+and 1,305 at 36 bytes, such as UUIDs (bergdb 024-08, sections 5 and 7). With a cache budget
+below the data ({@link DatabaseBuilder#cacheSizeInMb(int)}) the heap stays near the budget
+whatever the keys, and the nodes cost stream bytes and time instead: 3 million keys of 32
+random hex digits, put in random order, wrote 819 bytes of the stream a put and read 5.6
+nodes from the stream a get, and a put took 4.6 times as long, against 226 bytes and 1.2
+nodes for keys that shared their start (bergdb 024-08, section 8).</p>
 
 <h3 id="limits">Limits</h3>
 

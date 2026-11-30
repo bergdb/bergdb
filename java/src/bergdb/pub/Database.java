@@ -218,12 +218,13 @@ public interface Database extends AutoCloseable {
     public Duration getRetainDuration();
 
     /**
-     * <p>Sets the retain duration of the database: the time for which earlier states of the
-     * database should stay available for lookups. A new database keeps old states forever
-     * (Duration.MAX) until this method is called. Duration.MAX is a valid setting: it keeps
-     * old states available forever, and the stream then grows without bound, also when data
-     * is deleted. The retain duration can be decreased later, also while the database is
-     * running.</p>
+     * <p>Sets the retain duration: the time for which earlier states of the database should
+     * stay available for lookups. A new database keeps old states forever (Duration.MAX)
+     * until this method is called. Duration.MAX is a valid setting: old states stay available
+     * forever, and the stream grows without bound, also when data is deleted. The retain
+     * duration can be decreased later, also while the database is running. After an
+     * increase, the duration available for lookups grows until it equals or exceeds the
+     * setting; getFirstAvailableLookupTime() gives the span available now.</p>
      *
      * <p>The value is kept in the stream ("Settings" in the class comment; bergdb 015-87), so
      * it need not, and cannot, be given to the DatabaseBuilder. The new value is in force when
@@ -232,27 +233,20 @@ public interface Database extends AutoCloseable {
      * before it is durable (sync()) can undo it: the restart then has the value before the
      * call, and reclaim cuts by that value (bergdb 020-24-06, U6-3).</p>
      *
-     * <p>If the retain duration is increased, the duration available for lookups increases
-     * until it equals or exceeds the retain duration set. getFirstAvailableLookupTime() gives
-     * the time span available for lookups now.</p>
+     * <p>A finite duration makes the database reclaim stream space: it rewrites the live
+     * values stored in the front of the stream, and then cuts the front (bergdb 027-13). This
+     * costs writes and space. With the default settings and a short duration (measured
+     * 2026-10-13, bergdb 011-04, "Level 3 cost"), the write efficiency (user bytes divided by
+     * stream bytes written) is 23 to 38 percent lower than without reclaim, and the stream
+     * kept is several times the data accessible within the duration (store efficiency 0.09
+     * to 0.75, by value size and update pattern); less for a long duration.</p>
      *
-     * <p>A finite duration makes the database reclaim stream space: it rewrites live values
-     * that are stored in the front of the stream, and then cuts the front. This costs writes
-     * and space. Measured with the default settings (2026-10-13, see bergdb 011-04, "Level 3
-     * cost"): when the duration is short, the write efficiency (user bytes divided by stream
-     * bytes written) is 23 to 38 percent lower than without reclaim, and the stream kept is
-     * several times the data accessible within the duration (store efficiency 0.09 to 0.75,
-     * depending on value size and update pattern). The cost is lower for a long duration.</p>
-     *
-     * <p>Reclaim works in iterations, not as the duration passes (bergdb 011-04): one
-     * begins at
-     * a commit when the stream has grown by more than twice the startup distance
-     * (getStartupDistanceInMb()) since the last one began, and a quarter of the duration has
-     * passed since then. At the commits that follow, it rewrites the live values stored
-     * before its cut point, a part at each, at most a quarter of what the stream has grown
-     * by since it began. When it has rewritten them all, its end is older than the retain
-     * duration and the startup section has moved past it, the stream is cut at its cut point
-     * and getFirstAvailableLookupTime() moves; until then every earlier state stays
+     * <p>Reclaim works in iterations at commits, not as the duration passes (bergdb 027-13,
+     * sections 1 and 1.2; 011-04): one begins when the stream has grown by more than twice
+     * the startup distance (getStartupDistanceInMb()) and a quarter of the duration has
+     * passed since the last one began, and it cuts the stream, which moves
+     * getFirstAvailableLookupTime(), once it has rewritten the live values before its cut
+     * point and its end is older than the duration; until then every earlier state stays
      * readable. So however short the duration, nothing is cut before the stream has grown by
      * about four times the startup distance in a small database, after about 200 MB of puts
      * with the default 50 MB and 20 to 30 MB with 5 MB (measured, bergdb 020-24-03, U3-9),
@@ -260,16 +254,14 @@ public interface Database extends AutoCloseable {
      * smaller startup distance cuts sooner. A database that is not written to does none of
      * this by itself; maintain() lets the application ask for it (bergdb 024-32).</p>
      *
-     * <p>What stays on disk follows from that (bergdb 020-24-06, U6-2): the stream from the
-     * last cut point on, which is where the iteration before the cut one began. That is
-     * about the stream written within the retain duration plus that of one or two
-     * iterations, and an iteration spans at least twice the startup distance, the stream of a
-     * quarter of the duration, and four times the live data, which it rewrites at a quarter
-     * of the stream's growth. Measured with small values and 3 s retained: 22 to 31 MB at a
-     * startup distance of 5 MB and 3.5 MB of stream a second; about 100 MB at 50 MB and that
-     * rate; 200 to 340 MB at 50 MB and 35 MB a second; 750 to 1,100 MB with a million live
-     * keys (92 MB of puts). So the retain duration bounds what stays readable, not the size
-     * on disk, and a smaller startup distance keeps less.</p>
+     * <p>So the retain duration bounds what stays readable, not the size on disk (bergdb
+     * 020-24-06, U6-2): the stream kept is about the stream written within the duration plus
+     * that of one or two iterations, and an iteration spans at least twice the startup
+     * distance, the stream of a quarter of the duration and four times the live data.
+     * Measured with small values and 3 s retained: 22 to 31 MB at a startup distance of 5 MB
+     * and 3.5 MB of stream a second; about 100 MB at 50 MB and that rate; 200 to 340 MB at
+     * 50 MB and 35 MB a second; 750 to 1,100 MB with a million live keys (92 MB of puts). A
+     * smaller startup distance keeps less.</p>
      *
      * @param duration
      *            The duration for which earlier states stay available for lookups.
@@ -288,45 +280,41 @@ public interface Database extends AutoCloseable {
     public int getStartupDistanceInMb();
 
     /**
-     * <p>Sets the startup distance, the target size of the startup section: the part of the
-     * stream that a start reads (bergdb 005-49), while the database runs (bergdb 005-53).
-     * A new database has 50 MB. This method is the only way to set another: call it right
-     * after start(), also the start that creates the database; DatabaseBuilder has no method
-     * for it (bergdb 028-13). The value is clamped to 5 to 1000 MB, and
-     * getStartupDistanceInMb() then gives the value set. The new setting is in force when
-     * the method returns. It is kept in the stream ("Settings" in the class comment), with a
-     * small transaction of the database's own (a KV of 4 bytes), as the setting the database
-     * was created with is; a call with the setting in force writes nothing. Like any
-     * transaction, it is written to storage soon after the method returns, and a crash
-     * before it is durable (sync()) can undo it: the restart then has the setting before
-     * the call (bergdb 020-24-06, U6-3).</p>
+     * <p>Sets the startup distance, the target size of the startup section, the part of the
+     * stream that a start reads (bergdb 005-49), while the database runs (bergdb 005-53). A
+     * new database has 50 MB; this method is the only way to set another, right after
+     * start(), also the start that creates the database (bergdb 028-13). The value is
+     * clamped to 5 to 1000 MB, and getStartupDistanceInMb() then gives the value set. The new
+     * setting is in force when the method returns. It is kept in the stream ("Settings" in
+     * the class comment), with a small transaction of the database's own (a KV of 4 bytes),
+     * as the setting the database was created with is; a call with the setting in force
+     * writes nothing. Like any transaction, it is written to storage soon after the method
+     * returns, and a crash before it is durable (sync()) can undo it: the restart then has
+     * the setting before the call (bergdb 020-24-06, U6-3).</p>
      *
      * <p>The startup section follows the setting as transactions are committed: after a
-     * decrease, each commit writes more of the index, in proportion to its size, and no
-     * commit writes the whole of it; the section is near the new setting after stream of
-     * about 1.4 times the index changed since the startup position (bergdb 007-06, 007-07).
-     * Without commits it does not move. After an increase, commits write less of the index
-     * until the section has grown to the setting. A larger distance writes fewer bytes a put
-     * and starts more slowly. With a finite retain duration it also paces reclaim: a larger
-     * distance cuts later and keeps more on disk (setRetainDuration(); bergdb 020-24-06,
-     * U6-2).</p>
+     * decrease each commit writes more of the index, in proportion to its size, never the
+     * whole of it, and the section is near the new setting after stream of about 1.4 times
+     * the index changed since the startup position; after an increase commits write less of
+     * it until the section has grown to the setting; without commits it does not move
+     * (bergdb 007-06, 007-07). A larger distance writes fewer bytes a put and starts more
+     * slowly, and with a finite retain duration it cuts later and keeps more on disk
+     * (setRetainDuration(); bergdb 020-24-06, U6-2).</p>
      *
-     * <p>A small startup distance can decrease database startup time, while a larger
-     * startup distance can improve the overall database performance. For a low-end PC with
-     * 0.5 GB of RAM, a value of 5 is reasonable, while a database of 10 million keys or more
-     * may use 200 to 1000 (bergdb 005-38). At the default, 50, startup took about 0.6 s with
-     * 100,000 keys of 1000-byte values and 1.4 s with 1 million keys of 100-byte values,
-     * written by single puts, with the stream in the operating system's file cache, on a
-     * fast SSD (measured 2026-10-13, before eviction; bergdb 011-04). A start's time grows
-     * with the transactions it reruns and the index nodes it reads, so with more keys: with
-     * 10 to 50 million keys of small values, a warm start takes about 62 to 104 ms a
-     * megabyte of its startup section, 3 to 5 s at 50 (bergdb 006-19, 007-05); measure a
-     * start with your own data. A start reruns each transaction of its startup section
-     * whole, so a transaction larger than the startup distance makes every start read all
-     * of it, also after small transactions after it, until about twice the startup distance
-     * has been written after it: at a startup distance of 5, after one transaction of 200 MB
-     * a start took 2.7 to 3.1 s, and 0.07 s once 10 MB more had been written (bergdb
-     * 020-24-13, U13-7).</p>
+     * <p>A small startup distance can shorten a start, while a larger one can improve the
+     * overall performance: 5 is reasonable for a low-end PC with 0.5 GB of RAM, 200 to 1000
+     * for a database of 10 million keys or more (bergdb 005-38). At the default, 50, a start
+     * took about 0.6 s with 100,000 keys of 1000-byte values and 1.4 s with 1 million keys of
+     * 100-byte values, written by single puts, with the stream in the operating system's file
+     * cache, on a fast SSD (measured 2026-10-13, before eviction; bergdb 011-04). A start's
+     * time grows with the transactions it reruns and the index nodes it reads, so with more
+     * keys: with 10 to 50 million keys of small values, a warm start takes about 62 to 104 ms
+     * a megabyte of its startup section, 3 to 5 s at 50 (bergdb 006-19, 007-05); measure a
+     * start with your own data. A start reruns each transaction of its startup section whole,
+     * so a transaction larger than the startup distance makes every start read all of it
+     * until about twice the startup distance has been written after it: at a startup
+     * distance of 5, after one transaction of 200 MB a start took 2.7 to 3.1 s, and 0.07 s
+     * once 10 MB more had been written (bergdb 020-24-13, U13-7).</p>
      *
      * <p>The startup distance, not the cache budget (DatabaseBuilder.cacheSizeInMb()), sets
      * the heap that a database needs. What the database must keep in memory, the index
@@ -335,12 +323,11 @@ public interface Database extends AutoCloseable {
      * startup distance of heap above what the running database needs, whatever the budget
      * (bergdb 019-45). A new user's catalogue of 2 million objects, 4.9 GB of stream, with a
      * budget of 4 MB (bergdb 020-24-04, U4-2): at the default 50, the heap held 110 to 160 MB
-     * after a start; the start failed with an OutOfMemoryError in a heap of 256 MB and ran in
-     * 384 MB. At 5, it held 21 to 42 MB and ran in 96 MB. So for a small heap set a small
-     * startup distance; the budget comes on top of what must be kept. A start reads the
-     * stream's setting, so a database that is to run in a small heap gets its small setting
-     * right after the start that creates it, and keeps it. The write buffer comes on top of
-     * both (the class comment, "What a started database holds").</p>
+     * after a start, and the start failed with an OutOfMemoryError in a heap of 256 MB and
+     * ran in 384 MB; at 5, it held 21 to 42 MB and ran in 96 MB. So for a small heap set a
+     * small startup distance, right after the start that creates the database, as a start
+     * reads the stream's setting; the budget and the write buffer (the class comment) come
+     * on top of what must be kept.</p>
      *
      * @param startupDistanceInMb  The startup distance in megabytes (mega = 1000000),
      *     clamped to 5 to 1000.
@@ -359,20 +346,19 @@ public interface Database extends AutoCloseable {
     /**
      * <p>Sets the cache size indicator in MB, the budget of the database's cache, while the
      * database runs (bergdb 005-52), as {@link DatabaseBuilder#cacheSizeInMb(int)} does at
-     * start, clamped the same way. The new budget is in force when the method returns. After
-     * a decrease the database evicts what it holds above the budget in batches of at most
-     * 2 ms, which this call and the database's commits and reads start, until the memory it
-     * holds is at most the budget, also if no call follows; reads may wait for a batch
-     * meanwhile, at most 2 ms each. A commit's own reads of the keys it writes do not wait,
-     * and the commit runs one batch at its end (bergdb 005-52); the memory held may rise by
-     * what those reads load until then. What the database must keep in memory is never
-     * evicted and may exceed the budget, as DatabaseBuilder.cacheSizeInMb() says. After an
-     * increase, the cache grows as data is read.</p>
+     * start, clamped the same way; the new budget is in force when the method returns. After
+     * a decrease the database evicts what it holds above the budget, in batches of at most
+     * 2 ms that this call and the database's commits and reads start, until it holds at most
+     * the budget, also if no call follows. Meanwhile a read may wait for a batch, at most
+     * 2 ms each; a commit's own reads of the keys it writes do not wait, and the commit runs
+     * one batch at its end, so the memory held may rise by what those reads load until then.
+     * What the database must keep in memory is never evicted and may exceed the budget, as
+     * DatabaseBuilder.cacheSizeInMb() says. After an increase, the cache grows as data is
+     * read.</p>
      *
-     * <p>The setting is for this run only: it changes no byte of the stream, so it is not
-     * kept there ("Settings" in the class comment), and a restart takes the builder's value,
-     * or its default. After stop() the method only sets the value, which getCacheSizeInMb()
-     * then gives; it evicts nothing.</p>
+     * <p>The setting is for this run only ("Settings" in the class comment): a restart takes
+     * the builder's value, or its default. After stop() the method only sets the value,
+     * which getCacheSizeInMb() then gives; it evicts nothing.</p>
      *
      * @param cacheSizeInMb  The cache size indicator in megabytes (mega = 1000000).
      */
@@ -384,18 +370,16 @@ public interface Database extends AutoCloseable {
      *
      * <p>Before reclaim's first cut, so always in a database whose retain duration was never
      * finite, it is Time.units(0), 1970-01-01 00:00:00 UTC: every state is readable (bergdb
-     * 020-24-06, U6-7). It moves only when reclaim decides a cut, which it does at a commit
-     * when the retain duration is finite (setRetainDuration() says when): without commits it
-     * stays, also over a restart, and states older than the retain duration stay readable
-     * meanwhile. The commits include the database's own for the user indexes, which run in
-     * the background: the steps of an index's build (IndexBuilder) and of the removal of a
-     * deleted index's entries (deleteIndex()), which a stop ends and the next start resumes
-     * if they had not ended (bergdb 028-83). While such a job runs, the time can move with
-     * no commit of the application's: between a read of it and a close(), and right after a
-     * start.</p>
+     * 020-24-06, U6-7). It moves only when reclaim decides a cut, at a commit when the
+     * retain duration is finite (setRetainDuration()): without commits it stays, also over a
+     * restart, and states older than the retain duration stay readable meanwhile. The commits
+     * include the database's own for the user indexes, in the background: the steps of an
+     * index's build (IndexBuilder) and of the removal of a deleted index's entries
+     * (deleteIndex()), which a stop ends and the next start resumes if they had not ended
+     * (bergdb 028-83). So the time can move with no commit of the application's, as between a
+     * read of it and a close(), and right after a start.</p>
      *
-     * <p>Within a run, the time only moves forward. A restart after a crash can give an
-     * earlier
+     * <p>Within a run, the time only moves forward. A restart after a crash can give an earlier
      * time (bergdb 020-24-06, U6-4): reclaim moves the time when it decides a cut, and cuts
      * the stream only when the record of that decision is durable; a crash before then can
      * lose that record, and the stream is then as it was: the restart gives the time before
@@ -419,7 +403,7 @@ public interface Database extends AutoCloseable {
      * "maintenance should be performed while doing other operations on the database, so the
      * user explicitly calling maintain() should be optional, not a requirement on the user
      * that she must call maintain."</p>
-     * 
+     *
      * <p>What it is for: a database that is not used does no work by itself, so with a
      * finite retain duration (setRetainDuration()) the stream space of deleted and
      * overwritten data comes back only as the application commits more. An application that
@@ -427,15 +411,13 @@ public interface Database extends AutoCloseable {
      * idle, to have the space back without writes of its own. The calls rewrite the live
      * data once, in parts, and the space comes back once the retain duration has passed
      * since that pass ended. A pass costs about the live data that it rewrites, not the
-     * stream: a part's cost is what its record writes and a quarter of what its step reads,
-     * and data deleted before the pass is not read again, so a pass takes about the live
-     * data divided by the budget's bytes in calls, at most about getStreamSize() divided by
-     * them; after a mass delete a few calls do it, and the calls after them mostly wait for
-     * the cut (bergdb 031-08, UA-4: 5 to 13 calls of maintain(100) wrote, where
-     * getStreamSize() divided by 100 kB gave 77 to 563). Calls after the cut do little or
-     * nothing until the application writes again. With the retain duration forever (the
-     * default) there is nothing to do.</p>
-     * 
+     * stream, so it takes about the live data divided by the budget's bytes in calls, at most
+     * about getStreamSize() divided by them; after a mass delete a few calls do it, and the
+     * calls after them mostly wait for the cut (bergdb 027-13, section 1.10; 031-08, UA-4: 5
+     * to 13 calls of maintain(100) wrote, where getStreamSize() divided by 100 kB gave 77 to
+     * 563). Calls after the cut do little or nothing until the application writes again.
+     * With the retain duration forever (the default) there is nothing to do.</p>
+     *
      * <p>What a later write costs: a call made after any write of the application's, one put
      * of a byte among them, begins a new pass when no earlier one runs or waits for its cut,
      * and the calls that follow rewrite the whole live data again, in parts within each
@@ -445,45 +427,39 @@ public interface Database extends AutoCloseable {
      * same before and after (bergdb 028-75). So the calls are worth making after the
      * application has deleted or overwritten much data, not as a routine after each small
      * write. A call does not tell how much it gave back.</p>
-     * 
-     * <p>A pass's cut needs a meta block of the stream after the pass's start, and the
-     * stream has one every 200,000 bytes; when none has come by the time the cut is due, a
-     * call writes up to the next one (a part of up to 200 kB). So the calls keep at least
-     * about 200 kB after a pass that ends so: a database whose stream is smaller grows to
-     * about 200 kB by them, also a new or nearly empty one (a new database with no value,
-     * 704 bytes, keeps 199,728 bytes after four calls; bergdb 028-83; 031-08, UA-8).</p>
-     * 
-     * <p>The budget is an indication of the work allowed in the call, in cost units: a unit
-     * is about the work of writing 1 kB to the stream. It is clamped to 100 to 100,000. The
-     * database may use less than the budget, or none, depending on its state, and may go
-     * past it by one part's work: the call runs parts while it has used less than the
-     * budget, and a part is never split. Most parts are small, but a part's step copies
-     * whole values, the last of them whatever its size, up to a value's largest, 8 MiB
-     * (Limits, L4), and a part that writes the index nodes that wait in memory writes those
-     * of at least one whole transaction. So the budget bounds the number of parts in a call,
-     * not the bytes that a call writes: one call of the least budget, about 100 kB, can write
-     * a whole value of 8 MiB beyond it (bergdb 031-08, UA-5: 8,462,864 bytes in one call of
-     * maintain(100)). How the cost is counted may change between releases.
-     * The work runs in parts, each a transaction of the database's own, with its own time and
-     * one record, as a commit has (bergdb 031-06): a commit waits for the part that runs, and
-     * reads go on.</p>
-     * 
+     *
+     * <p>The calls keep at least about 200 kB of stream, a meta block distance, as a pass's
+     * cut needs a meta block after the pass's start: a smaller database, also a new or nearly
+     * empty one, grows to about 200 kB by them (a new database with no value, 704 bytes, keeps
+     * 199,728 bytes after four calls; bergdb 027-13, section 1.10, M5; 028-83; 031-08,
+     * UA-8).</p>
+     *
+     * <p>The budget is the work allowed in the call, in cost units of about the work of
+     * writing 1 kB to the stream, clamped to 100 to 100,000; how the cost is counted may
+     * change between releases. The call runs parts while it has used less than the budget
+     * and never splits one, so it may use less than the budget, or none, and may go past it
+     * by one part's work: a part copies whole values, up to a value's largest, 8 MiB (Limits,
+     * L4), or writes the index nodes that wait in memory, those of at least one whole
+     * transaction. So the budget bounds the number of parts in a call, not the bytes that a
+     * call writes: one call of maintain(100), about 100 kB, wrote 8,462,864 bytes (bergdb
+     * 027-13, section 1.10; 031-08, UA-5). Each part is a transaction of the database's own,
+     * with its own time and one record, as a commit has (bergdb 031-06): a commit waits for
+     * the part that runs, and reads go on.</p>
+     *
      * <p>How long a call takes (bergdb 031-04, Q9; 031-08, UA-7). The call gives way to
      * commits: before each part, and again once it holds the database's write lock, it waits
-     * while another thread's commit waits for that lock, and goes on when none does. So a
-     * commit waits for at most one part of the call, and the call itself waits as long as
-     * commits come without a pause: beside threads that commit without a pause, a call may
-     * not return until they pause or the database stops (in bergdb 031-08, no call of
-     * maintain(100) returned in 10 s beside 8 threads that committed without a pause, where
-     * 33 million returned with none). An interrupt does not end that wait (the package's
-     * {@linkplain bergdb.pub##interrupts Interrupts}). What a caller can rely on: the call
-     * returns once it has used its budget or has
-     * nothing more to do, counting only the moments when no commit waits; it holds no lock
-     * while it waits. Its time has no bound while commits come without a pause: call it
-     * when the application is idle, as above, from a thread whose wait holds up no other
-     * work, and never inside an rw() action, which then lasts as long as the call and may
-     * outlive the retain duration (Connection.rw(); bergdb 010-R7; 031-08, UA-3).</p>
-     * 
+     * while another thread's commit waits for that lock. So a commit waits for at most one
+     * part of the call, and the call returns once it has used its budget or has nothing more
+     * to do, counting only the moments when no commit waits; it holds no lock while it waits.
+     * Beside threads that commit without a pause its time has no bound: it may not return
+     * until they pause or the database stops (in bergdb 031-08, no call of maintain(100)
+     * returned in 10 s beside 8 such threads, where 33 million returned with none), and an
+     * interrupt does not end that wait (the package's
+     * {@linkplain bergdb.pub##interrupts Interrupts}). So call it when the application is
+     * idle, from a thread whose wait holds up no other work, and never inside an rw() action,
+     * which then lasts as long as the call and may outlive the retain duration
+     * (Connection.rw(); bergdb 010-R7; 031-08, UA-3).</p>
+     *
      * @param budget  The work allowed in this call, in cost units of about 1 kB written.
      * @throws IllegalDbStateException  If the database is stopping or stopped, as a
      *     transaction does; also when the stop comes during the call, which then ends, the
@@ -501,20 +477,18 @@ public interface Database extends AutoCloseable {
     public void maintain(int budget);
     
     /**
-     * The size of the stream kept, in bytes: from the first position that reclaim has not cut
-     * to the stream's end (bergdb 031-04). Exact, and free to call. The storage may hold a
-     * little more: a file storage drops whole files, and the files of a cut that reclaim has
-     * decided go only once the stream is durable past the record that decided it, at a later
-     * transaction's commit or maintain() call, or at the next start, not at a sync(); a
-     * database stopped or idle after that record keeps them until then, up to the stream of
-     * an iteration of reclaim (bergdb 031-08, UA-1 and UB-1). Which commit makes the cut
-     * follows the write buffer's timing, so the files on disk can differ between runs of the
-     * same actions while the stream, and this size, are the same. With a finite retain
-     * duration it holds the live data, the states that the duration keeps readable, and what
-     * reclaim has not yet given back; in a database not written to for longer than the retain
-     * duration, what it holds beyond the live data is what maintain() can give back, and
-     * after maintain()'s calls at least about 200 kB, also in a new or nearly empty database
-     * (maintain()).
+     * Returns the size of the stream kept, in bytes: from the first position that reclaim has
+     * not cut to the stream's end (bergdb 031-04). Exact, and free to call. The files on disk
+     * may hold more, up to the stream of an iteration of reclaim: the files of a cut that
+     * reclaim has decided go once the stream is durable past the record that decided it, at
+     * a later commit, maintain() call or start, not at a sync(), so a database stopped or
+     * idle after that record keeps them, and the files can differ between runs of the same
+     * actions while the stream and this size are the same (bergdb 027-13, section 1.7;
+     * 031-08, UA-1 and UB-1). With a finite retain duration the size holds the live data, the
+     * states that the duration keeps readable, and what reclaim has not yet given back; in a
+     * database not written to for longer than the retain duration, what it holds beyond the
+     * live data is what maintain() can give back, and after maintain()'s calls at least
+     * about 200 kB, also in a new or nearly empty database (maintain()).
      */
     public long getStreamSize();
 

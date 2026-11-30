@@ -114,7 +114,8 @@ public final class Limits {
      * written: key replace puts a time of as many digits in its place.
      *
      * @param key  A key: it starts with '/', has at least one more character, does not end
-     *     with '/', and has no "//" and no lone surrogate (Connection, "Keys").
+     *     with '/', and has no "//" and no lone surrogate (the package's {@linkplain
+     *     bergdb.pub##keys Keys}).
      * @return  The key's bytes as stored; a put() or delete() of the key throws if it is more
      *     than MAX_KEY_BYTES.
      * @throws IllegalArgumentException  If the key is null or of a bad form, with the message

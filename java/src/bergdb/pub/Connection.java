@@ -6,53 +6,20 @@ import bergdb.pub.util.LookupTimeNotAvailableException;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * A connection to a Database, used by one thread at a time (below): it gets with
- * get() and exists(), puts with put(), delete() and w(), runs read-write transactions with
- * rw(), and scans with usePrimary() and useIndex(), at its lookup time (setLookupTime()).
+ * A connection to a Database: it gets with get() and exists(), puts with put(), delete() and
+ * w(), runs read-write transactions with rw(), and scans with usePrimary() and useIndex(), at
+ * its lookup time (setLookupTime()).
  *
  * <p>A connection is used by one thread at a time, and each thread uses its own, the one
  * that {@link Database#connection()} gives it: the package's
  * {@linkplain bergdb.pub##threads Threads} says what a call from a second thread does.</p>
  *
- * <p>Keys. A key starts with '/', has at least one more character, does not end with '/',
- * and has no "//" and no lone surrogate (bergdb 015-49); every call that takes a key refuses
- * another key, and null, with IllegalArgumentException. A put or a delete refuses a key of
- * more than 111 bytes as stored, its UTF-8 and one byte more for each '/' (the package's
- * {@linkplain bergdb.pub##limits Limits}; bergdb 024-17, L2); {@link Limits#keyBytes(String)}
- * counts them and {@link Limits#checkKey(String)} checks a key before a call.</p>
- *
- * <p>A key is stored as a path of key nodes, a level for each 7 bytes of the key as stored,
- * so that a key costs stream bytes, memory and time in proportion to its length, many times
- * what a value of that length costs. In a test of 200,000 keys, each with a String value of
- * 11 bytes, written 1,000 to a transaction, a key of 13 bytes took about 70 bytes of the
- * stream, and a key of 114 bytes whose first 100 differ from key to key about 1,200 to 1,400
- * bytes; keys of 120 bytes that shared their first 109 took about 190 (bergdb 020-24-13,
- * U13-1). Keys share key nodes by their starts of 7, 14, 21 bytes. A start of 7, 14 or 21
- * bytes that no other key has, the whole key included when it has exactly 7, 14 or 21 bytes,
- * costs a key node of its own, about 226 bytes of heap while in memory; so one byte more or
- * less of a key or of a common prefix can add or save a key node a key. With empty values
- * and every node in memory, a million keys that shared their starts took about 130 bytes of
- * heap a key (127 at ten million), keys of 7 bytes 356, and random keys, put in random
- * order, of 6 bytes 181 and of 36 bytes, such as UUIDs, 1,305 (bergdb 024-08, sections 5
- * and 7). With a cache budget below the data (DatabaseBuilder.cacheSizeInMb()) the heap
- * stays near the budget whatever the keys, and the nodes cost stream bytes and time instead:
- * 3 million keys of 32 random hex digits, put in random order, wrote 819 bytes of the stream
- * a put and read 5.6 nodes from the stream a get, and a put took 4.6 times as long, against
- * 226 bytes and 1.2 nodes for keys that shared their start (bergdb 024-08, section 8). Keep
- * keys short, put large data in values, and let keys that are written together share their
- * start.</p>
- *
- * <p>Strings. Every string BergDB stores, a key, a String value and each string in an
- * object, is Unicode text stored as well-formed UTF-8; a put refuses a String with a lone
- * surrogate with IllegalArgumentException. The rule in full: the package's
- * {@linkplain bergdb.pub##strings Strings} (bergdb 021-04).</p>
- *
- * <p>Objects. A value that is neither a String nor a byte[] is an object of a Data Object
- * class: public, with a public no-argument constructor and public fields. A put stores it
- * exactly and leaves a null field out; a get converts each stored field to its field's type,
- * best effort, and leaves an absent field as the class's constructor set it. The rules: the
- * package's {@linkplain bergdb.pub##objects Objects} and
- * {@linkplain bergdb.pub##null Null and absent fields} (bergdb 020-09).</p>
+ * <p>A key is a path such as "/notes/a.txt", of at most 111 bytes as stored, and a value a
+ * String, a byte[] or an object of a Data Object class, which a put stores exactly and a get
+ * converts best effort. The rules are the package's {@linkplain bergdb.pub##keys Keys}
+ * (also what a key costs), {@linkplain bergdb.pub##limits Limits},
+ * {@linkplain bergdb.pub##strings Strings}, {@linkplain bergdb.pub##objects Objects} and
+ * {@linkplain bergdb.pub##null Null and absent fields}.</p>
  *
  * <p>After a DbFailedException, or an Error such as an OutOfMemoryError, the application
  * should end its process: the database, or its environment, has failed (the package's
