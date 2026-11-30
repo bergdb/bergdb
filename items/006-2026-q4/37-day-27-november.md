@@ -1030,6 +1030,109 @@ The lead's overview (08:30), its conclusions:
   empty; the refusals for missing bytes name the way out. `BEFORE COMMIT
   OK`, `LEVEL 3 OK`, `APPS OK`, `POWERLOSS OK`, `StartChain2` 2,000
   starts, 0 failures.
+* 2026-11-28 18:43 The fixes of three apps after the runs on s1 landed
+  (`c1c7c909`, `e2b9b441`): f2's check of the actions after a kill,
+  KillWriter's creation that did not happen, f5's copy with GNU `cp`.
+  `APPS OK` (quick) and `ONLY=fg apps.sh kill 30` `APPS OK`.
+* 2026-11-28 19:48 `timing.sh` on `78b05863` against release 2026.6:
+  `TIMING OK`. CORE ratio 1.000; the longest get or commit 12.1 ms
+  against 11.2 ms (guide 50 ms); `performance.sh ab` with no alerts,
+  mixed commits +9.0 %, gets +1.9 %, startup -0.5 %. `night.sh` on
+  `2b3755ab` had ended with `NIGHT OK` (195 minutes) at 18:59.
+* 2026-11-28 20:52 028-65 measured on `main` (`0208c7b2`): an idle
+  database keeps 1.06 to 1.96 times its live bytes after the calls of
+  `maintain(int budget)`, the review's case 1.65 (its 7.0 was against a
+  twin without key nodes); above 2 only with a startup distance of 50 MB
+  and values of 0 to 100 bytes, up to 6.6 at node size 8. 83 to 96 % of
+  the excess is key nodes no longer in the state that the pass's cut
+  keeps; 028-75's (c1) does not remove it. The cause and two fixes to
+  try registered as 028-89, kept for Frans with 028-75.
+* 2026-11-28 21:25 028-72's B landed (`2ca7b632`): the Lean's
+  `Params.nodesALevel` is Java's count on the worst path (14, 10, 8 and 8
+  a level, was 19, 13, 11 and 11), and `actionFits8` to `actionFits62`
+  prove that the release's limits fit the action's 7/8 (78.4, 53.4, 48.5
+  and 70.7 %), given the worst path as the worst tree, a transaction at
+  most the sum of its operations (TP26), H from V1 (TP30) and TP23.
+  `lake build` OK, `TREE TESTS OK`, `LEVEL 2 OK`. 028-72 closed.
+* 2026-11-29 03:22 `week.sh` on `2ca7b632`: `WEEK OK` (338 minutes),
+  every step, the apps of 031-02 and 031-08 among them; the large
+  reclaim run 100,082,632 transactions at 10M keys, 152 cuts.
+* 2026-11-29 04:16 028-65 and 028-76 closed (`cacfb641`).
+* 2026-11-29 04:44 The status script showed a pause from 03:43 to 04:43:
+  the check-in of 04:13 ran without it, so its log had no line between;
+  the session worked at 04:13 (028-65 and 028-76 closed). No pause of
+  work.
+* 2026-11-29 07:12 An independent review of 028-83 and O1 on `main`
+  (an Opus agent, 06:46 to 07:10): both sound, no fix needed (1,800
+  rounds of interrupts, stops and failures around `maintain()`, 20.4
+  million calls interrupted, every flag kept, no hang; the Pub's longest
+  own key 496 bytes at every limit). Its four S4 (two Javadoc points, a
+  sentence on own keys over 1,024 bytes in test streams, no `maintain()`
+  worker in `InterruptStress`) fixed as 028-90 (`8f3a5510`, `b4c596e5`;
+  `BEFORE COMMIT OK`, `LEVEL 3 OK`) and in `releases/next.md`
+  (`754ae4ad`).
+* 2026-11-29 09:38 `apps.sh kill 30` `APPS OK`; `apps.sh soak 30`
+  failed once: Readers (a5) with seed 3012 ran out of its 2 GB heap.
+  028-91 (`432e4b5c`, `d6d7ad69`): the app's own oracle kept every
+  version of every key, 1.8 GB at 55 s, while BergDB held about 1 MB, as
+  on 2026.6; the oracle now keeps the last 5,000 to 10,000 transactions
+  and 16 saved states, 107 to 141 MB. Not a product bug.
+* 2026-11-29 12:42 `apps.sh kill 31` and `soak 31` on `d6d7ad69`:
+  `APPS OK` both.
+* 2026-11-29 16:15 `night.sh` on `d6d7ad69`: `NIGHT OK` (184 minutes).
+* 2026-11-29 19:08 `apps.sh kill 32` and `soak 32` on `d6d7ad69`:
+  `APPS OK` both.
+* 2026-11-30 01:15 `week.sh` on `d6d7ad69`: `WEEK OK` (343 minutes),
+  the large reclaim run 100,082,582 transactions, 152 cuts.
+
+
+## Summary for Monday 2026-11-30 (the lead, 05:15)
+
+**Where 2026.7 stands.** One record an action (031-06) is on `main`
+and held in every run of the weekend. On the final `main`, `d6d7ad69`:
+`NIGHT OK` and `WEEK OK`. `timing.sh` `TIMING OK` on `78b05863` (later
+commits change the start's `created.txt`, Javadoc and tests only): no
+performance alerts, mixed commits +9.0 % against 2026.6, pauses 12.1
+ms. Four kill rounds and four soak rounds of every user app (`apps.sh`
+29 to 32 and `week.sh`'s), the new round 031-08 (parts A and B, and on
+Linux, s1), and two Fable reviews of the start path; the second found
+nothing above S4.
+
+**Done** (the entries hold the details):
+
+* The start path: 028-70 (a refused start writes nothing), 028-79 with
+  E, F and G (another file's bytes at a meta block refused at once, a
+  kill's cut block passed over), 028-80 (RB-014), 028-81 (`created.txt`'s
+  ID compared first), 028-82 (messages with a way out), 028-88.
+* Maintenance: 028-83 (`maintain()` and interrupts, the exception at a
+  stop), 028-84 (documents), 028-86 (a count gate's limit), 028-87,
+  028-90.
+* Frans's decisions built: 028-73 (b), 028-74 (a), O1 (b), 028-72 A and
+  B (the Lean proves that an action fits its room).
+* Tests and apps: 031-02's apps in `apps.sh` (g1 to g11), 031-08's e and
+  f apps, 028-85, 028-91, the fixes after s1.
+* Documents: the notes of 2026.7 in `releases/next.md`; 027.
+
+**Went ahead by default** (2026-11-28): 028-72 A (10:00), 028-79's
+smaller fix (10:30), 028-86's limit (15:00), the second Fable review of
+the start path (15:45).
+
+**Waits for Frans** (section 4, "Open now"):
+
+* 028-75 (c1), with 028-89, which bears on it: the lead recommends
+  building (c1) in 2026.7, as format 9 is not released.
+* 028-77 and 028-78, the storage model (the session storage-model); with
+  them 028-67's C2 and the checksums of the nodes' place.
+* UB-2, the README's "One stream" sentence; UA-3, `rw()`'s behaviour.
+* The theme's wording for 2026.7, and P2's text in 010.
+* Codex stopped twice by its content filter.
+* To know, not to decide: 028-88 changed one exception.
+
+**Proposed next:** decide 028-75; with (c1), build it with M2' and
+028-89 and measure; then a release candidate's round of `night.sh`,
+`week.sh` and `timing.sh` on one commit; the storage-model review in
+parallel.
+
 
 ## 4. Waiting for Frans
 
@@ -1042,7 +1145,7 @@ and 028-79's went ahead at 10:00 and 10:30).
 public API, a release's scope, the principles, an item closed). The
 details are in the items, cited by ID and section.
 
-### Open now (2026-11-28 18:45)
+### Open now (2026-11-30 05:15)
 
 What is open for Frans after the decisions of 2026-11-27, 16:09 to
 17:26, and of 2026-11-28, 06:05 to 07:30 (section 2). The text of
@@ -1122,6 +1225,12 @@ would have made a new, empty database in place of the lost one.
   after a conflict, when its read time has expired, for indexed and
   plain directories alike (a product change). The record states both
   and recommends neither; none yet.
+* **028-89: a pass that `maintain()` begins keeps the take's key nodes**
+  (028-65's cause, measured 2026-11-28; no format change). Two fixes to
+  try: the pass begins only after the take has covered the records
+  before it, or the take to the pass's end in fewer, larger records.
+  It changes the same pass as 028-75 and touches RB-006's and RB-007's
+  end by construction: taken with 028-75's decision.
 * **The theme's wording for 2026.7** (Frans's; section 2, 11:37).
 * **Codex's stops by the content filter**: on 2026-11-27 at 14:24
   (section 3), known to Frans, and on 2026-11-28 at 10:18, a review of
