@@ -90,7 +90,9 @@ Frans, 2026-11-30:
   al., OSDI 2018 (CrashMonkey), and a survey of how other append-only
   logs tell real records from other bytes at their end (15:19).
 * More unattended work with the week's remaining allowance: the
-  Javadoc, which is too long in places and not consolidated (18:14).
+  Javadoc, which is too long in places and not consolidated (18:14):
+  the Pub API's, and the Core API's too if the time before 21:50 and
+  the allowance permit (18:19).
 
 The lead:
 
@@ -229,6 +231,11 @@ The lead:
   before and after. An agent (Opus xhigh) in a clone, branch
   `028-94-javadoc-pub`; an independent review after it. It does not
   land unattended: the branch is for Frans to read.
+* 18:24 028-95 registered by the lead: the same for the Core API's
+  Javadoc (the public types of `bergdb.core` that code outside the
+  package calls; the internals' comments are not changed), by a second
+  agent (Opus xhigh) in a clone of its own, branch
+  `028-95-javadoc-core`, at the same time, as the files are disjoint.
 
 
 ## 4. Waiting for Frans
