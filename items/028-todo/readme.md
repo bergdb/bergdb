@@ -104,7 +104,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
-| [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: maintain() in the reclaim stress runs, a gate on the reclaim traces' steps, others | none | open |
+| [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: 1 to 4 built (maintain() in the reclaim stress runs, a gate on the reclaim traces' kinds, long keys in traces); 5 to 8 left | none | open; 1 to 4 on `main` |
 
 
 Closed
@@ -913,3 +913,13 @@ nodes that a step's touch made dirty and the batch replaced, argued
 from the code and tested (`DbTesterDirtyCountStep`: 1,102 step records,
 the largest 389 key nodes against a count of 407); the trace check C-T8
 and a theorem, which is Frans's word, are left in the entry.
+
+2026-11-30. 028-98's items 1 to 4 built by an agent of lead-1130 and
+landed: `ReclaimStress` and `ReclaimReaders` call `maintain(budget)`;
+the exporter counts the kinds of reclaim's work and `conformance.sh`
+fails the reclaim set without a step in a commit's record, a step in a
+part's record or a pass that `maintain()` began (532, 813 and 105 on
+its five seeds); the test of M1's second condition reads every value
+after the cut; trace cases with keys of 16 and of 147 segments in
+`treeconf.sh`'s small set. No new check failed. Left: no trace reaches
+M1's second condition; `LargeReclaimRun`; items 5 to 8.

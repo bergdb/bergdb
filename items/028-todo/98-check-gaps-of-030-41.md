@@ -1,9 +1,8 @@
 028-98. Implement: the gaps in the checks that the audit 030-41 found
 =====================================================================
 
-Status: open; items 1 to 4 built on the branch `028-98-check-gaps`
-(2026-11-30), not yet on `main`; 5 to 8 open. Kind: Implement. Frans:
-none.
+Status: open; items 1 to 4 built and on `main` (2026-11-30); 5 to 8
+open. Kind: Implement. Frans: none.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the audit of the proof claim against `main` (030-41, 2026-11-30)
@@ -162,3 +161,7 @@ Log
 
 2026-11-30. Items 1 to 4 built on the branch `028-98-check-gaps` by an
 agent of lead-1130 (Result).
+
+2026-11-30. Items 1 to 4 landed by lead-1130; BEFORE COMMIT OK on the
+rebased tree, whose `java/` is the tree of the branch's LEVEL 2, 3 and
+4 runs.

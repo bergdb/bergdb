@@ -319,6 +319,19 @@ The lead:
   `conformance.sh`, the test of M1's second condition reading the
   values after the cut. Test programs and scripts only; a check that
   fails on real behaviour is reported, not weakened.
+* 22:00 028-98's items 1 to 4 landed: `ReclaimStress` and
+  `ReclaimReaders` call `maintain(budget)`; the exporter counts the
+  kinds of reclaim's work and `conformance.sh` requires each in the
+  reclaim set (on its five seeds 532 steps in a commit's record, 813
+  in a part's, 105 passes begun by `maintain()`, none by M1's second
+  condition); the test of M1's second condition reads every value
+  after the cut, also after a restart; trace cases with keys of 16 and
+  of 147 segments, accepted by the checkers as they are. No new check
+  failed on the release's code. On the branch: BEFORE COMMIT OK,
+  LEVEL 2 OK, LEVEL 3 OK, LEVEL 4 OK; BEFORE COMMIT OK on the rebased
+  tree. Left in the entry: `LargeReclaimRun`, a trace that reaches
+  M1's second condition, items 5 to 8. As test programs and scripts
+  changed after the day's `night.sh`, the next lead runs it.
 
 
 ## 4. Waiting for Frans
