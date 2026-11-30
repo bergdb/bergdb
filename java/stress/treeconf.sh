@@ -10,7 +10,9 @@
 # C-T9, in lean/TreeCheck.lean's header).
 #
 # Usage: [ONLY=NAME] java/stress/treeconf.sh [small|drain|reclaim|all|medium|large] [seeds [first]]
-#   small (default): conformance.sh's small set, with tree=1.
+#   small (default): conformance.sh's small set, with tree=1, and since bergdb 028-98 two
+#   configurations of long keys: long16, keys of up to 16 segments, a quarter of them 111
+#   bytes (L2), and own1024, among them BergDB's own keys of 1,024 bytes, 147 segments (L9).
 #   drain: draining workloads, which reach the joins (merges) and root
 #   collapse (until record format 8, bergdb 026-25: the upward unlink, LE-b,
 #   root collapse and the take-back): batches with many deletes, UnlinkFuzz's
@@ -66,6 +68,10 @@ small() {
     echo "idle    -Dn=150 -Dkeys=30 -Dmaxnode=8 -Dsd=100 -Dops=2 -Dempty=30 -Dnodel=20"
     echo "hot     -Dn=300 -Dkeys=1 -Dmaxnode=8 -Dsd=200 -Dops=1 -Dlive=1"
     echo "a6      -Dn=40 -Dkeys=200 -Dmaxnode=8 -Dsd=1000 -Dops=40 -Dexact=1 -Dlong=1 -Ddel=25"
+    # Keys of up to 16 segments, a quarter of them 111 bytes (L2; bergdb 028-98).
+    echo "long16  -Dn=60 -Dkeys=80 -Dmaxnode=8 -Dsd=500 -Dops=6 -Ddel=25 -Dshape=long16"
+    # And BergDB's own keys of 1,024 bytes, 147 segments (L9; bergdb 028-98).
+    echo "own1024 -Dn=60 -Dkeys=80 -Dmaxnode=8 -Dsd=500 -Dops=6 -Ddel=25 -Dshape=own1024"
 }
 
 drain() {

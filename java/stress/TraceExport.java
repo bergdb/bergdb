@@ -56,7 +56,12 @@ import bergdb.stream.MemoryStream;
  *   shape=S    the workload's shape, UnlinkFuzz's (bergdb 024-12): fifo puts new keys in
  *              increasing order and deletes the oldest, a window of about keys/4 live keys;
  *              long3 gives the keys 1 to 5 segments with shared prefixes, the keys of
- *              long=2 below (default: none)
+ *              long=2 below; long16 the keys of 2 to 16 segments, a quarter of them of
+ *              MAX_KEY_BYTES, 111 bytes, 16 segments (L2), with shared prefixes (keyLong16;
+ *              bergdb 028-98); own1024 those of long16, and in place of every eighth one of
+ *              BergDB's own keys, under "/#", of MAX_OWN_KEY_BYTES, 1,024 bytes, 147 segments
+ *              (L9), put through Trans.Builder's internal calls (op(); bergdb 028-98)
+ *              (default: none)
  *   valsize=N  value sizes 1..N bytes (default 20)
  *   probe=K    run B: a restart after every K transactions (default 0: no run B)
  *   live=1     LIVE lines: Java's own live children, for each node, at each of its times
@@ -286,7 +291,53 @@ public class TraceExport {
     String key(int i) {
         // long=2 (bergdb 024-09) and shape=long3 (024-12) are one key rule, UnlinkFuzz's.
         if (longShape || shape.equals("long3")) return bergdb.dag.A2A3Check2.longShapeKey(i);
+        if (shape.equals("long16")) return keyLong16(i);
+        if (shape.equals("own1024")) return i % 8 == 4 ? keyOwn1024(i) : keyLong16(i);
         return longKeys && i % 2 == 1 ? "/longer/key/" + i : "/k/" + i;
+    }
+
+    /** The prefix of shape=long16's keys: a key is a prefix of it and "/i". */
+    static final String LONG16 = "/sixteen/segments/" + "abcdefghijklmnopqrstuvwxyz".repeat(4);
+
+    /**
+     * Key i of shape=long16 (bergdb 028-98): Db.MAX_KEY_BYTES bytes, 16 segments (L2), for a
+     * quarter of the keys, the others 8 to 106 bytes, 2 to 16 segments; all of them a prefix
+     * of LONG16 and "/i", so that keys of a length share all but their last segments.
+     */
+    static String keyLong16(int i) {
+        String suffix = "/" + i;
+        int length = i % 4 == 0 ? Db.MAX_KEY_BYTES : 8 + 7 * (i % 15);
+        return LONG16.substring(0, length - suffix.length()) + suffix;
+    }
+
+    /**
+     * Key i of shape=own1024 (bergdb 028-98): one of BergDB's own keys, under "/#", of
+     * Db.MAX_OWN_KEY_BYTES bytes, 147 segments (L9); the keys share all but their last
+     * segments.
+     */
+    static String keyOwn1024(int i) {
+        String suffix = "/" + i;
+        StringBuilder k = new StringBuilder("/#t/own/");
+        while (k.length() < Db.MAX_OWN_KEY_BYTES - suffix.length()) k.append((char) ('a' + k.length() % 26));
+        return k.append(suffix).toString();
+    }
+
+    /**
+     * Adds the workload's operation on key k to b: a put of v, or a delete if v is null. A
+     * key longer than Db.MAX_KEY_BYTES, one of BergDB's own (shape=own1024), through
+     * Trans.Builder's internal calls, as the Pub API puts its long index entries (bergdb
+     * 028-98).
+     */
+    static void op(Trans.Builder b, String k, byte[] v) {
+        if (k.length() > Db.MAX_KEY_BYTES) {
+            long[] segs = Keys.toSegments(k);
+            if (v == null) b.deleteLongKey(segs);
+            else b.putLongKey(segs, null, v, null);
+        } else if (v == null) {
+            b.delete(k);
+        } else {
+            b.put(k, v);
+        }
     }
 
     byte[] value(Random rnd) {
@@ -1102,8 +1153,7 @@ public class TraceExport {
                 }
             } else {
                 for (int j = 0; j < ks.length; j++) {
-                    if (vs[j] == null) b.delete(ks[j]);
-                    else b.put(ks[j], vs[j]);
+                    op(b, ks[j], vs[j]);
                 }
             }
             Trans t = b.build();
@@ -1558,8 +1608,7 @@ public class TraceExport {
             String[] ks = wkeys.get(i);
             byte[][] vs = wvalues.get(i);
             for (int j = 0; j < ks.length; j++) {
-                if (vs[j] == null) b.delete(ks[j]);
-                else b.put(ks[j], vs[j]);
+                op(b, ks[j], vs[j]);
                 TreeMap<Long, byte[]> h = history.get(ks[j]);
                 if (h == null) history.put(ks[j], h = new TreeMap<Long, byte[]>());
                 h.put(times[i], vs[j]);
@@ -1626,8 +1675,7 @@ public class TraceExport {
             String[] ks = wkeys.get(i);
             byte[][] vs = wvalues.get(i);
             for (int j = 0; j < ks.length; j++) {
-                if (vs[j] == null) b.delete(ks[j]);
-                else b.put(ks[j], vs[j]);
+                op(b, ks[j], vs[j]);
                 TreeMap<Long, byte[]> h = history.get(ks[j]);
                 if (h == null) history.put(ks[j], h = new TreeMap<Long, byte[]>());
                 h.put(times[i], vs[j]);
