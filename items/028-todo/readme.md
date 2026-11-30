@@ -104,6 +104,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
+| [028-94](94-pub-javadoc-consolidated/readme.md) | Implement | The Pub API's Javadoc consolidated and shorter | to read | built on the branch `028-94-javadoc-pub`, not landed |
 
 
 Closed
@@ -873,3 +874,12 @@ of the waste for the application) and 028-77 (the storage model).
 028-92 parked until the storage model is decided, not in 2026.7. The
 storage model, 028-77 and 028-78 with 035-03, is in 2026.7; its review
 is directed by Frans, its first step 035-04. 028-75 moved to Closed.
+
+2026-11-30. 028-94 registered by lead-1130 from Frans's remark of
+2026-11-30 (the Javadoc sometimes too long and not consolidated) and
+built by an agent of lead-1130 on the branch `028-94-javadoc-pub`, not
+landed: comments only, each statement of the Pub API's Javadoc stated in
+full at one home and elsewhere in a clause with a link (356 statements
+in its `inventory.md`), 3,507 Javadoc lines to 3,281; eight findings
+listed, three wordings changed to what the code supports. For Frans to
+read.
