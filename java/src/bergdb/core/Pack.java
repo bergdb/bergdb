@@ -15,6 +15,7 @@ public class Pack implements IPack {
         DbTesterCoreKeys.class,
         DbTesterDelete.class,
         DbTesterDirtyCount.class,
+        DbTesterDirtyCountStep.class,
         DbTesterFailure.class,
         DbTesterGetMany.class,
         DbTesterJavadoc.class,
