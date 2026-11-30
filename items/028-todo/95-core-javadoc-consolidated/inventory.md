@@ -908,10 +908,84 @@ RerunException:
   "Optimistic transactions" (E1).
 
 
+
+Second pass (2026-11-30)
+------------------------
+
+The first pass's homes hold, but for the entries below, changed by the
+second pass (commits 06914a34 and 67c66b56). The texts of 2026-11-27 and
+later that the first pass kept are open in it but for maintain()'s text
+of 028-75, "Errors" and the text on durability, recovery and the tail.
+
+* **F1.** "Settings" no longer says that DbBuilder has none: no place
+  said so of the internal fraction before. "No builder setting" stays in
+  setRetainDuration() (RD2) and, for the startup distance, in DbBuilder's
+  class comment and setStartupDistance() (B7).
+* **H5.** L9's "since 2026-11-28" removed, in Db's "Limits" and in
+  Trans.Builder.putLongKey(). **history**.
+* **K2.** getTransactionCount(): "since bergdb 031-06" removed, 031-06
+  cited. **history**.
+* **RD4.** How commits pace reclaim: what a caller needs (iterations
+  begun at commits after twice the startup distance of growth and a
+  quarter of the duration, steps within the internal fraction, the cut,
+  the growth before a first cut, after a mass delete); the rules in full
+  in their home, 027-13, sections 1.2 to 1.7 (read: section 1.2's rules
+  B and S, 1.3's cut point, 1.6's conditions); what maintain(budget) does
+  in its home, maintain(). **dup** (maintain()).
+* **IF4.** The units of 2^-16: one sentence, home 027-13, section 1.1
+  (read: f in units of 2^-16, round(x * 65,536), halves up), the example
+  of 0.1 kept.
+* **M1 to M14.** maintain(): 028-75's paragraph unchanged. The budget's
+  count from deterministic counts (P2) and the dead hand: unchanged, with
+  027-13, section 1.10 cited (read: the cost of a part, never split, the
+  dead hand charged by its time). The parts: what a part is (an empty
+  internal transaction with its own time, one record, the first of M1 to
+  M6 due, planned from the stream before it) has its home in 027-13,
+  section 1.10 (read: it says each of these); the method keeps "each an
+  action of its own with one record, through the path of a commit". The
+  code names maintainPart() and Reclaim.planPart removed. The giving
+  way, the commit that waits for one part, no bound under commits
+  without a pause, the interrupt: unchanged. The Throws: three tags in
+  place of one that named three exceptions (the doclint error), the same
+  words: IllegalDbStateException (not active), DbStoppingException (a
+  stop, with 028-83's and 028-90's text), DbFailedException (failed);
+  "Until bergdb 028-83 also at a stop" removed. **found** (fixed),
+  **history**.
+* **S1 to S10.** start(): what a start checks and reads, and each
+  refusal in full, cited to 027-11, section 1 (read: 1.2's steps 1, 2, 3,
+  4 and 6 and 1.10 state the refusals of created.txt, of an incomplete
+  creation and of a missing database, of other versions, of the node
+  size, of the files before a gap and of a stream that lacks bytes). The
+  history removed: 005-32's date, the copies to replicas until 005-11,
+  the finalizer before 005-32, DatabaseNotCreatedException until 028-88,
+  "since 2026-11-28". "The start writes nothing" or "has deleted and
+  written nothing", in four Throws, stated once in StreamIoException's
+  ("refused before anything is deleted or written") and by the main
+  text's rule that a refused start has appended nothing (kept, recovery).
+  The node size "30 but in BergDB's own tests" cites "Opening a
+  database" (B8). DatabaseMissingException's "created.txt is written
+  only once the creation's records are durable" cites its home,
+  DbBuilder.createdTxt(). The creation's durability and recovery's
+  completion: unchanged. **dup, history**.
+* **GT6.** getTrans()'s copies: "Since bergdb 031-06 (one record an
+  action)" removed, 031-06 and 027-03, section 8.5 cited (read: one
+  record an action); UA-6's figures shortened to "up to 60 value nodes
+  listed for 20 puts"; the rest unchanged. **history**.
+* **EX6.** execute()'s DbException: the same refusals; "its KVs are left
+  as they were", said three times, said once for the same three cases (a
+  value transformation's refusal, 005-31's count, two keys made one).
+  **dup**.
+* **DB9.** createdTxt(): "It has no line "crypto key:" since 2026-11-27"
+  removed (the lines it holds are listed below it); the refusal of
+  another ID a clause citing Db.start() (028-81), its home. The text on
+  when it is written and written whole: unchanged. **dup, history**.
+
 Counts
 ------
 
-Counted by a script over this file's entries (2026-11-30):
+Counted by a script over this file's entries of A to N, after the
+first pass (2026-11-30); the second pass changed the entries listed in
+its section, not their number:
 
 * Entries: 185; statements: 237, an entry of a range (M1 to M14, S1
   to S10, CL1 to CL6, SY1 to SY5) counted by its numbers, K1 as its 17

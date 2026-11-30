@@ -1,8 +1,9 @@
 028-95. Implement: the Core API's Javadoc consolidated
 ======================================================
 
-Status: built on the branch `028-95-javadoc-core`, not landed; for Frans
-to read.
+Status: built on the branch `028-95-javadoc-core` in two passes, not
+landed; for Frans to read (the first pass alone, up to 5f78111f, or
+both).
 Kind: Implement. Frans: to read the branch and decide whether it lands.
 Created 2026-11-30 by Frans Lundberg.
 
@@ -164,15 +165,16 @@ Fixed, as trivial and certain (each in [inventory.md](inventory.md)):
 * Typos: DbBuilder.createdTxt() "(of possible)", ValueTransformation
   "DB.execute()".
 
-Not fixed, for Frans:
+Not fixed in the first pass, fixed in the second (section 8):
 
 * Db.maintain()'s `@throws IllegalDbStateException, DbStoppingException,
-  DbFailedException` names three exceptions in one tag: doclint's
-  "unexpected text" error at that line, before and after (section 7).
-  The text is 028-83's and 028-90's (2026-11-28 and 29), which this
-  entry keeps; three tags, or the names in the text, would fix it.
-* Db.maintain()'s `@throws StreamIoException` ends with history, "Until
-  bergdb 028-83 also at a stop, "Storage is closing."", in kept text.
+  DbFailedException` named three exceptions in one tag: doclint's
+  "unexpected text" error at that line. Now three tags, the same words.
+* Db.maintain()'s `@throws StreamIoException` ended with history, "Until
+  bergdb 028-83 also at a stop, "Storage is closing."": removed.
+
+Not fixed, for Frans:
+
 * StreamChecksumException's class comment has "a an data integrity
   checksum"; the type is not in the Core API's list, so not changed.
 * No contradiction between two places of the same statement was found;
@@ -185,6 +187,9 @@ Not fixed, for Frans:
 
 
 ## 5. Left alone, and why
+
+The first pass's account; the second pass opened the texts of
+2026-11-27 and later but for those named in section 8.
 
 * Db.maintain(), most of Db.start(), getTrans()'s paragraph of the
   copies, currentTime()'s second paragraph, getTransactionCount(),
@@ -267,6 +272,107 @@ Run in a clone of the branch on 2026-11-30:
 * `java/before-commit.sh`: see the Log.
 
 
+## 8. Second pass
+
+The lead's rules for it (2026-11-30): the texts of 2026-11-27 and later
+are open to the same treatment, but for maintain()'s text of 028-75's
+decision (what a call does, that the calls need not stop, no feedback),
+the text on what an action's code may do (UA-3, R7 of 010-04; not in
+`bergdb.core`), "Errors", and the text on durability, sync(), forcing,
+what a crash keeps, the tail and recovery (only exact repetition
+removed). Each paragraph judged by whether a caller needs it to call
+the method correctly; what a caller does not need and a maintained item
+says shrinks to a sentence and the citation, after the item's section
+was read; what no item says stays, and is listed below.
+
+Commits: the first pass is e44d3707, 53f2a462, 99b53a09, 40677894 and
+5f78111f (the entry); the second pass 06914a34 (Db), 67c66b56
+(DbBuilder.createdTxt(), Trans.Builder.putLongKey()) and the commit of
+this section. What changed in it, with each statement's home:
+[inventory.md](inventory.md), section "Second pass".
+
+Figures, as in section 2 (lines of the public Javadoc in scope; Db
+without its internal members):
+
+* Before (d5270cc8): 1,779 in all; Db 1,012, its class comment 319,
+  maintain() 70, start() 82; DbBuilder 162; Trans 276.
+* After the first pass (5f78111f): 1,729 (-2.8 %); Db 975, class
+  comment 302, maintain() 70, start() 82; DbBuilder 157; Trans 269.
+* After the second pass: 1,704 (-4.2 %); Db 952 (-5.9 %), class comment
+  302, maintain() 67, start() 72; DbBuilder 155; Trans 269. The other
+  types as after the first pass.
+
+The second pass's main changes: maintain()'s Throws in three tags and
+its parts and budget citing 027-13, section 1.10; start()'s refusals
+citing 027-11, section 1, its history removed and "writes nothing" said
+once; setRetainDuration()'s account of how commits pace reclaim in what
+a caller needs, citing 027-13, sections 1.2 to 1.7;
+setReclaimInternalFraction()'s units citing 027-13, section 1.1;
+getTrans()'s copies, createdTxt(), L9 and getTransactionCount() without
+their history; execute()'s "its KVs are left as they were" said once;
+the sentence of the first pass in "Settings" that DbBuilder has no
+setting of the internal fraction removed, as no place said it before.
+
+### 8.1. Text that could move to an item
+
+Text that a caller does not need to call the method correctly, which no
+maintained item states, so it stays; for Frans to decide whether it
+moves (each with its size in lines and a proposed home):
+
+* Db's class comment, "Keys and values": the heap costs of keys (a key
+  node of 226 bytes, a KV of 130, L / 7 nodes, 131 K + 230 T, 181; 024-08),
+  13 lines; to 027-12 (memory, a stub).
+* Db's class comment, "Keys and the layers above": the Pub API's keys
+  and the indexes (what a Core write does to an index's scans), 9 lines,
+  and the paragraph on an index's scan and a Db under a running
+  Database, 6 lines; to 027-18 (objects and user indexes, a stub).
+* Db's class comment, "Limits": what the limits bound (the record limit,
+  the checks of 005-17 and 005-31 and how 005-31 counts transformed keys,
+  028-50), 9 lines; to 027-03, section 8.3, which has the checks but not
+  the count of 028-50.
+* setStartupDistance(): the take, its deadline and a decrease (007-03,
+  D4; 007-07; 007-06), 12 lines; to 027-10 (the self-indexed stream, the
+  take; a stub).
+* getTrans(): the walk of the records' sizes before a size over 1 MiB is
+  believed (028-55, 028-56; 021-27, Q27-1), 7 lines; to 027-03, section 8.
+* setCacheSizeIndicator(): how eviction gives the memory back (batches
+  of 2 ms, what stays in memory), 7 lines; to 027-12.
+* KeyTransformation.transform(): the order of the transformations, the
+  sort and the puts, and the count of dirty nodes (023-08, 024-16,
+  028-50), about 8 lines; to 027-09 (transactions, a stub).
+* ValueTransformation.transform(): when it runs, 5 lines; to 027-09.
+* Trans.Builder.putLongKey(): why it does not check L4 (review rev24,
+  R1), 8 lines; to 027-13, section 1.4 (a step).
+* maintain(): the parts' sizes beyond a value's 8 MiB (a step of 16 kB, a
+  take of 256 kB, a table of 200 kB), 3 lines; to 027-13, section 1.10,
+  which has the 8 MiB.
+
+### 8.2. Method comments that stay long
+
+Over about 40 lines after the second pass, and why:
+
+* Db's class comment, 302 lines: the home of every statement on the
+  whole API (sections A to J of the inventory), each said once; the
+  heap costs, the Pub API's keys and the limits' counts could move
+  (8.1), 37 lines in all; the Core API's list, the example, "Errors"
+  (kept) and the rules of BergDB's keys are what a caller reads first.
+* start(), 72: one Throws for each refusal a caller can meet, each with
+  its condition, cause and way out; the creation's durability and
+  recovery's completion are kept text.
+* maintain(), 67: 028-75's paragraph (19 lines, kept); the budget, its
+  bounds and the giving way are what a caller needs to size a call and
+  to know how long it waits; six Throws, 028-83's and 028-90's on a stop
+  and an interrupt among them.
+* getTrans(), 65: the caller's position and what is refused; what a
+  commit's StoredTrans lists since reclaim's copies ride in its record
+  (UA-6), which a caller needs to read it; the walk (8.1).
+* execute(Trans), 64: the go point; one Throws for each exception, and
+  DbException lists every refusal (the limits, the transformations, the
+  Core's own keys, the record's size, the times and ordinals), each
+  with its citation.
+* getOne(), 41: the eight exceptions of a read.
+
+
 Log
 ---
 
@@ -278,3 +384,11 @@ RerunException); comments only; the inventory and this readme. Gates on
 the branch's code (40677894): the stripped sources identical for the 7
 files; doclint the same 8 errors before and after, no warning;
 `BEFORE COMMIT OK (74 s)` (unit 1,787 tests, f 98, demos 14), twice.
+
+2026-11-30. Second pass, on the lead's rules of 2026-11-30 (section 8),
+by the same agent: commits 06914a34 and 67c66b56, and this section.
+Gates on 67c66b56: the stripped sources identical to d5270cc8's for the
+7 files; `git diff --stat` and `git diff -w --stat` against d5270cc8
+agree (322 insertions, 397 deletions); doclint 7 errors, the 8 of
+d5270cc8 less Db.maintain()'s, no warning; `BEFORE COMMIT OK (74 s)`
+(unit 1,787 tests, f 98, demos 14).
