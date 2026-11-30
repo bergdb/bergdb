@@ -1067,7 +1067,10 @@ public class Reclaim implements Maintenance {
      * begins the pass unless that take wrote more index nodes than its record left dirty. So
      * D's got-dirty nodes, a count that only records change and that a restart keeps
      * (DbStarter), fall with every M4 part and grow only by the M3 parts' own, until a part
-     * begins the pass.</p>
+     * begins the pass. The second condition decides where a part's take cannot take all of D,
+     * as with a take of one byte (DbBuilder.testMaintainTakeBytes), where D does not shrink
+     * and the first is never reached (ReclaimMaintainTester.testPassWhenTheTakeNoLongerGains);
+     * in 028-65's sweep the first decided every pass.</p>
      */
     private boolean passTaken() {
         if (db.internal().getStartupPosForEvict() < appA) {

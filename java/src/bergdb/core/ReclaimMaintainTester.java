@@ -50,6 +50,7 @@ public class ReclaimMaintainTester {
         final CoreTestClock clock = new CoreTestClock();
         final int startupDistance;
         final boolean smallNodes;   // Node size 8 (DbBuilder.maxNodeSize8), else the default.
+        final long takeBytes;       // DbBuilder.testMaintainTakeBytes (bergdb 028-89)
         long time = SEC;
         Db db;
         Reclaim.Stats stats;
@@ -64,8 +65,13 @@ public class ReclaimMaintainTester {
         }
 
         Run(long retain, int startupDistance, boolean smallNodes) {
+            this(retain, startupDistance, smallNodes, Reclaim.MAINTAIN_TAKE_BYTES);
+        }
+
+        Run(long retain, int startupDistance, boolean smallNodes, long takeBytes) {
             this.startupDistance = startupDistance;
             this.smallNodes = smallNodes;
+            this.takeBytes = takeBytes;
             clock.setTime(time);
             start();
             if (retain != Long.MAX_VALUE) {
@@ -75,7 +81,8 @@ public class ReclaimMaintainTester {
         }
 
         void start() {
-            final DbBuilder builder = Db.builder().testSetup(stream).clock(clock);
+            final DbBuilder builder = Db.builder().testSetup(stream).clock(clock)
+                    .testMaintainTakeBytes(takeBytes);
             if (smallNodes) {
                 builder.maxNodeSize8();
             }
@@ -194,7 +201,12 @@ public class ReclaimMaintainTester {
 
         /** The stream's bytes from its first position to its end. */
         byte[] bytes() throws IOException {
-            long first = stream.getFirstPos();
+            return bytes(0);
+        }
+
+        /** The stream's bytes from 'from', or its first position if later, to its end. */
+        byte[] bytes(long from) throws IOException {
+            long first = Math.max(from, stream.getFirstPos());
             byte[] b = new byte[(int) (stream.getLength() - first)];
             stream.read(first, b, 0, b.length);
             return b;
@@ -688,7 +700,8 @@ public class ReclaimMaintainTester {
      * index nodes that its take wrote (TransSeq.TransInfo.takenNodes), which a start counts
      * in the record (DbStarter), and its got-dirty nodes. The same calls, with a restart after
      * every fifth call while the take before the pass runs, give the same D's last record
-     * after each restart and the same stream, byte for byte.
+     * after each restart and the same stream, byte for byte: the bytes that each call
+     * appends, compared before a later cut drops them (sameCall).
      */
     @Nano
     public static void testTakeBeforeAPassOverRestarts() throws IOException {
@@ -698,6 +711,7 @@ public class ReclaimMaintainTester {
                 r.fillSmall(10000);
                 r.deleteSmall(9000);
             }
+            sameCall("before the calls", a, b, 0);
             for (int i = 0; i < 3000; i++) {
                 if (i < 300 && i % 5 == 4) {
                     b.restart();
@@ -706,19 +720,107 @@ public class ReclaimMaintainTester {
                 }
                 a.tick();
                 b.tick();
+                final long from = a.db.getStreamLength();
                 a.db.maintain(BUDGET);
                 b.db.maintain(BUDGET);
-                Assert.assertEquals("call " + i, a.db.getStreamLength(),
-                        b.db.getStreamLength());
+                sameCall("call " + i, a, b, from);
             }
             Assert.assertTrue("cut", a.db.getFirstAvailablePos() > 0);
             Assert.assertEquals(a.db.getFirstAvailablePos(), b.db.getFirstAvailablePos());
-            Assert.assertTrue("the same bytes",
-                    java.util.Arrays.equals(a.bytes(), b.bytes()));
+            sameCall("after the calls", a, b, 0);
         } finally {
             a.db.close();
             b.db.close();
         }
+    }
+
+    /**
+     * M1's second condition (bergdb 028-89, Reclaim.passTaken): with a take of one byte
+     * beyond the share (DbBuilder.testMaintainTakeBytes), each part of the take before the
+     * pass takes the transactions up to the first one with index nodes, so D does not
+     * shrink and the first condition, D the last record only, is not reached; the pass
+     * begins when the last record's take wrote no more index nodes than that record left
+     * dirty, with D of several records, and the calls come to rest. A call does one part
+     * (Db.TestHooks.maintainMaxParts), and the second run restarts before every call until
+     * the pass has begun, so also immediately before the part whose plan begins it: the
+     * same stream, byte for byte, each call's bytes compared (sameCall).
+     */
+    @Nano
+    public static void testPassWhenTheTakeNoLongerGains() throws IOException {
+        Db.testHooks = new Db.TestHooks() {
+            public void transExecuted(Db.ExecuteData x) {}
+            public void valueNodeCreated(bergdb.dag.ValueNode node, long[] key) {}
+            public void nodeTouched(bergdb.dag.Node node) {}
+            public void nodeReplaced(bergdb.dag.Node node) {}
+            public int maintainMaxParts() {
+                return 1;
+            }
+        };
+        Run a = null, b = null;
+        try {
+            a = new Run(SEC, 50000000, true, 1);
+            b = new Run(SEC, 50000000, true, 1);
+            for (Run r : new Run[] {a, b}) {
+                r.fillSmall(2000);
+                r.deleteSmall(1800);
+            }
+            sameCall("before the calls", a, b, 0);
+            int restarts = 0, quiet = 0, i = 0;
+            for (; quiet < 5; i++) {
+                Assert.assertTrue("at rest within 20,000 calls", i < 20000);
+                final boolean before = passes(a).isEmpty();
+                if (before) {
+                    b.restart();
+                    restarts++;
+                    Assert.assertEquals("D after the restart at call " + i, lastOfD(a.db),
+                            lastOfD(b.db));
+                }
+                // 1 ms apart until the pass, then R apart, so that no call waits for R.
+                a.advance(before ? MS : SEC);
+                b.advance(before ? MS : SEC);
+                final long from = a.db.getStreamLength();
+                a.db.maintain(BUDGET);
+                b.db.maintain(BUDGET);
+                sameCall("call " + i, a, b, from);
+                quiet = a.db.getStreamLength() == from ? quiet + 1 : 0;
+            }
+            final java.util.List<Integer> passD = passes(a);
+            Assert.assertEquals("passes " + passD, 1, passD.size());
+            Assert.assertTrue("D at the pass's begin " + passD + ", restarts " + restarts,
+                    passD.get(0) > 1 && restarts > 10);
+            Assert.assertEquals("the pass in the second run", passD, passes(b));
+            Assert.assertTrue("cut", a.db.getFirstAvailablePos() > 0);
+            Assert.assertEquals(a.db.getFirstAvailablePos(), b.db.getFirstAvailablePos());
+            sameCall("after the calls", a, b, 0);
+            Assert.assertFalse(a.maintain());
+        } finally {
+            Db.testHooks = null;
+            if (a != null) a.db.close();
+            if (b != null) b.db.close();
+        }
+    }
+
+    /** D's transactions at the begin of each pass of the run's session (Reclaim.Stats). */
+    private static java.util.List<Integer> passes(Run r) {
+        synchronized (r.db.internal().getWriteLock()) {
+            return new java.util.ArrayList<Integer>(r.stats.passD);
+        }
+    }
+
+    /**
+     * The same stream after a call (010-01, P2): the same length, and the same bytes from
+     * 'from', the length before the call, read before a later cut can drop them, after a
+     * sync of both, so that the storage holds every byte that the write buffer held.
+     */
+    private static void sameCall(String what, Run a, Run b, long from) throws IOException {
+        Assert.assertEquals(what + ": the length", a.db.getStreamLength(),
+                b.db.getStreamLength());
+        a.db.sync(bergdb.pub.util.SyncLevel.ORDINARY);
+        b.db.sync(bergdb.pub.util.SyncLevel.ORDINARY);
+        Assert.assertEquals(what + ": the length in the storage", a.db.getStreamLength(),
+                a.stream.getLength());
+        Assert.assertTrue(what + ": the same bytes",
+                java.util.Arrays.equals(a.bytes(from), b.bytes(from)));
     }
 
     /** D as M1 reads it: its transactions, and the last one's position and node counts. */
@@ -734,7 +836,8 @@ public class ReclaimMaintainTester {
 
     /**
      * The stream follows the calls (010-01, P2): the same calls, with a restart among them,
-     * give the same stream, byte for byte, and the same cut.
+     * give the same stream, byte for byte (the bytes that each call appends, sameCall; until
+     * 028-89 the stream kept at the end only), and the same cut.
      */
     @Nano
     public static void testSameStreamOverARestart() throws IOException {
@@ -745,22 +848,21 @@ public class ReclaimMaintainTester {
                 r.fill(n, 10);
                 r.deleteAll(n);
             }
+            sameCall("before the calls", a, b, 0);
             for (int i = 0; i < 6000; i++) {
                 if (i == 1500 || i == 3100) {
                     b.restart();
                 }
                 a.tick();
                 b.tick();
+                final long from = a.db.getStreamLength();
                 a.db.maintain(BUDGET);
                 b.db.maintain(BUDGET);
-                Assert.assertEquals("call " + i, a.db.getStreamLength(),
-                        b.db.getStreamLength());
+                sameCall("call " + i, a, b, from);
             }
             Assert.assertTrue("cut", a.db.getFirstAvailablePos() > 0);
             Assert.assertEquals(a.db.getFirstAvailablePos(), b.db.getFirstAvailablePos());
-            Assert.assertEquals(a.db.getStreamLength(), b.db.getStreamLength());
-            Assert.assertTrue("the same bytes",
-                    java.util.Arrays.equals(a.bytes(), b.bytes()));
+            sameCall("after the calls", a, b, 0);
         } finally {
             a.db.close();
             b.db.close();

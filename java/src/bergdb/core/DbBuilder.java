@@ -39,6 +39,7 @@ public class DbBuilder {
     long evictionSeed = Eviction.defaultSeed();
     int auditEvery = Audit.EVERY;
     long testStepReserve = Reclaim.DEFAULT_STEP_RESERVE;        // bergdb 028-68
+    long testMaintainTakeBytes = Reclaim.MAINTAIN_TAKE_BYTES;   // bergdb 028-89
     long evictionBudget = Long.getLong("evictbudget", -1);
     long secondTopOrdinal = 1;
     
@@ -253,6 +254,24 @@ public class DbBuilder {
             throw new IllegalArgumentException("Illegal step reserve, " + bytes);
         }
         this.testStepReserve = bytes;
+        return this;
+    }
+    
+    /**
+     * For tests only: the bytes that the take of a part of maintain() writes beyond its
+     * share, after its first transaction with index nodes, other than the constant
+     * Reclaim.MAINTAIN_TAKE_BYTES (TransSeq.takeTo; bergdb 028-89), package-private as
+     * testStepReserve(), for the tests in bergdb.core that make the take before a pass end by
+     * M1's second condition (Reclaim.passTaken): with a small value each part takes one
+     * transaction with index nodes, and D does not shrink. It is not kept in the stream, and
+     * another value changes the stream's bytes, so a test that gives one gives the same at
+     * every start of its database, and stands outside 010's P2 as a test.
+     */
+    DbBuilder testMaintainTakeBytes(long bytes) {
+        if (bytes < 1) {
+            throw new IllegalArgumentException("Illegal take bytes, " + bytes);
+        }
+        this.testMaintainTakeBytes = bytes;
         return this;
     }
 

@@ -445,6 +445,9 @@ public class Db implements AutoCloseable {
      */
     private TopNode newestWrittenTop;
     
+    /** The take of a maintain() part beyond its share: Reclaim.MAINTAIN_TAKE_BYTES but in tests. */
+    private final long maintainTakeBytes;
+    
     /**
      * Global transaction write lock. Held when STM stuff is happening.
      */
@@ -656,6 +659,7 @@ public class Db implements AutoCloseable {
         
         this.reclaim = new Reclaim(this, aos);
         reclaim.setStepReserve(b.testStepReserve);      // the constant but in tests (028-68)
+        this.maintainTakeBytes = b.testMaintainTakeBytes;   // the constant but in tests (028-89)
         this.maintenance = b.maintenanceNone ? Maintenance.NONE : reclaim;    // bergdb 031-06
         // The retain duration and the internal fraction: the stream's, read by
         // Reclaim.initFromDb at the start (bergdb 015-87); not the builder's.
@@ -4209,7 +4213,7 @@ public class Db implements AutoCloseable {
                 bytes += StoredKeyNode.getByteSize(tn.keyNodes[i]) + 16;
             }
             newSp = transSeq.takeTo(newSp, x.trans.maintainTakeTo, 
-                    Reclaim.MAINTAIN_TAKE_BYTES, x.transNodes, cap - bytes, room);
+                    maintainTakeBytes, x.transNodes, cap - bytes, room);
         }
         x.transInfo.takenNodes = tn.topCount + tn.keyCount;     // maintain()'s M1 (028-89)
         x.trans.startupPos = newSp;

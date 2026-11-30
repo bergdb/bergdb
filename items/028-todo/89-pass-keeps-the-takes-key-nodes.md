@@ -99,7 +99,14 @@ format change:
 In the sweep the second condition decided no pass: every pass began with
 D holding the last record only (a line printed by the prototype when the
 second condition decided: none in the sweep's 528 runs, nor in its
-larger runs).
+larger runs). The second condition decides where a part's take cannot
+take all of D: with a take of one byte beyond the share
+(`DbBuilder.testMaintainTakeBytes`, a hook for tests), each part takes
+one transaction with index nodes, D does not shrink, and the first
+condition is never reached; the pass then begins by the second, with D
+of 38 records, and the calls come to rest. So it stays: without it the
+end would rest on TAKE_MORE covering D once only the table's path and
+the top nodes are dirty in it, which nothing bounds.
 
 Tests (ReclaimMaintainTester): `testPassAfterTheTake`, 20,000 keys of 20
 bytes at node size 8 and sd 50 MB, 90 % deleted: each pass begins with D
@@ -107,7 +114,14 @@ the last record only, and the calls keep 401,968 bytes, 1.59 times the
 live bytes (1,413,344, 5.58 times, on `main`); and
 `testTakeBeforeAPassOverRestarts`: a restart after every fifth call
 while the take before the pass runs gives the same D's last record (its
-taken and got-dirty nodes) and the same stream, byte for byte.
+taken and got-dirty nodes) and the same stream, byte for byte; and
+`testPassWhenTheTakeNoLongerGains`: with a take of one byte and one part
+a call (`Db.TestHooks.maintainMaxParts`), the pass begins by the second
+condition, and a second run that restarts before every call until then,
+also immediately before the part that begins the pass, writes the same
+stream. The restart tests, and `testSameStreamOverARestart`, compare the
+bytes that each call appends, after a sync of both runs, before a later
+cut can drop them.
 
 ### 2. The figures
 
@@ -194,3 +208,13 @@ of RB-006, RB-007 and RB-010, and built on the branch `028-89`
 (7d94ea40) with two tests and 027-13's 1.10, by an agent of lead-1130:
 the largest kept/live 2.04, 6.60 on `main`. (b) not built: no ratio
 well above 2 stays. Done.
+
+2026-11-30. Codex reviewed the branch at ed158bf2 for lead-1130: nothing
+above S3, no counterexample to the end, to P2 or to the budget in its
+runs (120 workloads at lowered limits, 117 continuations after a crash
+or a stop, 57 torn tails, the RB probes, G5). Its two S3 fixed on the
+branch: the second condition of M1 was untested (now
+`testPassWhenTheTakeNoLongerGains`, with the hook
+`DbBuilder.testMaintainTakeBytes`); and the restart tests compared each
+call's length and the stream kept at the end only (now each call's
+bytes).

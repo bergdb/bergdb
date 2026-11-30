@@ -427,7 +427,14 @@ before it (`Reclaim.planPart`):
   that take wrote more index nodes than its record left dirty. So D's
   got-dirty nodes, a count that only records change and that a restart
   keeps, fall with every M4 part and grow only by the M3 parts' own,
-  until a part begins the pass.
+  until a part begins the pass. The second condition decides where a
+  part's take cannot take all of D: with a take of one byte beyond the
+  share (`DbBuilder.testMaintainTakeBytes`, a hook for tests) each part
+  takes one transaction with index nodes, D does not shrink and the first
+  condition is never reached; the pass then begins with D of 38 records
+  (`testPassWhenTheTakeNoLongerGains`, with a restart before the part
+  that begins it): gated. In 028-65's sweep, at TAKE_MORE, the first
+  condition decided every pass: measured (028-89).
 * **M2**: step(it, MAX_STEP) if an iteration runs, a commit's or a pass,
   without the allowance; the record's room (1.2) may cut it to one copy,
   never to none, so that every part moves the iteration.
@@ -842,6 +849,7 @@ not active it reads nothing.
   `maintainPart`, `giveWayToWriters`, `warmupStep`, `commitsAhead`,
   `store` (M4, `TransSeq.takeTo`, `TransInfo.takenNodes`), `giveBack`,
   `expiredIfReadBelowCut`, `DbStarter` (`takenNodes` at a start),
+  `DbBuilder.testMaintainTakeBytes` (TAKE_MORE but in tests),
   the setters; `StoredTrans` (`recordCap`, `stepRoom`, `dirtyLimit`,
   `actionDirtyLimit`, `takeRoom`); `StoredValueNode` (the copy mark) and
   `TransNodes.copyKeys`; `Kv.planned`; `Trans.part`, `Trans.noMaintenance`;
@@ -872,10 +880,11 @@ not active it reads nothing.
   `testStepReserveSplitsSteps`, `testStepReserveIsAConstant`,
   `testQueueBeforeAKeyEnds`, `testCutKeepsMetaBlockTransaction`,
   `testRestartResumesIteration`; ReclaimRetentionTester (7),
-  ReclaimReaderTester (8), ReclaimMaintainTester (11; among them
+  ReclaimReaderTester (8), ReclaimMaintainTester (12; among them
   `testCommitGoesBeforeTheNextPart`, the handover,
-  `testSameStreamOverARestart`, and since 028-89 `testPassAfterTheTake`
-  and `testTakeBeforeAPassOverRestarts`), ReclaimRoomTester (6: the record's room
+  `testSameStreamOverARestart`, and since 028-89 `testPassAfterTheTake`,
+  `testTakeBeforeAPassOverRestarts` and `testPassWhenTheTakeNoLongerGains`,
+  each call's bytes compared over restarts), ReclaimRoomTester (6: the record's room
   at lowered limits, the long key copied by a step, the largest action
   beside the largest old value); `StoredValueNode.testCopyMark`; two of
   DbTesterRestart's (`testReclaimSettingsKeptOverRestarts`,
