@@ -273,30 +273,25 @@ public class Trans {
      * change it; the value in memory is that array. The Pub API copies a byte[] value at
      * its put (bergdb 015-47).
      * 
-     * <p>A Builder is for one thread at a time. Of the calls on one key, the transaction
-     * keeps one operation, the last one, a put or a delete (build()): a delete after a put
-     * deletes, a put after a delete puts, as a batch of most embedded stores. Until release
-     * 2026.4 a delete never replaced a put, whatever their order (bergdb 015-40; 020-24-09,
-     * U9-12; changed by 024-10). The key is the key as written: a transaction whose key
+     * <p>A Builder is for one thread at a time. A transaction has one operation a key: of the
+     * calls on one key, the last one, a put or a delete (build(); bergdb 015-40; 020-24-09,
+     * U9-12; 024-10). The key is the key as written: a transaction whose key
      * transformations make two of its keys one key is refused by Db.execute() with a
-     * DbException, nothing of it written, and its KVs left as they were (bergdb 024-16): a
-     * transaction has one operation a key. The keys and values: Db's "Keys and values"; the
-     * read time and the keys read: Db's "Optimistic transactions".</p>
+     * DbException, nothing of it written, and its KVs left as they were (bergdb 024-16). The
+     * keys and values: Db's "Keys and values"; the read time and the keys read: Db's
+     * "Optimistic transactions".</p>
      * <p>A key of more than Db.MAX_KEY_BYTES bytes (111) and a value of more than
      * Db.MAX_VALUE_BYTES (8 MiB) are refused with IllegalArgumentException by the call that
      * takes them, a put or a delete, and nothing is added (Db, "Limits"; bergdb 024-17, L2 and
      * L4); Db.execute() refuses a transaction of more than Db.MAX_OPERATIONS operations (500)
      * or of more bytes than its limits (L1, L3, L5).</p>
      * <p>A put or a delete at a key that the Core writes itself, "/#i/-sd" or
-     * reclaim's "/#i/dreclaim/" or a key under it, is refused with IllegalArgumentException by the call
-     * that takes it, and nothing is added (Db, "The Core's own keys are refused"; bergdb 010-04,
-     * R5; 024-37). A key that a key transformation gives there is refused by Db.execute() with
-     * a DbException, and so is a KV of putLongKey() or deleteLongKey() there. The Core's own
-     * writes there use package-private calls.</p>
+     * reclaim's "/#i/dreclaim/" or a key under it, is refused with IllegalArgumentException by
+     * the call that takes it, and nothing is added; Db.execute() refuses such a key from a key
+     * transformation, putLongKey() or deleteLongKey() (Db, "The Core's own keys are refused";
+     * bergdb 010-04, R5; 024-37). The Core's own writes there use package-private calls.</p>
      * <p>A null key, value, read key or hash array is refused with IllegalArgumentException,
-     * and nothing is added (bergdb 020-27, Q2: a null key threw NullPointerException, or
-     * AssertionError with -ea, and delete((long[]) null) was taken, so that build() threw);
-     * delete() removes a key's value.</p>
+     * and nothing is added (bergdb 020-27, Q2); delete() removes a key's value.</p>
      * <p><b>A refused call spoils the builder</b> (Frans, 2026-11-12; bergdb 024-26, U26-5):
      * a transaction holds every operation that its builder's calls asked for, or none is
      * built. A call that throws, as one refused for its arguments or a limit with
@@ -305,8 +300,7 @@ public class Trans {
      * message names the first refused call and whose cause is its exception, and nothing is
      * built or written; and every later call on the builder throws that IllegalStateException
      * too, at once, so that a caller who catches the refusal and goes on learns it at the
-     * next call, not at the commit. Until 2026-11-12 the builder went on, and build() gave a
-     * transaction of the other calls. For another transaction, make a new builder
+     * next call, not at the commit. For another transaction, make a new builder
      * (Db.trans()). A Trans that build() gave before the refusal is not changed.</p>
      */
     public static class Builder {
@@ -931,11 +925,10 @@ public class Trans {
          * instance and returning it.
          * 
          * One operation a key, in key order: of the calls on a key, the last one, a put or a
-         * delete (bergdb 024-10, section 3, R1: the last operation wins; Frans, 2026-11-10). The
-         * key is the key as written, before any key transformation: a transaction whose key
-         * transformations make two of its keys one key is refused at the commit (bergdb
-         * 024-16; Db.transformKeys). Until release 2026.4 the last put was kept, or a delete if
-         * there was no put (bergdb 015-40).
+         * delete (bergdb 024-10, section 3, R1: the last operation wins; Frans, 2026-11-10;
+         * bergdb 015-40 before it): a delete after a put deletes, a put after a delete puts,
+         * as a batch of most embedded stores. The key is the key as written, before any key
+         * transformation (the class Javadoc; bergdb 024-16; Db.transformKeys).
          * 
          * @throws IllegalStateException  If the builder is spoiled: a call was refused, so the
          *      transaction would lack what it asked for; nothing is built (the class Javadoc).
