@@ -283,3 +283,52 @@ What it would cost: one method in `WBuilder` and `RwEnvironment`, the
 annotation, the rules in the conversion, an exception for a missing or
 invalid key, their tests and Javadoc.
 
+
+
+## 7. The database ID: given by the application, or at least not hidden
+
+Added 2026-11-30. State: to consider (2026.7 as it is).
+
+What: the start that creates a database takes a random ID unless the
+builder gives one, so that two databases made by the same actions at
+the same times differ in their bytes: an input of the stream that the
+application does not see (the README's "One stream", the first case
+not covered; 031-08, UB-2; 031-05, N10).
+
+How it works (`main` at `50732f4a`):
+
+* The Core API: `DbBuilder.id(DatabaseId)` sets the ID ("suitable for
+  deterministic testing"; only for a database that does not exist yet),
+  and `testId()` a fixed test ID. Without either, `Db.start()` takes
+  `DatabaseId.createRandom()` when it creates the database: 16 bytes
+  from `SecureRandom`.
+* The Pub API: no way to give the ID, and none to read it.
+* Where it is: every meta block (bytes 24 to 39; 027-03, section 6),
+  every record's check, and the line "database ID:" of `created.txt`.
+* What it guards: a meta block of another database is not valid (028-67,
+  C3: an older file's bytes left by a kill on APFS), and a start
+  refuses a `created.txt` of another database (028-81). Both rely on
+  two databases having different IDs; an ID that the application gives
+  keeps that guard only if it gives each database its own.
+
+Where it came from: Frans, 2026-11-30, with UB-2: the random ID is good
+as it is for now; the possibility of making the creation deterministic,
+or at least of not hiding the nondeterminism, is kept here.
+
+The options:
+
+* **(a) As now.** Random by default, the Core's builder for tests.
+* **(b) The ID explicit in the Pub API**: the application gives it, or
+  asks for a random one by name (for example `DatabaseBuilder.id(...)`
+  and `randomId()`), so that the choice is visible; with a getter. A
+  creation with the same ID and the same actions gives the same bytes.
+* **(c) The creation as action 0** (031-05, Q5 (a)): its ID and time
+  are inputs, named in the wording, and readable; the default stays
+  random.
+* **(d) An ID derived from the application's input only** (031-05, Q5
+  (b)): no random ID; the guards above then depend on the
+  application's inputs differing.
+
+The second case of the README's sentence, the Pub API's index jobs
+committing on a thread of their own, has its own path: their steps
+inside actions (031-05, Q4 (b)).

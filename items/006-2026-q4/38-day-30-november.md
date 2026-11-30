@@ -47,6 +47,9 @@ Frans, 2026-11-30:
 * UB-2 (031-08, part B): the README's "One stream" names the two
   cases not covered, in Frans's words: the creation's random ID, and the
   Pub API's index creation or deletion on a thread of their own (11:32).
+* The database's random ID: good as it is for now; the possibility of
+  making the creation deterministic, or at least of not hiding it, is
+  kept in 017-07, section 7 (11:37).
 
 The lead:
 
