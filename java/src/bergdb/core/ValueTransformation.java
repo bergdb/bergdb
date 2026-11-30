@@ -1,7 +1,7 @@
 package bergdb.core;
 
 /**
- * A transformation of a database value after DB.execute() has been called.
+ * A transformation of a database value after Db.execute() has been called.
  * This allows us to, for example, do atomic increments of counters without adding them to
  * the read set.
  * 
@@ -9,7 +9,7 @@ package bergdb.core;
  */
 public interface ValueTransformation {
     /**
-     * Transform the value 'inputValue' to a new byte array as output. The previous value
+     * Transforms the value 'inputValue' to a new byte array as output. The previous value
      * for the key is available and may be used to compute the new value.
      * 
      * <p>It runs in Db.execute(), under the write lock, at the transaction's time, after the
@@ -26,9 +26,7 @@ public interface ValueTransformation {
      * refuse the transaction in the same way (Db, "Limits"). A refused transaction is left as
      * it was before the call: each KV with a value transformation has its value as given
      * again, so that the Trans can be run again. An Error, such as an OutOfMemoryError, fails
-     * the database, as anywhere in a call (Db, "Errors"). Until bergdb 026-06 (release 2026.5)
-     * the transformation ran after the go point, and an exception or a result over L4 failed
-     * the database.</p>
+     * the database, as anywhere in a call (Db, "Errors").</p>
      * 
      * <p>A null result deletes the key, as a delete of the key in the same transaction
      * would (Trans.Builder.delete()); it is not refused, though a null value given directly

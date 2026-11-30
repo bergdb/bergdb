@@ -4,7 +4,8 @@ import bergdb.nanotest.Assert;
 import bergdb.nanotest.Nano;
 
 /**
- * Thrown to indicate that an RW transaction needs to be rerun.
+ * Thrown to indicate that an RW transaction needs to be rerun (Db, "Optimistic
+ * transactions").
  * 
  * @author Frans Lundberg
  */
