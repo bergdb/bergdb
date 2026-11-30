@@ -59,6 +59,8 @@ Frans, 2026-11-30:
   their own, so the application keeps restrictions that the database
   cannot enforce; arbitrary code in a transaction is not supported
   (11:49).
+* That decision is fundamental, a limitation of what the database can
+  enforce: rule R7 of 010-04, and the Javadoc (11:53).
 
 The lead:
 

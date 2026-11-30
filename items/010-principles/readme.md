@@ -92,7 +92,8 @@ Files
   principles and grown from Frans's decisions, each with the principle it
   serves and the cases it decided; R1 to R3, from 024-27 (P14); R4
   removed; R5, the Core API never destroys the KV store (021-27); R6,
-  the storage owns the integrity of the bytes (031-07).
+  the storage owns the integrity of the bytes (031-07); R7, the code of
+  a transaction is conservative and limited (031-08, UA-3).
 
 
 Log
@@ -173,3 +174,7 @@ number is not reused.
 2026-11-28. R6 added to 010-04, the storage owns the integrity of the
 bytes: a rule, not a principle (Frans), in the wording of 031-07's
 inventory, section 5.4.
+
+2026-11-30. R7 added to 010-04, the code of a transaction is
+conservative and limited (Frans, 11:49 and 11:53, deciding 031-08's
+UA-3: a fundamental decision, a rule and the Javadoc).

@@ -201,3 +201,35 @@ Cases:
   held, 2026-11-28).
 * 031-07: each check of the stream against the rule (its inventory,
   sections 4 and 5.4).
+
+
+R7. The code of a transaction is conservative and limited
+---------------------------------------------------------
+
+BergDB's transactions are code only: an action is the application's own
+code, in the application's language, and the database has no language
+of its own for them. So arbitrary code in a transaction is not
+supported. The code of an action is to be very conservative and
+limited: it reads and writes through its environment, is short, and
+does not call the database's other methods, such as `maintain()`,
+another transaction or a stop, nor wait for other threads. These
+restrictions are the application's to keep: the database cannot
+enforce them, and its documents state them.
+
+Serves P14: P14 and R3 leave the code of an action to the user; R7
+says what that code may do.
+
+Why: Frans, 2026-11-30 (11:49 and 11:53), deciding 031-08's UA-3: a
+trade-off of transactions that are code only, with no separate
+language, and a limitation of what the database can enforce; a
+fundamental decision, written as a rule and in the Javadoc.
+
+Cases:
+
+* 031-08, UA-3 (2026-11-30): an `rw()` whose action runs longer than
+  the retain duration throws LookupTimeNotAvailableException when it
+  writes a directory with an index, nothing written: decided (a), the
+  Javadoc says it, no product change. The app e5 called `maintain()`
+  inside `rw()`; such calls are removed from the tests.
+* `Database.maintain(int budget)`: not to be called inside an `rw()`
+  action, which then lasts as long as the call (031-08, UA-7).
