@@ -7,10 +7,10 @@ import bergdb.pub.util.Job;
 import bergdb.pub.util.SyncLevel;
 
 /**
- * <p>A started BergDB database, which {@link DatabaseBuilder#start()} gives: its connections
- * read and write (connection(), newConnection()), its settings and maintenance apply to the
- * whole database, and stop() or close() ends it. What concerns the whole API is in the
- * package's guide: {@linkplain bergdb.pub##threads Threads},
+ * <p>A started BergDB database, which {@link DatabaseBuilder#start()} gives: connection()
+ * and newConnection() give the connections that read and write, and stop() or close() ends
+ * it. What concerns the whole API is in the package's guide: {@linkplain
+ * bergdb.pub##threads Threads},
  * {@linkplain bergdb.pub##errors Errors}, {@linkplain bergdb.pub##durability What a crash
  * keeps} (with the write buffer and the buffer time), {@linkplain bergdb.pub##files The files
  * and the directory} (with a backup of a running database and a full disk), and
@@ -379,7 +379,8 @@ public interface Database extends AutoCloseable {
      * (bergdb 028-83). So the time can move with no commit of the application's, as between a
      * read of it and a close(), and right after a start.</p>
      *
-     * <p>Within a run, the time only moves forward. A restart after a crash can give an earlier
+     * <p>Within a run, the time only moves forward. A restart after a crash can give an
+     * earlier
      * time (bergdb 020-24-06, U6-4): reclaim moves the time when it decides a cut, and cuts
      * the stream only when the record of that decision is durable; a crash before then can
      * lose that record, and the stream is then as it was: the restart gives the time before

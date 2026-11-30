@@ -171,7 +171,8 @@ Before System.exit(), and in a shutdown hook, call close(): the JVM does not wai
 background close of stop() then.</li>
 <li>Each started database holds a write buffer of 64 KiB to 10 MB of heap until it closes,
 as its writes need ({@link Database}, "What a started database holds"). What many databases
-open in one JVM must set is the cache budget: by default each database's cache may grow to a fifth of
+open in one JVM must set is the cache budget: by default each database's cache may grow to a
+fifth of
 the JVM's maximum heap, so give each a budget that leaves room for the others
 ({@link DatabaseBuilder#cacheSizeInMb(int)}).</li>
 <li>A transaction is written to storage soon after it returns; sync() waits until it is
