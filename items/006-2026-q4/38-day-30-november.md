@@ -339,6 +339,54 @@ The lead:
   traces.
 
 
+## Summary for Tuesday 2026-12-01 (the lead, 06:00)
+
+**Where 2026.7 stands.** `main` at `f503eaeb` (the code; plan lines
+after it): `NIGHT OK` (186 minutes, run 2026-11-30-2159), with
+`maintain()` in the reclaim stress programs. The proofs' gate on
+`d2cdada7`: GATE OK. `week.sh` and `timing.sh` last ran on the
+weekend's code (`d6d7ad69`, `78b05863`), before 028-89. No known bug.
+The week's allowance was used to 88 %; the new week is at 0 %.
+
+**Done on 2026-11-30** (the entries hold the details):
+
+* Frans's decisions of the morning built: 028-89 (a pass begins after
+  the take; the stream kept at most 2.04 times the live bytes, 6.60
+  before), 028-75 closed with its documents, UB-2, UA-3 with R7 of
+  010-04, the theme of 2026.7 (settled foundations), 028-93 (a test
+  bug, P2 holds), 028-92 designed and parked.
+* The storage model, in a session of its own: 035-04 to 035-09 (five
+  readings and the concept of storage units) and 035-10, a proposal of
+  one way forward.
+* The Javadoc of the Pub API and the Core API consolidated, reviewed
+  and landed (028-94, 028-95).
+* The proof claim audited against `main` (030-41): the proofs stand,
+  the model followed the code, 030-26's text is stale; 028-96 (the
+  dirty count of a record with a step holds, tested) landed; 028-98's
+  items 1 to 4 (the gaps in the checks) landed.
+
+**Went ahead by default:** 028-75's documents (11:30). Nothing else;
+2026.7's "ready to leave" checklist, proposed for 13:00, was held by
+Frans until the storage model is settled.
+
+**Waits for Frans** (section 4):
+
+* The storage model: the eight decisions of 035-10, section 10. P2's
+  text, the checklist, 028-92 and the claim's words on what a crash
+  leaves wait on it.
+* The proof claim: whether his choice A1 (e) of 031-06 covers the
+  restated statement of 2026-11-27; the draft of 030-26 on the local
+  branch `028-97-030-26-current`, to read.
+* The Javadoc: three statements changed to what the code supports, and
+  whether the listed text moves to items; no hurry.
+
+**Proposed next:** the decisions of 035-10 first, as most else waits
+on them; 028-97's draft read and landed; `week.sh` on `main` (its
+checks have not run on 028-89 or on the stress programs' `maintain()`
+calls; class 1, the lead starts it when Frans says the machine is
+free for six hours); then 028-98's items 5, 7 and 8.
+
+
 ## 4. Waiting for Frans
 
 * **The storage model** (035-03, with 028-77 and 028-78), in 2026.7:
@@ -352,6 +400,8 @@ The lead:
   the record's check (a record format 10); per-append forcing off
   removed; a cut reported to the application; 028-78; and when (stage
   1 in 2026.7 or after it).
+  Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
+  and 028-92 (after 2026.7).
 * **The Javadoc's consolidation** (028-94, the Pub API; 028-95, the
   Core API), landed: to look at when there is time, the three
   statements that 028-94 changed to what the code supports (its
@@ -364,8 +414,6 @@ The lead:
   word; the draft of 030-26 current with `main` (028-97, on a branch),
   to read; and, with the storage model, how the claim speaks of what
   a crash leaves.
-  Waiting on it: P2's text in 010, 2026.7's "ready to leave" checklist,
-  and 028-92 (after 2026.7).
 
 
 ## Outcome
