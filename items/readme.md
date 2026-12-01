@@ -73,8 +73,8 @@ Todos and release items
 -----------------------
 
 * A simple task with a clear "Done when", that one agent can finish in
-  about a day, is an entry of the todo list, 028-todo since 2026-11-13.
-  It names no release.
+  about a day, is an entry of the todo list: 036-todo since 2026-12-01,
+  028-todo from 2026-11-13 until then. It names no release.
 * A release item (such as 026) holds the release's plan and scope, its
   decisions and its bigger work: designs, studies, features that may or
   may not be included, work that needs Frans's thinking. It decides which
@@ -212,8 +212,9 @@ Index
   2026-11-13), both kept current.
 * **028-todo** (open). Simple tasks on BergDB, each done in about a day,
   mostly by an AI agent, often unattended; not tied to a release (a
-  release item decides which it takes). Every new todo entry since
-  2026-11-13.
+  release item decides which it takes). Every new todo entry from
+  2026-11-13 to 2026-11-30, 028-01 to 028-98; continued by 036. Its
+  six open entries are finished in it.
 * **029-going-public** (done). Making BergDB's repository public: a
   record of the changes made here for the public release. Public since
   2026-11-17 at github.com/bergdb/bergdb, under Apache-2.0.
@@ -249,3 +250,6 @@ Index
   other append-only logs tell real records from other bytes at their
   end, for 035-03; 035-10: a proposal of one way forward with storage
   units (nothing decided).
+* **036-todo** (open). Simple tasks on BergDB, each done in about a day,
+  mostly by an AI agent, often unattended; not tied to a release. It
+  continues 028-todo: every new todo entry since 2026-12-01.

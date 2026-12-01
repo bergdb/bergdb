@@ -85,10 +85,11 @@ neither list is class 2.
 
 * how a task of the plan is implemented, and the order of its tasks;
 * which agent, with which model and effort (section 7), and Codex;
-* which open 028 entry comes next, among those that need no decision;
+* which open todo entry (036; 028 until 2026-11-30) comes next, among
+  those that need no decision;
 * landing gated work: commit and push after the gates and the privacy
   check;
-* a new 028 entry for a finding; a fix of a test or a harness;
+* a new todo entry for a finding; a fix of a test or a harness;
 * starting `night.sh`, `week.sh` and `timing.sh`;
 * resuming, restarting and stopping agents; deleting its own run data.
 
@@ -135,8 +136,8 @@ as a dated decision; it ends at the next 07:00 unless he says otherwise.
   answers and adds the same four things in short form, at most ten
   lines. The plan's list of decisions is updated when a decision is
   stated, goes ahead or is settled, so it is current at any hour.
-* **When the agreed plan runs out**, the lead takes open 028 entries that
-  need no decision, or stops and waits for 07:00. It invents no new
+* **When the agreed plan runs out**, the lead takes open todo entries
+  that need no decision, or stops and waits for 07:00. It invents no new
   direction.
 * **Friday's plan lasts until Monday 07:00.** At Friday's planning the
   lead says whether the plan's work and the room below the limit cover
@@ -374,7 +375,7 @@ tells the old one. The lead touches `closing` and then:
 1. starts nothing new;
 2. ends each open task: it lands it, or, when a new lead has started,
    sends that lead the branch, the head and the gate lines; or it hands
-   the task over with a State note and a 028 entry;
+   the task over with a State note and a todo entry;
 3. keeps agents that are near their end until they report (agents cannot
    move to another session), with its check-in;
 4. writes the plan's Outcome and a `news.md` entry;

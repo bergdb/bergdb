@@ -18,8 +18,11 @@ among 80 simple tasks." And 10:18: "Create a new todo item. The entries
 of the todo item do not need a release, by default. The release item
 itself will decided the scope of the release."
 
-It takes every new todo entry from 2026-11-13. The earlier lists, 019 and
-021, have no open entry; their entries stay where they are.
+It takes every new todo entry from 2026-11-13 to 2026-11-30: 028-01 to
+028-98. Since 2026-12-01 the list continues in 036-todo (Frans,
+2026-12-01), and no new entry is registered here; the open entries
+below are finished here. The earlier lists, 019 and 021, have no open
+entry; their entries stay where they are.
 
 
 Rules
@@ -923,3 +926,7 @@ its five seeds); the test of M1's second condition reads every value
 after the cut; trace cases with keys of 16 and of 147 segments in
 `treeconf.sh`'s small set. No new check failed. Left: no trace reaches
 M1's second condition; `LargeReclaimRun`; items 5 to 8.
+
+2026-12-01. The list continues in 036-todo (Frans): no new entry here
+after 028-98. Open here: 028-34, 028-67, 028-77, 028-78, 028-92 and
+028-98.

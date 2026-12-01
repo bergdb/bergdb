@@ -98,6 +98,9 @@ Frans, 2026-11-30:
 * A "keep it true" audit of the proofs (030's first aim): 030-26 and
   the guarantees G1 to G14 against `main`, with the gate; several
   Fable agents may run until 21:55 (19:54).
+* A new todo list, 036-todo, continues 028, whose numbers ran out at
+  028-98; 028's six open entries are finished in 028 (2026-12-01,
+  06:27).
 
 The lead:
 
@@ -337,6 +340,9 @@ The lead:
   minutes, every step ok, with `maintain()` in the reclaim stress
   programs, the gate on the reclaim traces' kinds and the long-key
   traces.
+* 06:30 (2026-12-01) 036-todo created, with 028's rules and a short
+  log; the items index, 028's readme, the lead's skill and plan
+  (013-04) and 034 name the todo list as 036 with 028.
 
 
 ## Summary for Tuesday 2026-12-01 (the lead, 06:00)

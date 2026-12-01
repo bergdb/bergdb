@@ -25,8 +25,8 @@ asked (006-34, 11:20). Each such line says "missing in 2026.6".
 
 * **No known bug** (Frans, 2026-11-24, 13:12; 034-01, section 1): 033
   has no open entry for the code being released, unless Frans's
-  exception, recorded in the release item, names it; 028's Open table has
-  no entry of a fault in it. By hand.
+  exception, recorded in the release item, names it; the Open tables of
+  028 and 036 have no entry of a fault in it. By hand.
 * **033 current**: `git log release-PREV..A -- java/src` read for fixes
   of faults that a released version has; each has its RB entry; the
   counts agree. By hand, recorded in 033's log (034-01, step 4).
@@ -111,7 +111,8 @@ asked (006-34, 11:20). Each such line says "missing in 2026.6".
   Missing in 2026.6.
 * **The release item**: status done with its log line; each subitem's
   status set from its records; what it does not finish carried to the
-  next release item, or registered in 028, and each proposal's fate
+  next release item, or registered in the todo list (036), and each
+  proposal's fate
   written where it is proposed. By hand. Missing in 2026.6 (026-14, the
   versioning rule, 026-13's option B).
 * **The release plan** (the release item's subitem) done, and the
@@ -121,9 +122,10 @@ asked (006-34, 11:20). Each such line says "missing in 2026.6".
   2026.6 (024, release 2026.5, open in its readme and the index).
 * **The items index**, `items/readme.md`: the release item's line with
   its status. By hand.
-* **The 028 entries the release takes**: each done, or carried to the
-  next release item with a line there. By hand, the release item's list
-  against 028's Open table.
+* **The todo entries the release takes** (028, and 036 since
+  2026-12-01): each done, or carried to the next release item with a
+  line there. By hand, the release item's list against the Open tables
+  of 028 and 036.
 * **The next release item**: it exists, says that it follows 034, and
   lists what was carried to it. By hand.
 

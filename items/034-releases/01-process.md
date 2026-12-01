@@ -26,10 +26,12 @@ copied.
   counted a bug at the time (RB-001, named in 2026.5's known issues, was
   counted a bug on 2026-11-20; 033). Checked before the tag (step 4): 033
   has no open entry for the code being released, unless Frans's recorded
-  exception names it, and 028 has no open entry of a fault in it.
+  exception names it, and the todo lists (028, 036) have no open entry
+  of a fault in it.
 * **A release item for each release** (items/readme.md, "Todos and
-  release items"): its plan, scope and decisions, and the 028 entries it
-  takes, by ID. The theme and the scope settle as the work does (031).
+  release items"): its plan, scope and decisions, and the todo entries
+  (028, 036) it takes, by ID. The theme and the scope settle as the
+  work does (031).
 * **The release runs**: `java/night.sh`, `java/week.sh` and
   `java/timing.sh` on a commit near the release, not necessarily the one
   that ships; a minor change after them is acceptable (AGENTS.md, Code;
@@ -83,7 +85,8 @@ copied.
   plan, a subitem written some days before the release (as 026-27).
 * **`releases/next.md`**, the notes in the making; **`releases/V/`**,
   the published notes and `SHA256SUMS`.
-* **033**, the register of released bugs; **028**, the todo entries.
+* **033**, the register of released bugs; **028** and **036**, the todo
+  entries.
 * **The scripts**, in `items/034-releases/scripts/` (section 6); their
   work directory R, outside the repository,
   `/Users/f/fl/bench/DATE/release` by default.
@@ -97,7 +100,7 @@ copied.
   after a release has a place before its release is planned.
 * While the work goes on: each change adds its lines to
   `releases/next.md`; each fault of a released version registered or
-  fixed updates 033; the release item lists the 028 entries it takes.
+  fixed updates 033; the release item lists the todo entries it takes.
 * Some days before the release: the release plan, a subitem of the
   release item, with what stands (the release runs, the known bugs, the
   proofs), the steps of section 4 left, each with what, when, by whom and
@@ -121,8 +124,9 @@ Before the release day (the lead, with agents):
 4. **No known bug; 033 current.** `git log release-PREV..main --
    java/src` read for fixes of faults that a released version has: each
    has its RB entry, and the counts agree (026-27, step 8). 033 has no
-   open entry for the code being released, and 028 no open entry of a
-   fault in it, but Frans's recorded exception (section 1).
+   open entry for the code being released, and the todo lists (028,
+   036) no open entry of a fault in it, but Frans's recorded exception
+   (section 1).
 5. **The notes complete in `releases/next.md`**: the theme and its
    evidence; the released bugs fixed, by ID, and those known, under the
    known issues; what landed after the release runs; the timing figures,

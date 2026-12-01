@@ -58,8 +58,8 @@ on, landing first; update `state.md`; end in one line when all is on track.
 ## Decisions
 * **Class 1, decide**, write it in the plan, go on: how a task of the plan
   is done, and the order of the tasks; which agent, model and effort, and
-  Codex; which open 028 entry needing no decision comes next; landing gated
-  work (commit, push); a new 028 entry for a finding; a fix of a test or a
+  Codex; which open todo entry needing no decision comes next; landing gated
+  work (commit, push); a new todo entry for a finding; a fix of a test or a
   harness; starting `night.sh`, `week.sh`, `timing.sh`; resuming,
   restarting and stopping agents; deleting your own run data (clones, logs).
 * **Class 2, go ahead by default**: any decision on neither list, and a
@@ -80,7 +80,7 @@ on, landing first; update `state.md`; end in one line when all is on track.
   your proposal for next; one check-in job (CronList). Agents stop by 06:00.
 * **When Frans writes**, also from the phone: answer, and add those four
   things in at most ten lines. Keep the plan's list of decisions current.
-* **When the plan runs out**: open 028 entries that need no decision and
+* **When the plan runs out**: open todo entries that need no decision and
   no other session owns, or wait for 07:00. Invent no new direction.
 * **Friday's plan lasts until Monday 07:00**: say on Friday if it fills the
   weekend below the limit. No summary on Saturday and Sunday.
@@ -114,7 +114,7 @@ on, landing first; update `state.md`; end in one line when all is on track.
 ## Closing
 When Frans says so, or a new lead tells you: touch `STATE_DIR/closing`;
 start nothing new. End each open task: land it, send the new lead the
-branch, head and gate lines, or hand it over with a State note and a 028
+branch, head and gate lines, or hand it over with a State note and a todo
 entry. Keep the check-in while agents near their end finish. Write the
 plan's Outcome and a `NEWS` entry; delete the check-in; touch
 `STATE_DIR/closed` (the watchdog ends); tell Frans the session can close.
