@@ -1,6 +1,6 @@
 # 006-38 Day work, 30 November 2026
 
-Created 2026-11-30 by Frans Lundberg. Status: open. The plan for the
+Created 2026-11-30 by Frans Lundberg. Status: done (closed 2026-12-01). The plan for the
 lead's day of 2026-11-30 (lead-1130), a Monday: the decisions, the
 progress and the outcome. The way of working is 013-04's (the lead).
 
@@ -422,6 +422,19 @@ free for six hours); then 028-98's items 5, 7 and 8.
   a crash leaves.
 
 
-## Outcome
+## Outcome (lead-1130, closed 2026-12-01 06:40)
 
-(Written when the plan closes.)
+Frans pauses the work on BergDB for one to two weeks (2026-12-01,
+06:33); lead-1130 closes with it. The summary above is the state.
+
+* `main` at `f503eaeb` for the code: `NIGHT OK`; the proofs' gate GATE
+  OK; no known bug. Nothing runs; no agent, no clone holds unlanded
+  work.
+* One local branch, not pushed: `028-97-030-26-current`, the draft of
+  030-26 current with `main`, for Frans to read.
+* Open for Frans, section 4: the eight decisions of 035-10; his word
+  on the restated statement of 2026-11-27 and the draft of 030-26; the
+  Javadoc's three wordings.
+* For the next lead: `week.sh` on `main` (not run since 028-89);
+  028-98's items 5, 7 and 8; 036-01 (the lead skill's watchdog tests
+  fail, registered 2026-12-01). New todo entries are 036's.

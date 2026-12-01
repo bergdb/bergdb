@@ -101,6 +101,7 @@ Open
 
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
+| [036-01](01-lead-watchdog-test-fails.md) | Fix | Six of the lead skill's watchdog tests (the STOP file) fail | none | open |
 
 
 Closed
@@ -115,3 +116,6 @@ Log
 
 2026-12-01. Created by lead-1130 at Frans's word, to continue 028-todo
 from 028-98.
+
+2026-12-01. 036-01 registered: six of the lead skill's watchdog tests
+fail.
