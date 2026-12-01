@@ -333,6 +333,10 @@ The lead:
   M1's second condition, items 5 to 8.
 * 22:00 `night.sh` started on `f503eaeb` (run 2026-11-30-2159), as test
   programs and scripts changed after the day's first run (class 1).
+* 01:05 (2026-12-01) `night.sh` on `f503eaeb`: `NIGHT OK`, 186
+  minutes, every step ok, with `maintain()` in the reclaim stress
+  programs, the gate on the reclaim traces' kinds and the long-key
+  traces.
 
 
 ## 4. Waiting for Frans
