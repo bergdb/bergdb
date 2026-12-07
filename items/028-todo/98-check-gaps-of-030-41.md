@@ -186,8 +186,11 @@ kills and 19 exits in 443 s, and "Zero tails: 11 starts left out a
 tail of zeros, 1341 bytes in all". So this harness's kills meet the
 zero-tail cut often, 11 starts in 300 kills, about 120 bytes each;
 030-41 (K3.2) cites three in about 9,500 kills of another harness
-(031-02). Each of the 11 starts passed its checks against the journal.
-Twelve more seeds of the zero-tail check alone: ZERO TAIL OK each.
+(031-02). The 11 are counted at the start, before its checks against
+the journal, so they include starts killed or abandoned before those
+checks; the run did not fail, so none of the checks that ran found a
+fault (the count of starts that completed them came with the review's
+fixes, below). Twelve more seeds of the zero-tail check alone: ZERO TAIL OK each.
 
 **Item 8.** Decided: the check made on merged branches' ends, not a
 note. `gate.sh`'s step 5 with a base now walks the commits of HEAD's
@@ -233,6 +236,68 @@ What is left of 5 and 8: nothing. `night.sh` runs `kill-restart.sh
 print it too.
 
 
+
+Review of items 5 and 8, 2026-12-07
+-----------------------------------
+
+An independent review (Codex) of ff46b403 found six faults; fixed on
+the same branch, in the commit after it.
+
+* **An abandoned start passed `zerotail`** (S1). The check looked at the
+  second child's failure and its counts, which come before the
+  verification, not at an abandonment. Fixed: an abandoned start fails
+  it, and the child prints `INFO zeroTailVerified=1` after its checks
+  against the journal, which the check requires. The check has its own
+  check now: the same run with the plant `zerotail-abandon` (the second
+  child abandons before its checks) must fail. With the two conditions
+  taken out by hand, `zerotail` prints `ZERO TAIL FAILED: its own check,
+  a start abandoned before its checks: passed`.
+* **A failed Git command passed `gate.sh`'s history check** (S1, in
+  the gate before 028-98 too). A BASE that is not a commit, a failed
+  `git rev-list` or a failed `git diff` gave GATE OK. Fixed: the gate
+  refuses a BASE that is not a commit (`git rev-parse --verify`) and
+  fails when `git rev-list`, the diff of a commit or step 4's diff
+  fails.
+* **An interrupted `runChild()` left a child JVM running on its
+  database** (S2, older than 028-98). Fixed: `runChild()` kills and
+  reaps a child that lives after its watch (`watchChild()`), in a
+  `finally`. A probe that interrupts `runChild()` during a kill's delay:
+  one child alive after it before the fix, none after.
+* **`gate.sh` failed in a clone whose path has spaces** (S2, older).
+  Fixed: the paths from the repository's root are quoted.
+* **030-26, section 3.2, did not state the rule exactly** (S3). It now
+  says what the gate checks with a base: the commits of HEAD's
+  first-parent line, each by its diff against its first parent, a merge
+  as one change; a merge whose first parent is the branch has the
+  branch's commits on the line, each checked alone; an octopus merge is
+  one change, whose branches may bring a pinned file's change and the
+  pin apart; without a base, the hashes only.
+* **The result claimed that all 11 zero-tail starts passed their
+  checks** (S3). The counts come before the checks; the sentence now
+  says what was measured, and the line `Zero tails:` gives the starts
+  that completed their checks.
+
+A permanent test of the gate's history check:
+`lean/contract/test/gate-history.sh` (a few seconds, no Lean: a
+stand-in for lake), on scratch repositories, with `/bin/sh` and `dash`:
+the pin in the same commit, a pin a commit late, a merge with the pin
+later in its branch, a merge without the pin pinned later, a merge
+whose first parent is the branch, an octopus merge with the change and
+the pin on two branches, a BASE that is not a commit, a failed `git
+rev-list`, a failed diff of a commit, a path with spaces. GATE HISTORY
+OK; with the gate of ff46b403, four fail (the BASE, the two Git
+failures, the spaces).
+
+Gates on the fixed tree: `java/before-commit.sh`: BEFORE COMMIT OK
+(91 s); `kill-restart.sh 150 20261208`: KILL RESTART OK, "Zero tails:
+2 starts left out a tail of zeros, 371 bytes in all; 2 of them passed
+the checks against the journal"; `kill-restart.sh 150 20261209`: KILL
+RESTART OK, 2 starts, 90 bytes, 2 passed; ZERO TAIL OK in both;
+`lean/contract/pins.sh`: PINS OK (`statements.pin` with `gate.sh`'s
+new hash); `sh -n` and `dash -n` of `gate.sh`;
+`test/gate-history.sh`: GATE HISTORY OK.
+
+
 Log
 ---
 
@@ -249,3 +314,6 @@ rebased tree, whose `java/` is the tree of the branch's LEVEL 2, 3 and
 subagent of lead-1207 (Result, 2026-12-07): `kill-restart.sh` prints
 the zero tails and checks the count; `gate.sh` checks a merged branch
 as its merge.
+
+2026-12-07. Review of items 5 and 8 (Codex) on ff46b403: six faults,
+fixed on `028-98-5-8` (Review of items 5 and 8).

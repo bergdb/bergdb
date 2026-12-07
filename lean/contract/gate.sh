@@ -17,14 +17,21 @@
 #      changed a pinned file without changing statements.pin (a commit is checked if
 #      its parent has statements.pin), so that a change of a statement is always
 #      visible in review; and the pinned files changed since BASE are listed. The
-#      commits checked are those of HEAD's first-parent line, each against its first
-#      parent: a branch merged into it is checked as its merge, the change it brings
-#      as a whole, not commit by commit (bergdb 028-98, item 8: 8837f4b3 changed five
-#      pinned files and 6dd13845 the pin file, on the branch merged at 5b88cc80). A
-#      branch landed by a rebase has its commits on the line, each checked alone.
+#      commits checked are those of HEAD's first-parent line after BASE (git rev-list
+#      --first-parent BASE..HEAD), each by its diff against its first parent: a merge
+#      is checked as one change, all that it brings to the line, and the commits of
+#      the branch it merged are not checked one by one (bergdb 028-98, item 8:
+#      8837f4b3 changed five pinned files and 6dd13845 the pin file, on the branch
+#      merged at 5b88cc80). A branch landed by a rebase has its commits on the line,
+#      each checked alone. A BASE that is not a commit, or a Git command of steps 4
+#      and 5 that fails, fails the gate. test/gate-history.sh tests step 5's history
+#      check on scratch repositories, with a stand-in for lake.
 # Usage: lean/contract/gate.sh [BASE]. Prints GATE OK or GATE FAILED.
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 FAILED=0
+if [ -n "$1" ] && ! git rev-parse -q --verify "$1^{commit}" > /dev/null; then
+    echo "BASE $1 is not a commit"; echo "GATE FAILED"; exit 1
+fi
 lake build > /tmp/contract-gate-build.$$ 2>&1 || { echo "1. lake build failed"; tail -20 /tmp/contract-gate-build.$$; FAILED=1; }
 grep -q 'warning' /tmp/contract-gate-build.$$ && { echo "1. lake build has warnings"; grep 'warning' /tmp/contract-gate-build.$$ | head -5; }
 rm -f /tmp/contract-gate-build.$$
@@ -40,10 +47,11 @@ L=$(grep -c '^#print axioms' Axioms.lean)
 if [ "$M" -eq "$L" ] && [ -z "$OTHER" ] && ! echo "$AX" | grep -q 'error'; then echo "3. the standard axioms only ($L theorems)"; else echo "3. axioms: not the standard three only: $OTHER"; FAILED=1; fi
 if [ -n "$1" ]; then
     ALLOWED='lean/contract/|lean/contractcheck/|items/030-proofs/|java/|items/027-algorithms/02-trace-format.md'
-    OUT=$(git diff --name-only "$1" HEAD | grep -v -E "^($ALLOWED)")
+    SINCE=$(git diff --name-only "$1" HEAD) || { echo "4. git diff $1 HEAD failed"; FAILED=1; }
+    OUT=$(echo "$SINCE" | grep -v -E "^($ALLOWED)")
     DIRTY=$(git status --porcelain | grep -v -E " ($ALLOWED)")
     if [ -n "$OUT$DIRTY" ]; then echo "4. changed outside:"; echo "$OUT$DIRTY"; FAILED=1; else echo "4. no file changed outside lean/contract/, lean/contractcheck/, items/030-proofs/, java/ and 027-02 since $1"
-        git diff --name-only "$1" HEAD | grep -q '^java/' && echo "   java/ changed: java/before-commit.sh must print BEFORE COMMIT OK"; fi
+        echo "$SINCE" | grep -q '^java/' && echo "   java/ changed: java/before-commit.sh must print BEFORE COMMIT OK"; fi
 fi
 PIN=lean/contract/statements.pin
 CLOSURE=$(lake env lean Statements.lean 2>&1)
@@ -52,30 +60,33 @@ if [ -z "$STMT" ] || echo "$CLOSURE" | grep -q 'error'; then
     echo "5. Statements.lean failed:"; echo "$CLOSURE" | head -5; FAILED=1
 else
     ROOT=$(cd ../.. && pwd)
-    UNPINNED=$(for f in $STMT; do grep -q "  $f\$" $ROOT/$PIN || echo "$f"; done)
-    CHANGED=$(cd $ROOT && shasum -a 256 -c $PIN 2>&1 | grep -v ': OK$')
+    UNPINNED=$(for f in $STMT; do grep -q "  $f\$" "$ROOT/$PIN" || echo "$f"; done)
+    CHANGED=$(cd "$ROOT" && shasum -a 256 -c $PIN 2>&1 | grep -v ': OK$')
     LATE=""
+    GITFAILED=""
     if [ -n "$1" ]; then
-        PINNED=$(sed 's/^[0-9a-f]*  //' $ROOT/$PIN)
-        for c in $(git rev-list --first-parent "$1"..HEAD); do
+        PINNED=$(sed 's/^[0-9a-f]*  //' "$ROOT/$PIN")
+        REVS=$(git rev-list --first-parent "$1"..HEAD) || GITFAILED="git rev-list $1..HEAD"
+        for c in $REVS; do
             git cat-file -e "$c^:$PIN" 2> /dev/null || continue
-            FILES=$(git diff --name-only "$c^" "$c")
+            FILES=$(git diff --name-only "$c^" "$c") || { GITFAILED="$GITFAILED git diff $c^ $c"; continue; }
             echo "$FILES" | grep -q -x "$PIN" && continue
             HIT=$(echo "$FILES" | grep -x -F "$PINNED")
             [ -n "$HIT" ] && LATE="$LATE $(git log -1 --format=%h "$c"):$(echo $HIT | tr ' ' ',')"
         done
     fi
-    if [ -n "$UNPINNED$CHANGED$LATE" ]; then
+    if [ -n "$UNPINNED$CHANGED$LATE$GITFAILED" ]; then
         echo "5. the statements' pins:"
+        [ -n "$GITFAILED" ] && echo "   failed, the history not checked:$GITFAILED"
         [ -n "$UNPINNED" ] && echo "   not in $PIN (run pin.sh):" && echo "$UNPINNED" | sed 's/^/     /'
         [ -n "$CHANGED" ] && echo "   changed, not as pinned (run pin.sh, commit the pin file with the change):" \
             && echo "$CHANGED" | sed 's/^/     /'
         [ -n "$LATE" ] && echo "   commits that changed pinned files without $PIN:$LATE"
         FAILED=1
     else
-        echo "5. the statements pinned: $(echo "$STMT" | wc -l | tr -d ' ') files of the main theorems' closure, $(wc -l < $ROOT/$PIN | tr -d ' ') pinned"
+        echo "5. the statements pinned: $(echo "$STMT" | wc -l | tr -d ' ') files of the main theorems' closure, $(wc -l < "$ROOT/$PIN" | tr -d ' ') pinned"
         if [ -n "$1" ]; then
-            MOVED=$(git diff --name-only "$1" HEAD | grep -x -F "$(sed 's/^[0-9a-f]*  //' $ROOT/$PIN)")
+            MOVED=$(echo "$SINCE" | grep -x -F "$PINNED")
             [ -n "$MOVED" ] && echo "   pinned files changed since $1 (review them):" && echo "$MOVED" | sed 's/^/     /'
         fi
     fi

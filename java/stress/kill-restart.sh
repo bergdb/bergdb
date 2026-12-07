@@ -13,12 +13,14 @@
 #   First the harness's self-check (each of four planted faults must be found; about 10
 #   seconds), its check of a late exit (bergdb 028-20; about 3 seconds) and its check of a
 #   tail of zeros (a start after 4,096 zero bytes put at the end of the stream leaves them
-#   out, passes its checks and counts them; bergdb 028-98; about 3 seconds), then KILLS kills
+#   out, passes its checks and counts them, and an abandoned one fails the check; bergdb
+#   028-98; about 6 seconds), then KILLS kills
 #   (default 1000; 0: the checks only), from SEED (default: the date, YYYYMMDD; printed).
 #   About 20 minutes for 1,000 kills on F53 (2026-11-09). After the kills, the line "Zero
 #   tails:" says how many starts left a tail of zeros out of the stream, which a kill on APFS
-#   may leave (bergdb 028-60; FileStream.getZeroTailRemoved()), and its bytes in all; any
-#   number passes (bergdb 028-98, item 5).
+#   may leave (bergdb 028-60; FileStream.getZeroTailRemoved()), its bytes in all, and how
+#   many of those starts passed the checks against the journal (the others were killed or
+#   abandoned before); any number passes (bergdb 028-98, item 5).
 #
 # Environment: JAVA_HOME (the JDK; the PATH's otherwise), PER_DB (kills per database,
 # default 40), LIMIT_S (a time limit for the kills, in seconds; default none). Builds with

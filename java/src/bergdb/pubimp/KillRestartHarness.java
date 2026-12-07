@@ -182,7 +182,8 @@ public final class KillRestartHarness {
      * killrestart.plant; none in a real run: "halfwrite", a transaction of three writes or
      * more without its first one now and then; "nosync", the syncs not made; "orphan", an
      * entry of a generation that does not exist; "stale", an entry of a live generation for
-     * a key that has no value.
+     * a key that has no value. And "zerotail-abandon", for zeroTailCheck()'s own check: the
+     * start abandoned before its checks.
      */
     static final String PLANT = System.getProperty("killrestart.plant", "");
 
@@ -892,6 +893,8 @@ public final class KillRestartHarness {
         final Map<String, Set<Long>> gens = new HashMap<String, Set<Long>>();
         final ReentrantReadWriteLock quiesce = new ReentrantReadWriteLock(true);
         final Map<String, Long> info = new LinkedHashMap<String, Long>();
+        /** The zero bytes that the start left out of the stream (zeroTailRemoved()). */
+        long zeroTail;
         Database db;
         DatabaseImp dbi;
         IndexManager im;
@@ -994,9 +997,9 @@ public final class KillRestartHarness {
             dbi = (DatabaseImp) db;
             // A tail of zeros that the start left out of the stream (bergdb 028-60), printed
             // at once: a kill may come before the run's INFO line (bergdb 028-98, item 5).
-            long zeros = zeroTailRemoved(dbi);
-            if (zeros > 0) {
-                System.out.println("INFO zeroTailStarts=1 zeroTailBytes=" + zeros);
+            zeroTail = zeroTailRemoved(dbi);
+            if (zeroTail > 0) {
+                System.out.println("INFO zeroTailStarts=1 zeroTailBytes=" + zeroTail);
             }
             im = dbi.getIndexManager();
             if (stepValues > 0) {
@@ -2099,8 +2102,16 @@ public final class KillRestartHarness {
             System.out.println("P open");
             c.open(settings, stepValues, stepSleep, cleanupSleep);
             System.out.println("P started");
+            if (PLANT.equals("zerotail-abandon")) {
+                // zeroTailCheck()'s own check: an abandoned start must fail it.
+                throw new Abandon("planted by the zero-tail check");
+            }
             c.verify();
             System.out.println("P verified");
+            if (c.zeroTail > 0) {
+                // The start with a zero tail passed the checks against the journal.
+                System.out.println("INFO zeroTailVerified=1");
+            }
             boolean settle = last || r.nextInt(3) == 0;
             if (settle) {
                 c.settle(r);
@@ -2201,6 +2212,30 @@ public final class KillRestartHarness {
         cmd.addAll(Arrays.asList(settings.args()));
         cmd.add(Integer.toString(closeAfterMs));
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+        try {
+            return watchChild(p, cr, dir, run, last, phase, delay);
+        } finally {
+            // Whatever ends the watch, an interrupt too, leaves no child running on the
+            // database: it is killed and reaped (bergdb 028-98, the review of 5 and 8).
+            if (p.isAlive()) {
+                boolean interrupted = Thread.interrupted();
+                p.destroyForcibly();
+                try {
+                    p.waitFor(60, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                } finally {
+                    if (interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+        }
+    }
+
+    /** runChild()'s watch of the child process p, which runChild() kills if it lives after. */
+    static ChildRun watchChild(final Process p, ChildRun cr, File dir, int run, boolean last,
+            int phase, int delay) throws IOException, InterruptedException {
         final LinkedBlockingQueue<String> lines = new LinkedBlockingQueue<String>();
         Thread reader = new Thread(() -> {
             try (BufferedReader in = new BufferedReader(new InputStreamReader(p.getInputStream(),
@@ -2442,8 +2477,11 @@ public final class KillRestartHarness {
         say("Counts: " + totals);
         Long zs = totals.get("zeroTailStarts");
         Long zb = totals.get("zeroTailBytes");
+        Long zv = totals.get("zeroTailVerified");
         say("Zero tails: " + (zs == null ? 0 : zs) + " starts left out a tail of zeros, "
-                + (zb == null ? 0 : zb) + " bytes in all (bergdb 028-60, 028-98)");
+                + (zb == null ? 0 : zb) + " bytes in all; " + (zv == null ? 0 : zv)
+                + " of them passed the checks against the journal, the others were killed or "
+                + "abandoned before (bergdb 028-60, 028-98)");
         say("KILL RESTART OK: " + done + " kills and " + exits + " exits in "
                 + (System.currentTimeMillis() - t0) / 1000 + " s, seed " + seed);
         return 0;
@@ -2521,13 +2559,37 @@ public final class KillRestartHarness {
      * The check of the zero-tail report (bergdb 028-98, item 5): a child killed in its
      * schedule, then 4,096 zero bytes put at the end of the last stream file, as a kill on
      * APFS may leave them (bergdb 028-60); the next start must leave them out, pass its checks
-     * and count them (zeroTailStarts 1, zeroTailBytes at least 4,096, more if the kill left
-     * zeros too). Returns the exit status.
+     * against the journal and count them (zeroTailStarts 1, zeroTailBytes at least 4,096, more
+     * if the kill left zeros too, zeroTailVerified 1). Then its own check: the same with the
+     * next start abandoned before its checks (the plant "zerotail-abandon") must fail it.
+     * Returns the exit status.
      */
     static int zeroTailCheck(File base, long seed) throws IOException, InterruptedException {
+        String why = zeroTailRun(new File(base, "db"), seed, false);
+        if (why == null) {
+            String planted = zeroTailRun(new File(base, "planted"), seed, true);
+            why = planted != null && planted.startsWith("the start after it was abandoned")
+                    ? null : "its own check, a start abandoned before its checks: " + (planted
+                    == null ? "passed" : planted);
+        }
+        if (why != null) {
+            System.out.println("ZERO TAIL FAILED: " + why);
+            return 1;
+        }
+        System.out.println("ZERO TAIL OK: a start left out 4,096 zeros put at the end, its data "
+                + "checked, the zeros counted; an abandoned start fails the check");
+        return 0;
+    }
+
+    /**
+     * zeroTailCheck()'s run on dir: null if the start after the zeros passed and counted them,
+     * else why not; with 'abandon', that start is abandoned before its checks. Keeps dir and
+     * its journal on a failure but the planted one.
+     */
+    static String zeroTailRun(File dir, long seed, boolean abandon)
+            throws IOException, InterruptedException {
         String java = System.getProperty("java.home") + "/bin/java";
         String cp = System.getProperty("java.class.path");
-        File dir = new File(base, "db");
         deleteTree(dir);
         journalOf(dir).delete();
         dir.getParentFile().mkdirs();
@@ -2544,24 +2606,30 @@ public final class KillRestartHarness {
             try (FileOutputStream out = new FileOutputStream(files[files.length - 1], true)) {
                 out.write(new byte[4096]);
             }
-            cr = runChild(java, cp, dir, dbSeed, 2, true, settings, 0, 0, 0);
+            if (abandon) {
+                System.setProperty("killrestart.plant", "zerotail-abandon");
+            }
+            try {
+                cr = runChild(java, cp, dir, dbSeed, 2, true, settings, 0, 0, 0);
+            } finally {
+                System.clearProperty("killrestart.plant");
+            }
             Long n = cr.info.get("zeroTailStarts");
             Long b = cr.info.get("zeroTailBytes");
+            Long v = cr.info.get("zeroTailVerified");
             why = cr.failure != null ? "the start after it: " + cr.failure
-                    : n == null || n != 1 || b == null || b < 4096 ? "the start after it "
-                    + "counted zeroTailStarts " + n + ", zeroTailBytes " + b : null;
+                    : cr.abandoned ? "the start after it was abandoned: " + abandonReason(cr)
+                    : n == null || n != 1 || b == null || b < 4096 || v == null || v != 1
+                    ? "the start after it counted zeroTailStarts " + n + ", zeroTailBytes " + b
+                    + ", zeroTailVerified " + v : null;
         }
-        if (why != null) {
+        if (why != null && !abandon) {
             System.out.println(cr.out);
-            System.out.println("ZERO TAIL FAILED: " + why + "; kept: " + dir + " and "
-                    + journalOf(dir));
-            return 1;
+            return why + "; kept: " + dir + " and " + journalOf(dir);
         }
         deleteTree(dir);
         journalOf(dir).delete();
-        System.out.println("ZERO TAIL OK: a start left out 4,096 zeros put at the end, its data "
-                + "checked, the zeros counted");
-        return 0;
+        return why;
     }
 
     public static void main(String[] args) throws Exception {
