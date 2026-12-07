@@ -138,6 +138,49 @@ The lead:
 * The week of the Fable models is the scarce allowance, not the week
   as a whole: 37 % against 23 % at 12:15, and the lead runs on it. No
   new Fable agent since 12:17; the work goes on with Opus at xhigh.
+* One Fable agent again at 15:25, for the review of stage 1 as a
+  whole: the week was at 36 % and the Fable week at 47 %, with six and
+  a half hours left.
+* **The bound of the tail is W plus the header's span** (16:15, after
+  the review of the whole; built in `d1f20020`): a start refuses a
+  tail only where it is at least W plus the span of the header at P
+  (32 bytes; 160 where a block lies among them) and the header at P
+  does not hold its check for a record that reaches past the tail.
+  035-10's section 3.6, point 4, stated W. The reason: the write
+  buffer may hand the provider the first bytes of a large record
+  alone, fewer than its header; a power loss in the next append, of at
+  most W, then leaves a tail of up to W plus the span with no header
+  that checks, and the bound W refused that sound database at every
+  start. The rule is changed in the start and not in the buffer, where
+  "no part before the header is in" could make a writer wait for ever
+  on a small buffer. Frans's to overturn.
+* **The two appends where the joined array cannot be allocated are
+  kept** (16:55; a review proposed that the flush fail instead). The
+  reason: a shortage of memory should not fail the storage; the start
+  needs only that the appends of one flush are together at most W and
+  that the durable length moves after the last of them, and a crash
+  between the two leaves a tail within W that the start cuts. The
+  rule's words and a test with an injected allocation failure state it
+  (`2f9ea996`).
+* **Every exception of the provider's `cutTail` fails the write buffer
+  and the storage for good**, the three refusals that the interface
+  names as leaving the stream as it was too, and is thrown as it is
+  (17:55; `61f5441e`). The reason: only a start cuts, and a start that
+  gets any exception from the cut fails and closes, so a refusal that
+  leaves the buffer usable serves nobody, while a provider that throws
+  one after it made the cut would leave lengths reported durable that
+  are not.
+* 036-02's option A is on stage 1's branch as one merge (`14d532b7`):
+  reverting that merge takes it out if Frans chooses B or C.
+* The five Pub tests that assert the refusal of other bytes at
+  position 0 follow the branch's behaviour in a commit of their own
+  (`da99ac6d`), to be reverted if Frans keeps today's refusal (035-11,
+  section 8, point 1).
+* The stage 1 branch is in this repository as the local branch
+  `035-stage1`, not pushed (18:23), so that it does not live only in
+  the day's work directory.
+* `night.sh` starts with `week.sh` after 22:00, as code landed on
+  `main` today (028-98's items 5 and 8).
 
 The C clone's plan (bergdb-c, `plan/01-port-2026-6.md`, section 3), by
 rules that stand, Frans's to overturn:
@@ -267,34 +310,192 @@ rules that stand, Frans's to overturn:
     20261210), each with `ZERO TAIL OK`; `PINS OK`; `GATE HISTORY OK`
     under `sh` and `dash`; `GATE OK`.
 * 13:10 036-01 and 028-98's items 5 and 8 on `main` (`7572163a`).
+* 13:26 to 14:02, stage 1: package C2 (record format 10, meta version
+  157, the start on `StreamEnd`, `RecoverableStream` from 2,078 to
+  1,005 lines) done on its branch; 036-02's option A merged
+  (`14d532b7`); the packages A and C2, with the fixes of A's review,
+  merged into `035-stage1` (`ce6fb3a7`): `before-commit.sh` failed in
+  34 unit tests and 7 f-tests, all waiting for the tests' package;
+  "TAIL MODEL OK: 50004 cases".
+* 13:37 and 13:48, two independent reviews of the start, neither with
+  an S1 or an S2: Codex on package C2 (one S3, a stale comment), and
+  an Opus reviewer on the corrected rule of the anchor (seven S3; its
+  probe of `find()` ran up to 8 crashes in a row). The fixes landed at
+  14:43 (`92d1d081`): the last block that a start reads must qualify
+  as the anchor does; the randomized test goes on with new records
+  after the cut, and fails with the first rule put back.
+* 14:25 The tests' package, first part (`4be13bb6`): the new file
+  names, forcing off gone from the tests and harnesses. Forcing always
+  on: 15 apps took 260.7 s before and 256.1 s after. `LiveCopy` needs
+  no change: in a probe of 300 seeds every complete copy, made in name
+  order, opened as the stream.
+* 14:52 The C port's package C landed whole (Db, Trans and the API;
+  241 unit tests of its files pass in both builds). D and E started.
+* 15:05 Package E, the tool `bergdb.core.StreamEndTool`, landed
+  (`584a7286`): it shows a stream's end as a start sees it, and cuts
+  at P with an option.
+* 15:22 The tests' package, second part (`bdbb1abe`): the tests of the
+  start and of the tail restated. **`BEFORE COMMIT OK` on the whole of
+  stage 1**, 1,858 unit tests and 98 f-tests. Seven mutations of the
+  start and the write buffer, all caught. The case of another
+  database's records in the tail, which no seed had run, runs on every
+  seed: the start cuts at the first database's end, as the header's
+  check covers the database's ID and the position.
+* 15:55 The C port's package D landed whole: reclaim as release
+  2026.6's, its bytes equal to Java's in every workload of `cross.sh
+  quick` and `cross.sh deletes`.
+* 15:55 `KillBytes`' K1 took every trailing zero as the kill's; a
+  format 10 record's check ends in a zero byte once in 256. Fixed on
+  the branch (`1553d20c`).
+* 15:58 `main` (`1ed0546c`) merged into the branch (`0b606f3e`);
+  028-98's zero-tail check restated on the cut that a start reports
+  (`d4e65629`).
+* 16:04 The C port: `C BEFORE COMMIT OK (633 s)` on `port-2026.6`,
+  the gate of the whole port against release 2026.6.
+* 16:12 The review of stage 1 as a whole (Fable high): no S1; what a
+  database guarantees after a crash holds through the packages
+  (synced transactions kept, none in part, a refusing start of the
+  Core changes nothing, repeated crashes converge; 424 starts over 106
+  crash images, 120 crash images through the Pub API on files with
+  reclaim over up to 38 generations). One S2, the bound of the tail
+  (section 3), and S3s in the documents and the tests.
+* 16:23 The documents brought in line with the code (`77e68207`; the
+  class files byte for byte the same): the order of the two cuts at a
+  start (the tail's first), stale Javadoc, the step records'
+  differences carried into 035-11 as dated sentences, and the Pub
+  guide's text for stage 1 as a commit of its own (`997c888d`).
+* 16:43 Codex's review of package B, the write buffer: five findings
+  (a failed cut left the buffer usable; record ends packed in a way
+  that fails at positions of 2^61; the two appends of a failed join; a
+  failed cut of the front; an `Error` from a read under 036-02's
+  option A). Fixed at 17:30 (`fac6101b`), each shown failing first,
+  but the third, kept (section 3), and the fifth, written into 036-02
+  (its section 6) for Frans's choice.
+* 17:05 The deeper checks on the branch (035-12, `step-6-levels.md`):
+  `LEVEL 1 OK` to `LEVEL 4 OK`, `KILL RESTART OK` with 1000 kills,
+  `APPS OK`, no leak, the contract's `GATE OK` with no statement and no
+  pinned file changed. `StreamDigest` got a mask for the record's
+  format field and check (`101be65e`): against `main` the digests of
+  48 streams differ unmasked and are identical masked, with the meta
+  block's version masked too, so stage 1 changes the stream's bytes in
+  those fields only.
+* 17:07 The bound corrected (`d1f20020`, `34687f5c`; the creation's
+  bound the same way). With the old bound put back, 7 of 38 `StreamEnd`
+  tests and 14 of 50,028 cases of the tail's model fail.
+* 17:49 Codex's review of the two late fixes: no sound database
+  refused under the new bound, seven mutations of it caught; two
+  findings, the pass-through of three exception types at the cut
+  (section 3) and a sentence of the bound's argument; fixed at 18:22
+  (`f36c67bd`).
+* 18:17 **The last gate**, on `d64ad0f8` (035-12, `step-6-levels.md`,
+  section 9), with no failure: `BEFORE COMMIT OK (202 s)`, 1,871 unit
+  tests and 98 f-tests; "TAIL MODEL OK: 50028 cases"; `LEVEL 1 OK`,
+  `LEVEL 2 OK`, `LEVEL 3 OK`, `LEVEL 4 OK`; "KILL RESTART OK: 1000
+  kills and 55 exits"; `APPS OK`; no leak; `GATE OK` (254 theorems, 144
+  pinned). The change after it (`61f5441e`, the cut's failure path)
+  has `BEFORE COMMIT OK`, "TAIL MODEL OK: 50028 cases" and "KILL
+  RESTART OK: 200 kills" of its own.
+* 18:23 **Stage 1 is whole on the local branch `035-stage1`**: 108
+  commits over `main`, 108 files, 35,015 lines added and 6,012
+  removed; nothing of it on `main`. It holds 035-11 (the design) and
+  035-12 (the build record, one file a step).
+* 19:23 The C port's long runs so far (bergdb-c, `port-2026.6`,
+  `4590850`): `CROSS full OK` (498 workloads), `CROSS deletes OK`
+  (190), `CORRUPTSET OK` (6,709 copies), `POWER OK` (3,007 crash
+  images, no acknowledged byte lost), `random.sh` to seed 800, `GCC
+  OK`; one difference of `corrupt.sh`, in a tool's message, fixed.
+  `long.sh` and `random.sh` from seed 801 are left.
+* 20:00 The full level of the tail's model ended: "TAIL MODEL OK:
+  5188867 cases", none failed. It ran on `a5b82f15`, the packages A
+  and C2, before the reviews' corrections and the bound's: the full
+  level has not run on the branch's head (`eb12e7f9`).
+* 20:22 The usage: 43 % of the week, the Fable week 53 %.
+
+The reviews of stage 1, in all, each finding fixed on the branch or in
+section 5:
+
+* Codex on the design, 035-11: one S1, four S2, two S3.
+* Codex on `StreamEnd`: two overflows near `Long.MAX_VALUE`.
+* Codex on `FileStream`: two S2 on a failed cut, a gap in the crash
+  harness.
+* Codex on package C2: one S3.
+* An Opus reviewer on the anchor's corrected rule: seven S3.
+* A Fable reviewer on the whole: one S2, the bound.
+* Codex on package B: five findings.
+* Codex on the two late fixes: two findings.
 
 
 ## 5. Waiting for Frans
 
-* His word before any code of stage 1 lands on `main`.
-* 035-10's decision 8, the release: stage 1 is built for 2026.7, where
-  the storage model is since 2026-11-30; whether it ships in 2026.7 is
-  settled when it lands.
-* 036-02: option A, B or C (the entry, section 3).
-* bergdb-c: its name on GitHub, public or private, the licence, and
-  version tags.
-* bergdb-c, from its plan (section 11):
-  * whether C gets `maintain()` at 2026.6; the plan leaves it out;
-  * whether a transformation callback may fail in C; Java now refuses
-    the transaction, C's callbacks return nothing, and the plan keeps
-    them;
-  * whether C's write buffer stays fixed at 10 MB or grows as Java's.
-* Stage 1, from 035-11's section 8 (on the branch):
-  * the refusal for a creation with other bytes at position 0: the
-    branch builds `DatabaseNotCreatedException`;
-  * the form of the cut's report in the Pub API: the branch has it in
-    `StartInfo` only;
-  * whether a dead file may be deleted without a check of its bytes:
-    the branch does so.
-* R6's new words: proposed in 035-12, `texts/r6.md`, on the branch;
-  010-04 is not edited.
-* The Pub layer in C: the ten decisions in the study's section 5.2,
-  the first of them whether and when to build it.
-* From 006-38: the restated statement of 2026-11-27 and the draft of
-  030-26 (the local branch `028-97-030-26-current`); the Javadoc's
-  three wordings.
+Stage 1 (the local branch `035-stage1`):
+
+1. His word before any code of stage 1 lands on `main`. The lead's
+   recommendation: after the checks on Linux (point 12) and the timing
+   (point 13).
+2. 035-10's decision 8, the release: stage 1 is built for 2026.7,
+   where the storage model is since 2026-11-30; whether it ships in
+   2026.7 is settled when it lands.
+3. The bound of the tail, changed from 035-10's W to W plus the
+   header's span (section 3): his to overturn.
+4. From 035-11's section 8:
+   * the refusal for a creation with other bytes at position 0: the
+     branch builds `DatabaseNotCreatedException`, and five Pub tests
+     follow it in `da99ac6d`;
+   * the form of the cut's report in the Pub API: the branch has it in
+     the Core's `StartInfo` only, so a Pub user is told of no cut; the
+     Pub layer's index manager makes its checks after the Core's cut,
+     so a start that it refuses has made the new file at P;
+   * whether a dead file may be deleted without a check of its bytes:
+     the branch does so.
+5. `cutTail` in `AppendOnlyStream`: a default method that throws, on
+   the branch; the review of the whole proposes an abstract method, as
+   a provider without it starts until its first crash with a tail.
+6. The meta block's version, 157 on the branch.
+7. The tool `StreamEndTool` is in `bergdb.core`, as it needs the
+   Core's record check, and so in the release jar.
+8. R6's new words: proposed in 035-12, `texts/r6.md`; 010-04 is not
+   edited.
+9. The Pub guide's text for stage 1 (`package.html`; `997c888d` and
+   the bound's sentences in `34687f5c`), written for his reading.
+10. 036-02: option A, B or C (the entry, section 3), with what option
+    A does with an `Error` from a read (its section 6, on the
+    branch).
+11. The documents' step, after his word: 027-03 and 027-11 replaced by
+    the texts of 035-12; four sentences of 030-26 that stage 1 makes
+    untrue (035-12, `step-6-levels.md`, section 6); the entry in
+    `releases/next.md`.
+12. Stage 1's checks on Linux: not run. Forcing a directory, the order
+    of the files' names and what a kill leaves differ from this
+    machine's file system. The lead's session had no access to a Linux
+    machine today; the run needs his word for a server or a container.
+    The lead's recommendation: `before-commit.sh`, the tail's model,
+    the storage's tests, `kill-restart.sh` and the apps that kill,
+    before stage 1 lands.
+13. Timing, 035-10's step 8: not run; it needs a quiet machine. The
+    full level of the tail's model on the branch's head, about six and
+    a half hours, is left too.
+14. One review prompt, for a second review of the design's correction,
+    was stopped by Codex's content filter. It was not reworded (013-04,
+    section 9); an Opus reviewer made that review.
+
+The C clone, bergdb-c (a local repository; nothing on GitHub):
+
+15. It is at release 2026.6 on its branch `port-2026.6`, the packages A
+    to E, with `C BEFORE COMMIT OK` and the long runs of section 4.
+    Its name on GitHub, public or private, the licence, and version
+    tags.
+16. From its plan (section 11):
+    * whether C gets `maintain()` at 2026.6; the plan leaves it out,
+      and two of Java's reclaim tests wait for it;
+    * whether a transformation callback may fail in C; Java now refuses
+      the transaction, C's callbacks return nothing, and the plan keeps
+      them;
+    * whether C's write buffer stays fixed at 10 MB or grows as Java's.
+17. The Pub layer in C: the ten decisions in the study's section 5.2,
+    the first of them whether and when to build it.
+
+From 006-38:
+
+18. The restated statement of 2026-11-27 and the draft of 030-26 (the
+    local branch `028-97-030-26-current`); the Javadoc's three
+    wordings.
