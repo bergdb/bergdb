@@ -128,6 +128,16 @@ The lead:
 * 036-02: until Frans chooses, option A is built on stage 1's branch
   as a part of 035-10's step 4, which changes the same classes;
   nothing of it on `main` (11:35).
+* The meta block's version becomes 157 on stage 1's branch, so that
+  an older stream is refused at its first block by every provider
+  (035-11, section 6.2; 11:55, after the review of the design). Frans
+  sees it at the landing.
+* `cutTail` stays a default method of `AppendOnlyStream` for now;
+  whether it becomes abstract is settled when stage 1 is whole
+  (035-11, section 6.1).
+* The week of the Fable models is the scarce allowance, not the week
+  as a whole: 37 % against 23 % at 12:15, and the lead runs on it. No
+  new Fable agent since 12:17; the work goes on with Opus at xhigh.
 
 The C clone's plan (bergdb-c, `plan/01-port-2026-6.md`, section 3), by
 rules that stand, Frans's to overturn:
@@ -208,6 +218,55 @@ rules that stand, Frans's to overturn:
   the packages A (Opus high), B1 (Opus xhigh) and C (Opus xhigh)
   started; B2 follows A's first landing. The usage at 11:27: 12 % of
   the week, Fable 19 %.
+* 11:37 to 12:52, stage 1, on the integration branch `035-stage1` (a
+  local repository; nothing of it on `main`):
+  * 035-11, the design: `FileStream`'s open with generations came out
+    simple (the stream read from its end as a chain of files; the open
+    changes no file), checked by an executable model; the interface
+    commit, `BEFORE COMMIT OK`;
+  * an independent review of the design found one S1, four S2 and two
+    S3, all confirmed against the code and corrected: the S1 was in
+    the anchor's rule after a cut of the front, the part that was
+    argued and not run (the block handed to reclaim could lie after
+    the cut, and a second crash then left a sound database without an
+    anchor); a second exhaustive model, of the handoff from the start
+    to reclaim, fails the first rule and passes the corrected one;
+  * landed there, each with `BEFORE COMMIT OK`: step 2's tail model
+    (on today's code 32,047 of 32,966 cases fail the new contract, by
+    six checks; with a stand-in start that cuts at P all pass),
+    package C1 (`StreamEnd`, the one place of the rule "what is
+    whole"), package B (the write buffer) and step 1's texts (the
+    contracts in `AppendOnlyStream`'s Javadoc and 014-01; format 10
+    and the start as replacement files in 035-12, `texts/`);
+  * package A (`FileStream`) is done on its branch `s1-a`, its own
+    gate passing; it is merged after the fixes below, as it makes
+    `before-commit.sh` fail in 29 named tests until package C2 and
+    the tests' package; C2 (format 10 and the start) is in work;
+  * independent reviews of `StreamEnd` (two overflows near
+    `Long.MAX_VALUE` and three gaps in its tests; a fix is in work)
+    and of `FileStream` (running); a second review of the design's
+    correction runs.
+* 11:46 to 12:44, the C port, on its integration branch
+  `port-2026.6`: the packages A, B1 and B2 landed whole. `pe.c`
+  (2,691 lines, with the short way) gives Java's bytes on the vectors
+  both ways and on 17,255 traced transactions. 60 of 594 unit tests
+  fail on the branch, all of the packages C (in work) and D; D and E
+  follow C.
+* 11:58 The study of the Pub layer in C is written: 1,897 lines, a
+  second header on top of the Core's, about 33,000 lines of C in five
+  stages; it is committed to bergdb-c with the day's last chores.
+* 12:03 to 13:07, the todo entries:
+  * 036-01: a test bug, not the watchdog's: the test's limit file had
+    a fixed week, which ended 2026-11-30 22:00; `LEAD TESTS OK`, twice;
+  * 028-98, items 5 and 8: an independent review of the first commit
+    found two S1, two S2 and two S3 (an abandoned start passed the new
+    `zerotail` check; a failed Git command let `gate.sh`'s history
+    check pass); all fixed (`fbfcc9c3`);
+  * the gates on the combined tree: `BEFORE COMMIT OK (136 s)`;
+    `KILL RESTART OK` twice with 1000 kills (seeds 20261207 and
+    20261210), each with `ZERO TAIL OK`; `PINS OK`; `GATE HISTORY OK`
+    under `sh` and `dash`; `GATE OK`.
+* 13:10 036-01 and 028-98's items 5 and 8 on `main` (`7572163a`).
 
 
 ## 5. Waiting for Frans
@@ -225,6 +284,17 @@ rules that stand, Frans's to overturn:
     the transaction, C's callbacks return nothing, and the plan keeps
     them;
   * whether C's write buffer stays fixed at 10 MB or grows as Java's.
+* Stage 1, from 035-11's section 8 (on the branch):
+  * the refusal for a creation with other bytes at position 0: the
+    branch builds `DatabaseNotCreatedException`;
+  * the form of the cut's report in the Pub API: the branch has it in
+    `StartInfo` only;
+  * whether a dead file may be deleted without a check of its bytes:
+    the branch does so.
+* R6's new words: proposed in 035-12, `texts/r6.md`, on the branch;
+  010-04 is not edited.
+* The Pub layer in C: the ten decisions in the study's section 5.2,
+  the first of them whether and when to build it.
 * From 006-38: the restated statement of 2026-11-27 and the draft of
   030-26 (the local branch `028-97-030-26-current`); the Javadoc's
   three wordings.

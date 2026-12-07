@@ -781,3 +781,10 @@ contract checker fails a trace with a shape fault since 028-44.
 2026-11-24. 2.7 and section 5, item 14: since 028-50 a key with a key
 transformation is counted after the transformation (RB-005 fixed on
 `main`); the known-fault test turned around.
+
+2026-12-07. Section 3.2: what `lean/contract/gate.sh` checks of the
+rule is stated exactly (028-98, item 8): with a base, the commits of
+HEAD's first-parent line after the base, each by its diff against its
+first parent, so that a merge counts as one change; without a base,
+the hashes only. The rule's own sentence, "in the same commit", is
+unchanged.

@@ -2,7 +2,7 @@
 =====================================================================
 
 Status: open; items 1 to 4 built and on `main` (2026-11-30); 5 and 8
-built on the branch `028-98-5-8` (2026-12-07); 6 and 7 open. Kind:
+built, reviewed and on `main` (2026-12-07); 6 and 7 open. Kind:
 Implement. Frans: none.
 Created 2026-11-30 by Frans Lundberg.
 
@@ -236,7 +236,6 @@ What is left of 5 and 8: nothing. `night.sh` runs `kill-restart.sh
 print it too.
 
 
-
 Review of items 5 and 8, 2026-12-07
 -----------------------------------
 
@@ -317,3 +316,10 @@ as its merge.
 
 2026-12-07. Review of items 5 and 8 (Codex) on ff46b403: six faults,
 fixed on `028-98-5-8` (Review of items 5 and 8).
+
+2026-12-07. Items 5 and 8 on `main` (7572163a), by lead-1207, after
+the gates on the combined tree: `java/before-commit.sh`: BEFORE COMMIT
+OK (136 s); `kill-restart.sh` with 1000 kills, seeds 20261207 and
+20261210: KILL RESTART OK, each with ZERO TAIL OK; PINS OK;
+`lean/contract/test/gate-history.sh`: GATE HISTORY OK under `sh` and
+`dash`; `lean/contract/gate.sh` with no base: GATE OK.
