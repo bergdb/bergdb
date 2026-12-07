@@ -122,7 +122,19 @@ The lead:
 * 035-11's first part is due at 13:15 and the C clone's plan at 12:45;
   the agents of steps 3 to 5 and of the port start from them.
 * The later sizes of the day follow the usage: the status line's
-  figure at each check-in, and the Fable figure beside it.
+  figure at each check-in, and the Fable figure beside it. Stage 1
+  has the first claim on the allowance; the C port's agents run on
+  Opus (11:35).
+* 036-02: until Frans chooses, option A is built on stage 1's branch
+  as a part of 035-10's step 4, which changes the same classes;
+  nothing of it on `main` (11:35).
+
+The C clone's plan (bergdb-c, `plan/01-port-2026-6.md`, section 3), by
+rules that stand, Frans's to overturn:
+
+* `TransCheck` is not ported.
+* The C API follows `Db`: the `startup_distance` option goes, and
+  `max_node_size` becomes a setting for tests.
 
 
 ## 4. Progress
@@ -154,6 +166,48 @@ The lead:
     `035-s1-tests-inventory`; until 14:30;
   * flush (Opus xhigh): 036-02, with a fix if it is a fault; branch
     `036-02`; until 15:00.
+* 11:26 c-plan reported:
+  * the repository bergdb-c is made, 44 commits: the 42 of
+    `items/022-bergdb-c/c/`, a setup commit and the plans; its gate
+    from the new place: `C BEFORE COMMIT OK (326 s)`, against release
+    2026.4;
+  * the plan is `plan/01-port-2026-6.md` there: the packages A (the
+    harness and the stored formats), B1 (the PE writer), B2 (the Dag
+    around the writer), C (Db, Trans and the API), D (reclaim) and E
+    (the cross tests, the full gate, the readme), landed on an
+    integration branch `port-2026.6`; bergdb-c's `main` stays the port
+    of 2026.4 until the full gate passes on the branch;
+  * the diff from 2026.4 to 2026.6, verified: +8,044 and −2,897 lines
+    in 48 non-test files of the Core; for C about 5,000 lines written
+    or changed, 2,150 deleted and 2,500 of tests;
+  * `pubimp` outside tests is 11,619 lines in 26 files at the tag, not
+    about 23,000; the outline of the study uses that figure;
+  * its estimate for 21:15: A, B2's first two landings and C landed
+    with their unit gates, and C reading Java's 2026.6 streams, likely;
+    `pe.c` passing Java's vectors likely or close; the first whole
+    streams equal to Java's possible, not promised;
+  * not today: reclaim's byte equality, the full gate, the writer's
+    short way, the long runs, the report: about one more day of agents
+    and half a day of runs, if the writer's bytes come out equal
+    without a long search.
+* 11:27 flush reported, 036-02 (branch `036-02`, items only, no Java
+  changed):
+  * a failed read that the stream does not record as its own failure
+    writes the write buffer at once, before the failing call returns;
+    with `FileStream`'s own I/O errors, and after a failed append,
+    flush or force, nothing more is written;
+  * no written contract says what a failed read means for the buffer,
+    so it is not a fault against one; the behaviour dates from 2013;
+    no wrong value and no failed restart follows from it;
+  * the entry holds the options A, B and C for Frans, A recommended
+    (any failure of the storage, a read's too, drops the buffer).
+* 11:30 036-02's entry on `main`, with a pointer in 035-10's section
+  12; 022 and the items index say that the C clone continues in
+  bergdb-c.
+* 11:35 The C port's integration repository and package clones made;
+  the packages A (Opus high), B1 (Opus xhigh) and C (Opus xhigh)
+  started; B2 follows A's first landing. The usage at 11:27: 12 % of
+  the week, Fable 19 %.
 
 
 ## 5. Waiting for Frans
@@ -162,7 +216,15 @@ The lead:
 * 035-10's decision 8, the release: stage 1 is built for 2026.7, where
   the storage model is since 2026-11-30; whether it ships in 2026.7 is
   settled when it lands.
-* bergdb-c: its name on GitHub, public or private, and the licence.
+* 036-02: option A, B or C (the entry, section 3).
+* bergdb-c: its name on GitHub, public or private, the licence, and
+  version tags.
+* bergdb-c, from its plan (section 11):
+  * whether C gets `maintain()` at 2026.6; the plan leaves it out;
+  * whether a transformation callback may fail in C; Java now refuses
+    the transaction, C's callbacks return nothing, and the plan keeps
+    them;
+  * whether C's write buffer stays fixed at 10 MB or grows as Java's.
 * From 006-38: the restated statement of 2026-11-27 and the draft of
   030-26 (the local branch `028-97-030-26-current`); the Javadoc's
   three wordings.

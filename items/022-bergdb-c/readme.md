@@ -7,6 +7,13 @@ BergDB's Core in C, updated to Java's releases: first 2026.3, then
 2026.4, maybe later ones. A fresh start from 012's C clone, which stays
 the port of release 2026.2; 012-18 is the feasibility study for 2026.3.
 
+Since 2026-12-07 the C clone continues in a repository of its own,
+bergdb-c (Frans, 2026-12-07), made from `c/` with its history and
+brought to release 2026.6 there. It is local so far: its name on
+GitHub, whether it is public, and its licence are not decided. This
+item stays the port of release 2026.4, and its `c/` directory is no
+longer developed.
+
 Frans, 2026-11-09, 10:08: "D1. Create a new item for the updated C port,
 release 2026.3 (then 2026.4). This allows us to leave some history behind
 and start fresh. Call it nnn-bergdb-c. I will decide later how long to
@@ -137,3 +144,9 @@ and ran for 21 hours.
 2026-11-10, 09:30. Frans: "Let's not run it" (`step5.sh`, 2026.3's long
 runs). The C work comes back after 2026.4's release; 022-01 then closes
 on the 2026.4 runs.
+
+2026-12-07. The C clone continues in a repository of its own, bergdb-c
+(Frans, 2026-12-07), made from `c/` with its history, local so far; its
+name on GitHub, public or private, and the licence are not decided. It
+is brought to release 2026.6 there. 022 stays the port of release
+2026.4; `c/` is no longer developed.

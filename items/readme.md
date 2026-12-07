@@ -191,7 +191,12 @@ Index
   keeps 2026.3's entries until that release.
 * **022-bergdb-c** (open). BergDB's Core in C, updated to Java's releases
   2026.3 and 2026.4, maybe later ones: a fresh start from 012's C clone,
-  which stays the port of 2026.2.
+  which stays the port of 2026.2. Since 2026-12-07 the C clone continues
+  in a repository of its own, bergdb-c (Frans, 2026-12-07), made from
+  022's `c/` with its history, local so far (its name on GitHub, public
+  or private, and the licence not decided), and is brought to release
+  2026.6 there; 022 stays the port of 2026.4, its `c/` no longer
+  developed.
 * **023-cleanup** (open). Resource cleanup in BergDB's Core: what the
   database keeps after nothing needs it any more, and how it is released;
   from the slow scans over deleted entries (020-30) to cleanup in general.

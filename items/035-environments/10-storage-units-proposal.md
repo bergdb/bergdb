@@ -873,7 +873,9 @@ Not checked:
   run;
 * whether a storage failure that is not an append's (a failed read)
   can still flush the buffer at the close, as one reading found
-  possible;
+  possible; examined in 036-02 (2026-12-07): a failed read that the
+  stream does not record as its own failure flushes the buffer; no
+  written contract covers it; options there;
 * stage 2 as a whole.
 
 

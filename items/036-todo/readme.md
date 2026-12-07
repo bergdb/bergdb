@@ -102,6 +102,7 @@ Open
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
 | [036-01](01-lead-watchdog-test-fails.md) | Fix | Six of the lead skill's watchdog tests (the STOP file) fail | none | open |
+| [036-02](02-flush-after-failed-read/readme.md) | Decide | A failed read still writes the buffer | decision | open |
 
 
 Closed
@@ -119,3 +120,7 @@ from 028-98.
 
 2026-12-01. 036-01 registered: six of the lead skill's watchdog tests
 fail.
+
+2026-12-07. 036-02 registered from 035-10, section 12, and investigated:
+a failed read writes the write buffer at once (not with `FileStream`'s
+own I/O errors); options for Frans, A recommended.
