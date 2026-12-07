@@ -102,16 +102,23 @@ Frans, 2026-12-07:
 * `week.sh` runs after 22:00 (11:03).
 * The C clone is part of the day, and is planned first by a Fable
   agent at high effort (11:04).
+* The number of agents is the lead's to decide today: ten or twenty
+  if that suits the work and the usage allows it (11:09). 013-04's
+  rule is four.
 
 The lead:
 
-* Up to six agents today, from Frans's word that the remaining
-  allowance is to be used (013-04's rule is four).
 * No new agent work after 21:30; the agents stop at 21:15 with their
   State notes; the summary goes to `news.md`.
 * New numbers: 035-11, stage 1's design, written on the branch
   `035-s1-design`; 035-12, stage 1's build record, the directory
-  `12-stage-1-build/`.
+  `12-stage-1-build/`; 036-02, a todo entry from 035-10's section 12
+  ("Not checked"): whether a failed read can still let the write
+  buffer be flushed at a close. The entry and its row in 036's
+  readme come with its branch.
+* The study of the Pub layer in C starts beside the C clone's plan,
+  as it writes one document and no code; the inventory for stage 1's
+  step 6 starts beside the design, as it reads today's tests only.
 * 035-11's first part is due at 13:15 and the C clone's plan at 12:45;
   the agents of steps 3 to 5 and of the port start from them.
 * The later sizes of the day follow the usage: the status line's
@@ -135,8 +142,18 @@ The lead:
   * todo (Opus high): 036-01 on the branch `036-01`, then 028-98's
     items 5 and 8 on `028-98-5-8`; until 17:00.
 * 11:05 A one-off job at 22:05 starts `week.sh` on `main`.
-* 11:15 006-39 made; 035-10's decision recorded, with notes in 031-07,
-  028-67, 028-77 and 028-78; 035-11 and 035-12 registered.
+* 11:09 006-39 made (`9db16714`); 035-10's decision recorded, with
+  notes in 031-07, 028-67, 028-77 and 028-78; 035-11 and 035-12
+  registered.
+* 11:12 Three more agents started, each in its own clone:
+  * c-pub (Fable high): the study of the Pub layer in C, one
+    document, no code; until 16:00;
+  * s1-tests (Opus xhigh): the inventory for stage 1's step 6, each
+    old crash and recovery test with its fate, and a split into
+    packages, in 035-12's `step-6-inventory.md`; branch
+    `035-s1-tests-inventory`; until 14:30;
+  * flush (Opus xhigh): 036-02, with a fix if it is a fault; branch
+    `036-02`; until 15:00.
 
 
 ## 5. Waiting for Frans

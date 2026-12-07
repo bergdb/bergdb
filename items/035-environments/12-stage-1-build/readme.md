@@ -32,6 +32,10 @@ arrives with its branch.
 * `035-s1-tail-model`: step 2, the tail's model: `cutTail` in the
   provider's interface, the test provider for `MemoryStream` and,
   through `FileStreamIo`, for `FileStream`. In work since 2026-12-07.
+* `035-s1-tests-inventory`: the inventory for step 6,
+  `step-6-inventory.md`: each crash and recovery test of today with
+  its fate under stage 1, and a split into packages. In work since
+  2026-12-07.
 
 Steps 3 to 6 and 9 get their branches from 035-11's packages.
 
