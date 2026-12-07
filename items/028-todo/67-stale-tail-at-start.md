@@ -4,7 +4,9 @@
 Status: decided; C1 and C3 built (2026-11-27, below), T1 of 031-06's
 review 3 fixed (2026-11-28, below), open: C2, held (Frans, 2026-11-28)
 until 028-77 is decided, and with it the nodes' place ("Found, not
-covered by C3", below). Kind: Fix. Frans: decided.
+covered by C3", below). C2 decided with 035-10 on 2026-12-07 (its
+section 10, decisions 2 and 4); closed when stage 1 lands. Kind: Fix.
+Frans: decided.
 Created 2026-11-26 by Frans Lundberg.
 
 What: on APFS, a write cut by a kill of the process (or one that fails
@@ -382,3 +384,9 @@ not the stream's own stays refused, with the way out named.
 2026-11-28. The finding that C3 does not cover nodes goes with 028-77's
 review (Frans, 07:30): a check of the nodes' place is a change of the
 format, not made in 2026.7.
+
+2026-12-07. C2 decided with 035-10 (Frans; its section 10, decision 2,
+with 028-77): a start ends the stream before such a tail, by a new
+file in `FileStream`. The nodes' place is covered by the record's
+check, record format 10 (decision 4). Both are built as 035-10's stage
+1, on a branch; this entry is closed when stage 1 lands.

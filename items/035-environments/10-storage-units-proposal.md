@@ -1,13 +1,16 @@
 # 035-10. Storage units: a proposal for the way forward
 
-Created 2026-11-30 by Frans Lundberg. Status: open.
+Created 2026-11-30 by Frans Lundberg. Status: open; stage 1 chosen by
+Frans (2026-12-07, section 10), in work on a branch: its design is
+035-11, its build's record 035-12.
 
 One way to take the concept of storage units (035-05) into BergDB,
 proposed at Frans's request of 2026-11-30. It rests on a study of the
 code and the items on `main` at `000fa395` (read, not run; section 12)
-and on the readings 035-04 and 035-06 to 035-09. It is a proposal:
-nothing in it is decided, and the decisions it asks of Frans are in
-section 10. Where it differs from 035-05, section 6 says where and why.
+and on the readings 035-04 and 035-06 to 035-09. It was written as a
+proposal, and its text stands as written; the decisions it asked of
+Frans are in section 10, with what he decided on 2026-12-07. Where it
+differs from 035-05, section 6 says where and why.
 
 
 ## 1. In short
@@ -758,6 +761,32 @@ change; then `night.sh`, `week.sh` and `timing.sh`.
    of stage 2 to be examined.
 8. **When**: stage 1 in 2026.7 or after it; stage 2 with 032.
 
+**Decided** (Frans, 2026-12-07): stage 1 is built, with this
+proposal's choice in each decision, on a branch; no code of it lands
+on `main` without Frans's word.
+
+* **1.** The atom in the bytes is the record, with P2 as it is, for
+  stage 1. The decision is seen again after stage 1: a unit marked in
+  the stream (section 11) is left open. So that such a change stays
+  small, the rule for what is whole at the stream's end is kept in one
+  place in the storage layer (035-11).
+* **2.** A start ends the stream before a tail that a crash can have
+  left, and `FileStream` does it by a new file, with no truncation.
+  This decides 028-77 as 035-03's (D), (A) for the files, and 028-67's
+  C2 with it; both entries are closed when stage 1 lands.
+* **3.** W is 8,000,000 bytes.
+* **4.** The record's check is record format 10: 031-07's N4, in
+  place of the N1 decided on 2026-11-28.
+* **5.** Per-append forcing off is removed from `FileStream`.
+* **6.** A cut is reported, to the application and in what a start
+  returns.
+* **7.** 028-78: a restore in place is a stated limit in stage 1; the
+  mask of stage 2 is to be examined.
+* **8.** Stage 1 is built now, for 2026.7, where the storage model is
+  since 2026-11-30; stage 2 with 032.
+
+The design before the code is 035-11; the build's record is 035-12.
+
 
 ## 11. The alternative: a unit marked in the stream
 
@@ -854,3 +883,9 @@ Not checked:
 with storage units (035-05), from a study of the code by five agents
 and the readings 035-04 and 035-06 to 035-09; corrected after three
 independent reviews (section 12). Nothing decided.
+
+2026-12-07. Frans chose stage 1: this proposal's choice in each of the
+decisions 1 to 8 (section 10), built on a branch. Decision 1, the atom
+in the bytes, is seen again after stage 1, and a unit marked in the
+stream is left open; decision 4 replaces N1 of 2026-11-28 (031-07)
+with N4. 035-11 (the design) and 035-12 (the build's record) begun.

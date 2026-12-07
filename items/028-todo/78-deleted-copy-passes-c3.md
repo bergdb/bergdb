@@ -1,7 +1,8 @@
 028-78. Decide: a deleted copy of the database's bytes in the tail pass C3
 ==========================================================================
 
-Status: open; in 2026.7, with 028-77 (Frans, 2026-11-30). Kind:
+Status: open; in 2026.7, with 028-77 (Frans, 2026-11-30). Decided for
+stage 1 with 035-10 on 2026-12-07 (its section 10, decision 7). Kind:
 Decide. Frans: decision, with 028-77's review (035-03).
 Created 2026-11-28 by Frans Lundberg.
 
@@ -127,3 +128,8 @@ with 028-77.
 
 2026-11-30. In 2026.7, with 028-77 and its review 035-03 (Frans,
 12:31).
+
+2026-12-07. Decided for stage 1 with 035-10 (Frans; its section 10,
+decision 7): a restore in place is a stated limit in stage 1; the mask
+of 035-10's stage 2 is to be examined. The entry stays open for stage
+2.

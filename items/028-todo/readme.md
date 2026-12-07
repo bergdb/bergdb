@@ -103,9 +103,9 @@ Open
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
 | [028-34](34-transaction-info.md) | Decide | transactionInfo() in the Pub API, or the walk in the Core | as it is for 2026.7 | open |
-| [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 and the nodes' place with 028-77 |
-| [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decision | open; in 2026.7 |
-| [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | open; in 2026.7 |
+| [028-67](67-stale-tail-at-start.md) | Fix | A deleted file's bytes in the last file after a kill (APFS): C1 and C3 in 2026.7 | decided | C1, C3 built; C2 decided with 035-10; closed when stage 1 lands |
+| [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decided | with 035-10; closed when stage 1 lands |
+| [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | a limit in stage 1 (035-10); open for stage 2 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
 | [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: 1 to 4 built (maintain() in the reclaim stress runs, a gate on the reclaim traces' kinds, long keys in traces); 5 to 8 left | none | open; 1 to 4 on `main` |
 
@@ -930,3 +930,7 @@ M1's second condition; `LargeReclaimRun`; items 5 to 8.
 2026-12-01. The list continues in 036-todo (Frans): no new entry here
 after 028-98. Open here: 028-34, 028-67, 028-77, 028-78, 028-92 and
 028-98.
+
+2026-12-07. 028-77 and 028-67's C2 decided with 035-10 (Frans; its
+section 10): stage 1, built on a branch; both closed when it lands.
+028-78: a restore in place a stated limit in stage 1, open for stage 2.

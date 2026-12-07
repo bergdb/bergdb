@@ -249,7 +249,9 @@ Index
   after a successful fsync), for 035-03; 035-09: a survey of how
   other append-only logs tell real records from other bytes at their
   end, for 035-03; 035-10: a proposal of one way forward with storage
-  units (nothing decided).
+  units (stage 1 chosen by Frans on 2026-12-07, built on a branch);
+  035-11: stage 1's design before the code (in work); 035-12: the
+  record of stage 1's build.
 * **036-todo** (open). Simple tasks on BergDB, each done in about a day,
   mostly by an AI agent, often unattended; not tied to a release. It
   continues 028-todo: every new todo entry since 2026-12-01.

@@ -1,0 +1,151 @@
+# 006-39 Day work, 7 December 2026
+
+Created 2026-12-07 by Frans Lundberg. Status: open. The plan for the
+lead's day of 2026-12-07 (lead-1207), a Monday: the plan, the
+decisions, the progress and the outcome. The way of working is
+013-04's (the lead).
+
+
+## 1. The request
+
+* lead-1207 started at 10:50, after the pause of the work on BergDB
+  since 2026-12-01 (006-38's Outcome). Nothing ran in between; `main`
+  at `016770ff`, clean, the code `f503eaeb`'s: `NIGHT OK`, no known
+  bug.
+* The week's usage was 7 % at 10:50 and resets at 22:00. Frans wants
+  the remaining allowance used, by work that runs unattended.
+* The plan below was prepared with Frans in the session bergdb-db,
+  sent to the lead at 10:57 and approved by Frans at 11:03.
+* Open from 006-38 (its section 4), besides 035-10's decisions: Frans's
+  word on the restated statement of 2026-11-27 and the draft of 030-26
+  (the local branch `028-97-030-26-current`); the Javadoc's three
+  wordings.
+
+
+## 2. The plan
+
+Until the week's reset at 22:00, in order of priority.
+
+1. **035-10, stage 1**, on local branches that are not pushed; no code
+   lands on `main` without Frans's word.
+   * **The design first, 035-11**, before the code: the algorithm of
+     `FileStream`'s open with generations (035-10, sections 3.7 and 9),
+     exact, and checked by an executable model that enumerates, for
+     small sizes, the appends, cuts, front cuts and crashes with every
+     subset of a cut's deletes; the anchor's rule after a cut of the
+     front (section 3.6, point 1); the creation's rules restated
+     without the last byte (section 3.6, point 6); and the build plan:
+     packages for steps 3 to 6 and 9 that agents build in parallel in
+     separate clones, with the interfaces between them stated exactly
+     (`cutTail`, record format 10, the write buffer, what a start
+     reports). Then step 1's texts on the same branch.
+   * **Step 2, the tail's model**, in parallel: `cutTail` in the
+     provider's interface as section 3.3 states it, the test provider
+     for `MemoryStream` and, through `FileStreamIo`, for `FileStream`;
+     the part with generations takes 035-11's algorithm. Its tests
+     that fail on today's code by design have a runner of their own
+     and stay out of `before-commit.sh`.
+   * **Steps 3 to 5** from 035-11's packages, when the design is
+     reported: the provider (`cutTail`, `FileStream`'s names, open and
+     new file at a cut), the storage layer's write path, record format
+     10 and the new start.
+   * **So that a later change to units marked in the stream stays
+     small**, the rule for what is whole at the stream's end is in one
+     place in the storage layer. What carries over to marked units: the
+     provider's contract, `cutTail`, the new file at a cut, the start
+     that drops a tail and appends nothing, the tail test storage, W,
+     the cut's report, forcing always on. What would be made again: the
+     record's check, the tests' "prefix of records", and the timed
+     sync, which stage 1 keeps where it is.
+   * **The aim by 21:30**: the contracts' texts; step 2's test storage;
+     the provider with `cutTail` and `FileStream`'s new file at a cut;
+     record format 10 with the new start working on the branch; the old
+     crash tests (`DbTesterTail`, `CorruptStreamTester`,
+     `FileStreamPowerLossTester`) restated in part. Not today: the
+     review, `night.sh`, `week.sh` and `timing.sh` on stage 1. Stage 1
+     with its gates is about a week (035-10, section 8).
+   * **The record** of the build is 035-12: one file a step, the
+     branches, what is done and what is left.
+2. **`week.sh` on `main`**, started after 22:00, so that it does not
+   take the machine from the day's work. Not run since 028-89 landed;
+   the last was on `d6d7ad69` (2026-11-29).
+3. **The C clone to release 2026.6.**
+   * A new local repository, bergdb-c, with the history of
+     `items/022-bergdb-c/c/`. Its name on GitHub, whether it is public,
+     and its licence are Frans's and are open; nothing is created on
+     GitHub. 022 stays the port of 2026.4.
+   * The Core in C brought to release 2026.6 (record formats 7 and 8:
+     the merges at the delete with CRC-32C, the PE writer), not to
+     `main`.
+   * The Pub layer in C as a study only: a proposed C API for objects,
+     indexes and `rw()` actions, and a plan with sizes.
+   * Planned first: one agent creates the repository, writes the plan
+     of the port in packages and the outline of the study; the port's
+     agents work from that plan.
+4. **Todo entries that need no decision**: 036-01, then 028-98's items
+   5 and 8.
+
+
+## 3. Decisions
+
+Frans, 2026-12-07:
+
+* The plan of section 2 (11:03).
+* **035-10: stage 1 is built**, with the proposal's choice in each of
+  its decisions 1 to 8 (035-10, section 10), on a branch. Decision 1,
+  the atom in the bytes, is seen again after stage 1: a unit marked in
+  the stream (035-10, section 11) is left open. Decision 4 replaces N1
+  of 2026-11-28 (031-07) with N4, the record's check as record format
+  10 (11:03; recorded in 035-10).
+* The weekly limit is 99 % until the week's reset at 22:00 (11:03).
+* Fable agents whenever the lead chooses, today (11:03).
+* `week.sh` runs after 22:00 (11:03).
+* The C clone is part of the day, and is planned first by a Fable
+  agent at high effort (11:04).
+
+The lead:
+
+* Up to six agents today, from Frans's word that the remaining
+  allowance is to be used (013-04's rule is four).
+* No new agent work after 21:30; the agents stop at 21:15 with their
+  State notes; the summary goes to `news.md`.
+* New numbers: 035-11, stage 1's design, written on the branch
+  `035-s1-design`; 035-12, stage 1's build record, the directory
+  `12-stage-1-build/`.
+* 035-11's first part is due at 13:15 and the C clone's plan at 12:45;
+  the agents of steps 3 to 5 and of the port start from them.
+* The later sizes of the day follow the usage: the status line's
+  figure at each check-in, and the Fable figure beside it.
+
+
+## 4. Progress
+
+* 10:50 lead-1207 started: the state directory, the watchdog, the
+  check-in job. No earlier lead was open.
+* 10:57 The plan arrived from the session bergdb-db; the lead read
+  035-10's sections 8 to 12.
+* 11:03 Frans approved the plan; the limit set to 99 %.
+* 11:05 Four agents started, each in its own clone:
+  * s1-design (Fable high): 035-11, branch `035-s1-design`; its first
+    part by 13:15, then step 1's texts;
+  * s1-tail (Fable high): 035-10's step 2, branch
+    `035-s1-tail-model`; its record is 035-12's `step-2.md`;
+  * c-plan (Fable high): the repository bergdb-c, the plan of the port
+    and the outline of the study; by 12:45;
+  * todo (Opus high): 036-01 on the branch `036-01`, then 028-98's
+    items 5 and 8 on `028-98-5-8`; until 17:00.
+* 11:05 A one-off job at 22:05 starts `week.sh` on `main`.
+* 11:15 006-39 made; 035-10's decision recorded, with notes in 031-07,
+  028-67, 028-77 and 028-78; 035-11 and 035-12 registered.
+
+
+## 5. Waiting for Frans
+
+* His word before any code of stage 1 lands on `main`.
+* 035-10's decision 8, the release: stage 1 is built for 2026.7, where
+  the storage model is since 2026-11-30; whether it ships in 2026.7 is
+  settled when it lands.
+* bergdb-c: its name on GitHub, public or private, and the licence.
+* From 006-38: the restated statement of 2026-11-27 and the draft of
+  030-26 (the local branch `028-97-030-26-current`); the Javadoc's
+  three wordings.

@@ -2,8 +2,9 @@
 =====================================================================
 
 Status: open; in 2026.7 (Frans, 2026-11-30), its review 035-03
-directed by Frans, its first reading 035-04. Kind: Decide. Frans:
-decision.
+directed by Frans, its first reading 035-04. Decided with 035-10 on
+2026-12-07 (its section 10, decision 2); closed when stage 1 lands.
+Kind: Decide. Frans: decided.
 Created 2026-11-28 by Frans Lundberg.
 
 What: BergDB assumes append-only storage, with integrity and durability
@@ -177,3 +178,9 @@ Not Created Equal" (OSDI 2014), and how it applies to BergDB. This
 entry also takes what is left of 028-75's (c) as far as the storage
 model goes (Frans, 12:23; 028-75 closed). P2's text in 010 waits for
 this decision (Frans, 12:33).
+
+2026-12-07. Decided with 035-10 (Frans; its section 10, decision 2): a
+start ends the stream before a tail that a crash can have left, and
+`FileStream` does it by a new file, with no truncation: 035-03's (D),
+which is (A) for the files. It is built as 035-10's stage 1, on a
+branch (035-11, 035-12); this entry is closed when stage 1 lands.

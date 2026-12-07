@@ -2,7 +2,9 @@
 
 Created 2026-11-27 by Frans Lundberg. Status: done (2026-11-28):
 decided by Frans (section 5): no change of the checks beyond 028-67's;
-the principle is rule 010-R6, which the Javadoc and 030-04 cite.
+the principle is rule 010-R6, which the Javadoc and 030-04 cite. N1 was
+decided again with 035-10 on 2026-12-07: N4, the record's check as
+record format 10, in 035-10's stage 1 (section 5, the last paragraph).
 
 Frans, 2026-11-27: the checksums of the stream are reviewed for release
 2026.7, with them the record header's new 3-byte check (028-67).
@@ -98,6 +100,13 @@ and the database's ID), which would close 028-67's finding that C3 does
 not cover nodes, is a change of the format taken with 028-77's review
 (035-03), not in 2026.7 (Frans, 2026-11-28).
 
+Decided with 035-10 on 2026-12-07 (Frans; 035-10, section 10, decision
+4): N4 in place of N1. A record's last four bytes hold a CRC-32C over
+the database's ID, the record's position and all the record's bytes
+before them, as record format 10 (035-10, section 3.4), which covers
+the nodes' place. It is part of 035-10's stage 1, built on a branch;
+this item's text above stands for `main` until stage 1 lands.
+
 
 ## Files
 
@@ -131,3 +140,7 @@ nodes' place goes with 028-77's review.
 2026-11-28. The Javadoc of `AppendOnlyStream`, `Db` and
 `CorruptStreamTester` and 030-04's assumptions 3 and 5 cite 010-04, R6,
 by an agent of lead-1127. Status done.
+
+2026-12-07. N1 decided again with 035-10 (Frans): N4, the record's
+check as record format 10, in 035-10's stage 1, built on a branch
+(section 5).

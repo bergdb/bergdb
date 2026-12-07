@@ -111,7 +111,17 @@ Files
   of all its bytes, in today's padding; a start takes the whole
   records and has the provider end the stream there, in `FileStream`
   by a new file, with no truncation; P2 stands. Two stages, eight
-  decisions for Frans. Nothing decided.
+  decisions for Frans. Stage 1 chosen by Frans on 2026-12-07 (its
+  section 10), built on a branch; a unit marked in the stream is left
+  open.
+* 035-11: the design of 035-10's stage 1 before the code:
+  `FileStream`'s open with generations, checked by an executable
+  model; the anchor after a cut of the front; the creation's rules;
+  the build in packages. In work since 2026-12-07 on the local branch
+  `035-s1-design`; not on `main` yet.
+* [035-12](12-stage-1-build/readme.md): the record of stage 1's
+  build: one file a step, the branches, what is done and what is
+  left. Stage 1 is not on `main`.
 
 
 Log
@@ -148,3 +158,7 @@ release 2026.7 that day (031).
 
 2026-11-30. 035-10 created (Frans): a proposal of one way forward
 with storage units.
+
+2026-12-07. 035-10: Frans chose stage 1, built on a branch (its section
+10). 035-11 (the design) and 035-12 (the build's record) registered by
+lead-1207 (006-39).
