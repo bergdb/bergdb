@@ -9,7 +9,8 @@
 # /usage report ($CLAUDE_BIN), a limit file ($LEAD_LIMIT), df, tools/news.sh ($NEWS_SH), the
 # session's process (a sleep) and its files ($CLAUDE_HOME), and an unreachable network
 # ($LEAD_NET_URL). It touches neither /Users/f/fl/bench/lead/ nor news.md, and calls no
-# model. The clock is $LEAD_NOW for usage.sh and status.sh, real time for the watchdog.
+# model. The clock is $LEAD_NOW for usage.sh and status.sh, real time for the watchdog: its
+# canned weeks reset a day and eight days from the run, so that no date in it expires.
 # test/report-2026-11-23.jsonl is the live report of 2026-11-23 22:16, its rows as received.
 # Prints "LEAD TESTS OK" at the end, or the failures, and exits 1 on a failure.
 skill=$(cd "$(dirname "$0")/.." && pwd)
@@ -299,6 +300,10 @@ unset LEAD_NOW LEAD_PID
 
 echo "watchdog.sh (real time, rounds of 1 s)"
 export WATCHDOG_ROUND=1 WATCHDOG_SILENT=6 WATCHDOG_UNREADABLE=3
+# The watchdog's usage.sh reads the real clock: a limit whose week has reset is ignored
+# (bergdb 036-01). The week ends a day from now, the next one a week later.
+RESET=$(date -u -v+1d +%Y-%m-%dT%H:00:00+00:00)
+NEXT=$(date -u -v+8d +%Y-%m-%dT%H:00:00+00:00)
 W=$S/watchdog.log
 rm -f "$W" "$NEWS_OUT" "$S/closed" "$S/watchdog.pid"
 sleep 600 >/dev/null 2>&1 &
@@ -336,7 +341,7 @@ waitfor 5 "STOP removed" "$W" && ok "STOP removed when the limit is raised" || f
 [ -e "$S/STOP" ] && fail "no STOP file after the raise" || ok "no STOP file after the raise"
 rm -f "$LEAD_LIMIT"
 waitcount 5 2 "STOP written" "$W" && ok "STOP written again at the old limit" || fail "STOP written again at the old limit"
-report 0 '' 2026-12-07T21:00:00+00:00
+report 0 '' "$NEXT"
 waitcount 5 2 "STOP removed" "$W" && ok "STOP removed at the week's reset" || fail "STOP removed at the week's reset"
 echo "STOP by Frans: no new agents tonight" > "$S/STOP"
 sleep 3
