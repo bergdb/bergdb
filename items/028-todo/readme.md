@@ -107,7 +107,7 @@ Open
 | [028-77](77-append-only-or-tail-rewrites.md) | Decide | Strict append-only storage, or tail rewrites at a start; the review is 035-03 | decided | with 035-10; closed when stage 1 lands |
 | [028-78](78-deleted-copy-passes-c3.md) | Decide | A deleted copy of the database's bytes in the tail pass C3 (a restore in place; 035-02's storage) | decision, with 028-77 | a limit in stage 1 (035-10); open for stage 2 |
 | [028-92](92-waste-figure/readme.md) | Implement | An in-memory figure of the stream's waste in the Core API, for maintain() calls | decision | parked until the storage model (designed: getStreamSpace()) |
-| [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: 1 to 4 built (maintain() in the reclaim stress runs, a gate on the reclaim traces' kinds, long keys in traces); 5 to 8 left | none | open; 1 to 4 on `main` |
+| [028-98](98-check-gaps-of-030-41.md) | Implement | The gaps in the checks that the audit 030-41 found: 1 to 4 built (maintain() in the reclaim stress runs, a gate on the reclaim traces' kinds, long keys in traces), 5 and 8 (zero tails in kill-restart.sh, the pin check by merges); 6 and 7 left | none | open; 1 to 4 on `main`, 5 and 8 on `028-98-5-8` |
 
 
 Closed

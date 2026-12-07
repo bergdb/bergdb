@@ -344,9 +344,11 @@ the whole DAG at that point, each node with all its time-marked entries;
   toolchain's and the gate's own, and since 030-28 the tree checker's copy
   of PE and the tool that compares it with the proved writer, are listed
   with their hashes in `lean/contract/statements.pin` (144 files). A
-  change to one must change that file in the same commit, so that it
-  shows in review; `lean/contract/pins.sh` checks the hashes every night
-  (`level2.sh`, step 0).
+  change to one must change that file in the same commit, or for a
+  branch merged into `main`, in the same branch (`gate.sh` checks a
+  merge as one change; 028-98, item 8), so that it shows in review;
+  `lean/contract/pins.sh` checks the hashes every night (`level2.sh`,
+  step 0).
 - **Not vacuous.** A theorem of the form "if these premises hold, then
   ..." is vacuous when its premises can never all hold at once: it is
   true but promises nothing, and with many premises that is easy to miss.

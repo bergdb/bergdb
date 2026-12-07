@@ -1,8 +1,9 @@
 028-98. Implement: the gaps in the checks that the audit 030-41 found
 =====================================================================
 
-Status: open; items 1 to 4 built and on `main` (2026-11-30); 5 to 8
-open. Kind: Implement. Frans: none.
+Status: open; items 1 to 4 built and on `main` (2026-11-30); 5 and 8
+built on the branch `028-98-5-8` (2026-12-07); 6 and 7 open. Kind:
+Implement. Frans: none.
 Created 2026-11-30 by Frans Lundberg.
 
 What: the audit of the proof claim against `main` (030-41, 2026-11-30)
@@ -154,6 +155,84 @@ stretches; the unit test of C covers it); `maintain()` in
 `LargeReclaimRun` (above).
 
 
+Result, 2026-12-07: items 5 and 8
+---------------------------------
+
+Items 5 and 8, on the branch `028-98-5-8` (from `main` at 016770ff).
+
+**Item 5.** `kill-restart.sh` reports the zero tails. A child prints,
+right after its start, `INFO zeroTailStarts=1 zeroTailBytes=N` when the
+start left N zero bytes at the end of the last stream file out of the
+stream (`FileStream.getZeroTailRemoved()`, 028-60; the Pub database's
+main stream is a `BufferedStream` over the `FileStream`); at once, as a
+kill may come before the run's `INFO` line. The parent sums the lines
+with the other counts and prints, after `Counts:`, the line `Zero tails:
+S starts left out a tail of zeros, B bytes in all`; `kill-restart.sh`
+shows it beside `Kills by phase` and `Counts`. Any number passes: the
+line says what the kills met (030-41, K3.2), it is no gate. A start
+after a kill that left zeros and was killed again before its first
+append meets the same zeros: each start is counted. A new check,
+`KillRestartHarness zerotail`, runs in `kill-restart.sh` after the
+late-exit check (about 3 s): a child killed in its schedule, then 4,096
+zero bytes put at the end of the last stream file; the next start must
+pass its checks against the journal and count 1 start and at least
+4,096 bytes, or the script fails (`ZERO TAIL FAILED`). With no zeros put
+(changed by hand) the check fails, as it should. Other environments
+than F53 stay 035's, as the item says.
+
+`kill-restart.sh 300` (seed 20261207, F53, beside other sessions'
+runs): SELF-CHECK OK, LATE EXIT OK, ZERO TAIL OK, KILL RESTART OK, 300
+kills and 19 exits in 443 s, and "Zero tails: 11 starts left out a
+tail of zeros, 1341 bytes in all". So this harness's kills meet the
+zero-tail cut often, 11 starts in 300 kills, about 120 bytes each;
+030-41 (K3.2) cites three in about 9,500 kills of another harness
+(031-02). Each of the 11 starts passed its checks against the journal.
+Twelve more seeds of the zero-tail check alone: ZERO TAIL OK each.
+
+**Item 8.** Decided: the check made on merged branches' ends, not a
+note. `gate.sh`'s step 5 with a base now walks the commits of HEAD's
+first-parent line (`git rev-list --first-parent BASE..HEAD`), each
+compared with its first parent (`git diff --name-only C^ C`), merges
+included; until now it walked every commit but the merges
+(`--no-merges`), each by its own diff. A branch merged into `main` is
+so checked as its merge, the change it brings as a whole: 8837f4b3 and
+6dd13845 are inside the merge 5b88cc80, whose change has both the five
+pinned files and `statements.pin`. A branch landed by a rebase (the
+common way on `main`) has its commits on the line, each checked alone,
+as before; and a branch being built, before its merge, too. The
+reasons: the gate then fails on no commit of `main` that the rule
+allows, from any base, with no list of exceptions; a note in the
+header would leave GATE FAILED for every base before 8837f4b3, to be
+read away by each reader. The rule of 030-26, section 3.2, now says the
+same: "in the same commit, or for a branch merged into `main`, in the
+same branch". `gate.sh` is a pinned file: `statements.pin` has its new
+hash (PINS OK). Checked on scratch histories with the loop as in
+`gate.sh`: from the base `release-2026.6`, no commit named (before: 8837f4b3
+with its five files); a linear commit that changes a pinned file with
+the pin a commit later, named; a branch merged with the pin in a later
+commit of the branch, not named; a branch merged that changes a pinned
+file and never the pin, its merge named.
+
+`gate.sh release-2026.6` on the branch's tree: steps 1 to 3 pass (254
+theorems, the standard axioms only); step 5 passes, "the statements
+pinned: 123 files of the main theorems' closure, 144 pinned", and names
+no commit; before the change it named 8837f4b3 (030-41, part 4). The
+gate still prints GATE FAILED with that base, from its step 4: a base
+is meant to be a proof branch's base, and since a release tag many files
+outside the contract package's paths have changed (items, docs, the
+README), as step 4 says. That is the gate as designed, not item 8.
+
+**Gates**, in a clone, on the branch's tree: `java/before-commit.sh`:
+BEFORE COMMIT OK (83 s); `java/stress/kill-restart.sh 300`: KILL
+RESTART OK (above); `lean/contract/pins.sh`: PINS OK;
+`lean/contract/gate.sh release-2026.6`: steps 1, 2, 3 and 5 pass,
+step 4 as above.
+
+What is left of 5 and 8: nothing. `night.sh` runs `kill-restart.sh
+1000` and prints the line from its next run; `week.sh`'s kill runs
+print it too.
+
+
 Log
 ---
 
@@ -165,3 +244,8 @@ agent of lead-1130 (Result).
 2026-11-30. Items 1 to 4 landed by lead-1130; BEFORE COMMIT OK on the
 rebased tree, whose `java/` is the tree of the branch's LEVEL 2, 3 and
 4 runs.
+
+2026-12-07. Items 5 and 8 built on the branch `028-98-5-8` by a
+subagent of lead-1207 (Result, 2026-12-07): `kill-restart.sh` prints
+the zero tails and checks the count; `gate.sh` checks a merged branch
+as its merge.

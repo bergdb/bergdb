@@ -11,9 +11,14 @@
 #
 # Usage: java/stress/kill-restart.sh [KILLS [SEED]]
 #   First the harness's self-check (each of four planted faults must be found; about 10
-#   seconds) and its check of a late exit (bergdb 028-20; about 3 seconds), then KILLS kills
+#   seconds), its check of a late exit (bergdb 028-20; about 3 seconds) and its check of a
+#   tail of zeros (a start after 4,096 zero bytes put at the end of the stream leaves them
+#   out, passes its checks and counts them; bergdb 028-98; about 3 seconds), then KILLS kills
 #   (default 1000; 0: the checks only), from SEED (default: the date, YYYYMMDD; printed).
-#   About 20 minutes for 1,000 kills on F53 (2026-11-09).
+#   About 20 minutes for 1,000 kills on F53 (2026-11-09). After the kills, the line "Zero
+#   tails:" says how many starts left a tail of zeros out of the stream, which a kill on APFS
+#   may leave (bergdb 028-60; FileStream.getZeroTailRemoved()), and its bytes in all; any
+#   number passes (bergdb 028-98, item 5).
 #
 # Environment: JAVA_HOME (the JDK; the PATH's otherwise), PER_DB (kills per database,
 # default 40), LIMIT_S (a time limit for the kills, in seconds; default none). Builds with
@@ -43,7 +48,7 @@ fail() {
 
 ./build.sh > /dev/null || { echo "KILL RESTART FAILED: build"; exit 1; }
 mkdir -p $LOG
-rm -rf $LOG/dbs $LOG/selfcheck $LOG/lateexit
+rm -rf $LOG/dbs $LOG/selfcheck $LOG/lateexit $LOG/zerotail
 rm -f $LOG/out.txt
 cp build/bergdb.jar $LOG/bergdb.jar
 CP=$LOG/bergdb.jar
@@ -56,10 +61,13 @@ grep -q '^SELF-CHECK OK' $LOG/out.txt || fail "self-check"
 $JAVA -cp $CP bergdb.pubimp.KillRestartHarness lateexit $LOG/lateexit $SEED >> $LOG/out.txt 2>&1
 grep '^LATE EXIT' $LOG/out.txt
 grep -q '^LATE EXIT OK' $LOG/out.txt || fail "late exit"
+$JAVA -cp $CP bergdb.pubimp.KillRestartHarness zerotail $LOG/zerotail $SEED >> $LOG/out.txt 2>&1
+grep '^ZERO TAIL' $LOG/out.txt
+grep -q '^ZERO TAIL OK' $LOG/out.txt || fail "zero tail"
 if [ "$KILLS" -gt 0 ]; then
     $JAVA -cp $CP bergdb.pubimp.KillRestartHarness parent $LOG/dbs $SEED $KILLS $PER_DB \
         $LIMIT_S >> $LOG/out.txt 2>&1
-    grep '^Kills by phase\|^Counts\|^KILL RESTART' $LOG/out.txt
+    grep '^Kills by phase\|^Counts\|^Zero tails\|^KILL RESTART' $LOG/out.txt
     grep -q '^KILL RESTART OK' $LOG/out.txt || fail "kills"
 else
     echo "KILL RESTART OK: the checks only"

@@ -59,6 +59,9 @@ import bergdb.pubimp.IndexReference.Model;
 import bergdb.pubimp.IndexReference.Query;
 import bergdb.pubimp.IndexReference.Type;
 import bergdb.pubimp.IndexReference.Write;
+import bergdb.storage.BufferedStream;
+import bergdb.stream.AppendOnlyStream;
+import bergdb.stream.FileStream;
 
 /**
  * The kill-and-restart harness of the Pub layer (bergdb 020-15): objects and user indexes
@@ -140,13 +143,17 @@ import bergdb.pubimp.IndexReference.Write;
  * <p>Usage: java -cp bergdb.jar bergdb.pubimp.KillRestartHarness parent BASE SEED KILLS
  * [PER_DB [SECONDS]]: KILLS kills from SEED, a new database every PER_DB kills (default 40),
  * at most SECONDS seconds (default no limit), in directories under BASE (removed when their
- * database passed). Prints KILL RESTART OK and the counts at the end, or KILL RESTART FAILED.
+ * database passed). Prints KILL RESTART OK and the counts at the end, or KILL RESTART FAILED;
+ * before it, a line "Zero tails:" with the starts that left a tail of zeros out of the stream
+ * and its bytes in all (FileStream.getZeroTailRemoved(); bergdb 028-60, 028-98).
  * The script java/stress/kill-restart.sh runs it. For a probe of one phase, the parent's
  * system properties killrestart.phase (a name of PHASES) and killrestart.delay (the longest
  * delay, ms; default 100) aim every second kill there; killrestart.late (ms, default 8000)
  * sets the time after which a kill aimed after a creation, a deletion, a close or a stop is
  * made late. KillRestartHarness lateexit BASE SEED checks that a late run aimed at exit whose
- * JVM ends by itself is an exit (bergdb 028-20).</p>
+ * JVM ends by itself is an exit (bergdb 028-20); KillRestartHarness zerotail BASE SEED that
+ * a start after zeros put at the end of the stream leaves them out, passes its checks and
+ * counts them (zeroTailCheck(); bergdb 028-98).</p>
  *
  * @author Frans Lundberg
  */
@@ -985,6 +992,12 @@ public final class KillRestartHarness {
             ts = t[0];
             check(ts >= 0, "the hook after the start was not called");
             dbi = (DatabaseImp) db;
+            // A tail of zeros that the start left out of the stream (bergdb 028-60), printed
+            // at once: a kill may come before the run's INFO line (bergdb 028-98, item 5).
+            long zeros = zeroTailRemoved(dbi);
+            if (zeros > 0) {
+                System.out.println("INFO zeroTailStarts=1 zeroTailBytes=" + zeros);
+            }
             im = dbi.getIndexManager();
             if (stepValues > 0) {
                 im.testStepValues = stepValues;
@@ -2115,6 +2128,19 @@ public final class KillRestartHarness {
         }
     }
 
+    /**
+     * The zero bytes at the end of the last stream file that the database's start left out
+     * of the stream (FileStream.getZeroTailRemoved(); bergdb 028-60, 028-98).
+     */
+    static long zeroTailRemoved(DatabaseImp d) {
+        AppendOnlyStream s = d.getDb().internal().getMainStream();
+        while (s instanceof BufferedStream) {
+            s = ((BufferedStream) s).getUnderlyingStream();
+        }
+        check(s instanceof FileStream, "the main stream is not a FileStream: " + s);
+        return ((FileStream) s).getZeroTailRemoved();
+    }
+
     static File journalOf(File dir) {
         return new File(dir.getParentFile(), dir.getName() + ".journal");
     }
@@ -2414,6 +2440,10 @@ public final class KillRestartHarness {
         s.append(" (exit: a stop() and a return from main, no kill)");
         say("Kills by phase: " + s);
         say("Counts: " + totals);
+        Long zs = totals.get("zeroTailStarts");
+        Long zb = totals.get("zeroTailBytes");
+        say("Zero tails: " + (zs == null ? 0 : zs) + " starts left out a tail of zeros, "
+                + (zb == null ? 0 : zb) + " bytes in all (bergdb 028-60, 028-98)");
         say("KILL RESTART OK: " + done + " kills and " + exits + " exits in "
                 + (System.currentTimeMillis() - t0) / 1000 + " s, seed " + seed);
         return 0;
@@ -2487,6 +2517,53 @@ public final class KillRestartHarness {
         return 0;
     }
 
+    /**
+     * The check of the zero-tail report (bergdb 028-98, item 5): a child killed in its
+     * schedule, then 4,096 zero bytes put at the end of the last stream file, as a kill on
+     * APFS may leave them (bergdb 028-60); the next start must leave them out, pass its checks
+     * and count them (zeroTailStarts 1, zeroTailBytes at least 4,096, more if the kill left
+     * zeros too). Returns the exit status.
+     */
+    static int zeroTailCheck(File base, long seed) throws IOException, InterruptedException {
+        String java = System.getProperty("java.home") + "/bin/java";
+        String cp = System.getProperty("java.class.path");
+        File dir = new File(base, "db");
+        deleteTree(dir);
+        journalOf(dir).delete();
+        dir.getParentFile().mkdirs();
+        long dbSeed = mix(seed, 0);
+        Settings settings = Settings.random(new Random(mix(dbSeed, 5)));
+        int running = Arrays.asList(PHASES).indexOf("running");
+        ChildRun cr = runChild(java, cp, dir, dbSeed, 1, false, settings, 0, running, 300);
+        String why = cr.failure != null ? cr.failure
+                : cr.abandoned ? "the run was abandoned" : cr.exited ? "the run was an exit"
+                : null;
+        if (why == null) {
+            File[] files = dir.listFiles((d, name) -> name.endsWith(".bergdb"));
+            Arrays.sort(files);
+            try (FileOutputStream out = new FileOutputStream(files[files.length - 1], true)) {
+                out.write(new byte[4096]);
+            }
+            cr = runChild(java, cp, dir, dbSeed, 2, true, settings, 0, 0, 0);
+            Long n = cr.info.get("zeroTailStarts");
+            Long b = cr.info.get("zeroTailBytes");
+            why = cr.failure != null ? "the start after it: " + cr.failure
+                    : n == null || n != 1 || b == null || b < 4096 ? "the start after it "
+                    + "counted zeroTailStarts " + n + ", zeroTailBytes " + b : null;
+        }
+        if (why != null) {
+            System.out.println(cr.out);
+            System.out.println("ZERO TAIL FAILED: " + why + "; kept: " + dir + " and "
+                    + journalOf(dir));
+            return 1;
+        }
+        deleteTree(dir);
+        journalOf(dir).delete();
+        System.out.println("ZERO TAIL OK: a start left out 4,096 zeros put at the end, its data "
+                + "checked, the zeros counted");
+        return 0;
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("child")) {
             child(args);
@@ -2496,9 +2573,11 @@ public final class KillRestartHarness {
             System.exit(selfCheck(new File(args[1]), Long.parseLong(args[2])));
         } else if (args.length >= 3 && args[0].equals("lateexit")) {
             System.exit(lateExitCheck(new File(args[1]), Long.parseLong(args[2])));
+        } else if (args.length >= 3 && args[0].equals("zerotail")) {
+            System.exit(zeroTailCheck(new File(args[1]), Long.parseLong(args[2])));
         } else {
             System.out.println("Usage: KillRestartHarness parent BASE SEED KILLS [PER_DB "
-                    + "[SECONDS]] | selfcheck BASE SEED | lateexit BASE SEED");
+                    + "[SECONDS]] | selfcheck BASE SEED | lateexit BASE SEED | zerotail BASE SEED");
             System.exit(2);
         }
     }

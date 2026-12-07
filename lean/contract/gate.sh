@@ -16,7 +16,12 @@
 #      file; it lists which files and why). With BASE: no commit since BASE that
 #      changed a pinned file without changing statements.pin (a commit is checked if
 #      its parent has statements.pin), so that a change of a statement is always
-#      visible in review; and the pinned files changed since BASE are listed.
+#      visible in review; and the pinned files changed since BASE are listed. The
+#      commits checked are those of HEAD's first-parent line, each against its first
+#      parent: a branch merged into it is checked as its merge, the change it brings
+#      as a whole, not commit by commit (bergdb 028-98, item 8: 8837f4b3 changed five
+#      pinned files and 6dd13845 the pin file, on the branch merged at 5b88cc80). A
+#      branch landed by a rebase has its commits on the line, each checked alone.
 # Usage: lean/contract/gate.sh [BASE]. Prints GATE OK or GATE FAILED.
 cd "$(dirname "$0")"
 FAILED=0
@@ -52,9 +57,9 @@ else
     LATE=""
     if [ -n "$1" ]; then
         PINNED=$(sed 's/^[0-9a-f]*  //' $ROOT/$PIN)
-        for c in $(git rev-list --no-merges "$1"..HEAD); do
+        for c in $(git rev-list --first-parent "$1"..HEAD); do
             git cat-file -e "$c^:$PIN" 2> /dev/null || continue
-            FILES=$(git diff-tree --no-commit-id --name-only -r "$c")
+            FILES=$(git diff --name-only "$c^" "$c")
             echo "$FILES" | grep -q -x "$PIN" && continue
             HIT=$(echo "$FILES" | grep -x -F "$PINNED")
             [ -n "$HIT" ] && LATE="$LATE $(git log -1 --format=%h "$c"):$(echo $HIT | tr ' ' ',')"
