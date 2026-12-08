@@ -9,8 +9,9 @@ the port of release 2026.2; 012-18 is the feasibility study for 2026.3.
 
 Since 2026-12-07 the C clone continues in a repository of its own,
 bergdb-c (Frans, 2026-12-07), made from `c/` with its history and
-brought to release 2026.6 there. It is local so far: its name on
-GitHub, whether it is public, and its licence are not decided. This
+brought to release 2026.6 there. Since 2026-12-08 it is on GitHub as
+`bergdb/bergdb-c`, private to start with and public later, with
+bergdb's licence, the Apache License 2.0 (Frans, 2026-12-08). This
 item stays the port of release 2026.4, and its `c/` directory is no
 longer developed.
 
@@ -150,3 +151,8 @@ on the 2026.4 runs.
 name on GitHub, public or private, and the licence are not decided. It
 is brought to release 2026.6 there. 022 stays the port of release
 2026.4; `c/` is no longer developed.
+
+2026-12-08. bergdb-c is on GitHub as `bergdb/bergdb-c`, private to start
+with and public later; its licence is bergdb's, the Apache License 2.0;
+its history is not rewritten (Frans, 2026-12-08). It is at release
+2026.6 (bergdb-c-004).

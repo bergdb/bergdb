@@ -83,3 +83,12 @@ Waiting for Frans (class 3): 006-39's section 5.
 * 13:25 Two agents started on part 1 (the readme, scripts and
   comments; the items), each in its own clone. 13:28 Frans's decisions
   (section 3); 13:32 the agent for Linux started.
+* 13:33 The items' pass reported (bergdb-c, branch `public-prep-b`,
+  four files, +98 -76, read by the lead): the local paths of 001 and
+  004 are `$REPO` and `$W`, defined in 001's section 4; a dated note
+  at the head of 001, 002 and 003 says what each is; 001's status and
+  its open decisions O1 to O3 and O9 carry the facts of 2026-12-08;
+  003's sentence that `maintain()` is part of the port corrected (it
+  is left out). No quote from a conversation was found. bergdb's 022
+  and the items' index said bergdb-c was local with no licence
+  decided: brought up to date.
