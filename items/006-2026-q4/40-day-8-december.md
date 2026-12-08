@@ -265,4 +265,19 @@ Waiting for Frans (class 3): 006-39's section 5.
     read-only files there, as the runs were root's.
 * 20:50 `night.sh` started on a clone of `035-stage1` (`cf235423`);
   `week.sh` starts there at 22:05. No agent runs.
+* 21:05 A FINDING OF THE NIGHT RUN ON STAGE 1, FIXED ON THE BRANCH.
+  `night.sh`'s step `core-build` failed on `cf235423`:
+  `FileStream.testLayoutVectors`, a test of stage 1's step 3, reads
+  `doc-files/open-vectors.txt` beside its class, and
+  `stress/core-build.sh` put only classes in the jar of the Core built
+  alone, where `build.sh` puts the packages' other files in its jars
+  too. A fault of the harness, not of the storage: `before-commit.sh`
+  passes on the same code. An agent fixed `core-build.sh` in a clone
+  (it copies those files by `build.sh`'s rule; +14 -1) with a line in
+  035-12's log; its gates `CORE BUILD OK` (1,119 unit tests, 77
+  f-tests) and `BEFORE COMMIT OK`; read by the lead. The local branch
+  `035-stage1` is at `78640ee8` now, `cf235423` and that one commit.
+  The timing and the checks on Linux were made on `cf235423`; the
+  commit changes no Java code. The night run goes on with its other
+  steps on `cf235423`; `week.sh` starts on `78640ee8`.
 
