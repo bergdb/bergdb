@@ -434,6 +434,21 @@ rules that stand, Frans's to overturn:
   the app traces, `ANDROID OK` (1,786 tests), `LARGE RECLAIM OK` (10
   million keys, 100 million transactions, 193 cuts) and the large
   conformance set.
+* 11:43 Frans stopped the lead's check-ins and looked at the work; the
+  session went on with him. No agent and no run was active from 04:52
+  to 12:52.
+* 12:28 to 13:20, the C clone, with Frans. Its documents are the items
+  of a series of its own, `items/` 001 to 004 with the prefix `bergdb-c`
+  (bergdb-c `9b311c0`). Every citation of a bergdb item there carries
+  the prefix `bergdb-` (bergdb-c `f17bc76`: about 2,510 citations in 185
+  files, comments and prose only, the strings that equal Java's texts
+  left; `C BEFORE COMMIT OK (314 s)`). The repository is on GitHub as
+  `bergdb/bergdb-c`, private, its `main` pushed at `f17bc76`.
+* 13:25 [items/readme.md](../readme.md), section "Names": the series
+  here has the prefix `bergdb`, written from other repositories
+  (`bergdb-024-01`); an item defines its series of subitems.
+* 13:20 A new lead started for 8 December; this lead closed (section
+  7).
 
 The reviews of stage 1, in all, each finding fixed on the branch or in
 section 5:
@@ -506,8 +521,12 @@ The C clone, bergdb-c (a local repository; nothing on GitHub):
 
 15. It is at release 2026.6 on its `main`, the packages A to E, with
     `C BEFORE COMMIT OK`, the long runs of section 4 and its report
-    (bergdb-c plan 04). Its name on GitHub, public or private, the
-    licence, and version tags.
+    (`bergdb-c-004`). Frans decided on 2026-12-08: it is `bergdb/bergdb-c`
+    on GitHub, private to start with, public later. Open: the licence,
+    version tags, and what is done before it is public (a licence file,
+    the local paths in its scripts' defaults and its items, a short top
+    of its readme for a visitor, the wording of its items, a run on
+    Linux, a statement of what is not ported).
 16. From its plan (section 11):
     * whether C gets `maintain()` at 2026.6; the plan leaves it out,
       and two of Java's reclaim tests wait for it;
@@ -561,4 +580,27 @@ settles or needs.
    landing's privacy check, the gates on the combined tree, and the
    landing on `main`.
 5. The C clone's decisions (points 15 to 17), in his time.
+
+
+## 7. Outcome
+
+The lead closed on 2026-12-08 at 13:30, when the next lead started.
+
+* **The plan's four parts** (section 2) are done as far as they go
+  without Frans's word. Stage 1 of 035-10 is whole on the local branch
+  `035-stage1` (`cf235423`, not pushed, nothing of it on `main`), with
+  every check of section 4 on its final code. `week.sh` and `night.sh`
+  passed on `main` (`e0e0a67b`). The C clone is at release 2026.6 in
+  its own repository. 036-01 is closed, and 028-98's items 5 and 8 are
+  on `main`.
+* **Not done**, each waiting for Frans: the landing of stage 1 and its
+  documents' step, its checks on Linux, timing (section 5, points 1 and
+  11 to 13).
+* **Decided by Frans on 2026-12-08**: the rules for item IDs across
+  repositories ([items/readme.md](../readme.md), "Names"), and the C
+  clone's place on GitHub (section 5, point 15).
+* **Handed to the next lead**: the branch `035-stage1` with its gate
+  lines (section 4), section 5's list, and the preparation of bergdb-c
+  for going public (point 15), which Frans asked for on 2026-12-08 and
+  which is not started.
 
