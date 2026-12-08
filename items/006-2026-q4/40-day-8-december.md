@@ -94,6 +94,19 @@ Frans's (2026-12-08, 13:59 and 14:17):
   5, point 12), once bergdb-c's run has left that machine. Nothing of
   stage 1 lands before his word.
 
+The lead's (class 1), in the evening:
+
+* 20:50 `night.sh` and `week.sh` run in the night on a clone of
+  `035-stage1` (`cf235423`), at a low priority, `week.sh` from 22:05:
+  on the branch the level scripts, the kills, the apps and the models
+  have run, these two scripts as wholes have not, and their reports
+  belong to what Frans reads before his word on landing. No code
+  landed on `main` today, so no `night.sh` of `main` is due.
+* 19:25 No start on a large database is timed now: the timed scenarios
+  read 50 MB before the stream's end in both builds, within the range
+  of start sections that is measured and cited; a start section
+  shorter than W is outside it.
+
 Waiting for Frans (class 3): 006-39's section 5.
 
 
@@ -250,4 +263,6 @@ Waiting for Frans (class 3): 006-39's section 5.
     which the server lacked (installed; 036-03 registered). One
     difference that is the test's: `FileHandling` accepts two cases of
     read-only files there, as the runs were root's.
+* 20:50 `night.sh` started on a clone of `035-stage1` (`cf235423`);
+  `week.sh` starts there at 22:05. No agent runs.
 
