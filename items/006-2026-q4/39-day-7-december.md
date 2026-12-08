@@ -410,6 +410,30 @@ rules that stand, Frans's to overturn:
   and C2, before the reviews' corrections and the bound's: the full
   level has not run on the branch's head (`eb12e7f9`).
 * 20:22 The usage: 43 % of the week, the Fable week 53 %.
+* 20:34 The C port's packages are all landed on `port-2026.6`: `C
+  BEFORE COMMIT OK` again after the last code fix; `LONG RUN OK`
+  (200,000 transactions), `CORRUPT OK` (144 variants), `random.sh` to
+  seed 1680. The lead moved bergdb-c's `main` to the branch and added
+  the study of the Pub layer in C as its plan 03.
+* 21:12 The C port's report is bergdb-c's plan 04: 139 files, 23,643
+  lines added and 8,144 removed (in `src` 6,601 and 2,877); five
+  faults found in C and two in the harness, all fixed, none in Java;
+  `random.sh` to seed 1920 equal to Java's, 1921 to 2000 not run.
+  bergdb-c's `main` holds it. No agent ran after 21:12.
+* 22:05 After the week's reset the lead started `week.sh` and
+  `night.sh` on `main` (`e0e0a67b`), both at a low priority, beside
+  the full level of the tail's model on the stage's head.
+* 02:25 (8 December) `NIGHT OK (260 minutes)`, 21 steps.
+* 03:18 The full level of the tail's model on the stage's head
+  (`eb12e7f9`): "TAIL MODEL OK: 5204387 cases", none failed, 4,985,317
+  in memory and 219,070 on files. The branch's record has it
+  (`cf235423`, text only). Every check of stage 1 has now run on its
+  final code, at every level.
+* 04:52 `WEEK OK (406 minutes)`, 14 steps: the apps (soak and kills),
+  `kill-restart.sh` twice with 1,000 kills, fuzz, the harness soaks,
+  the app traces, `ANDROID OK` (1,786 tests), `LARGE RECLAIM OK` (10
+  million keys, 100 million transactions, 193 cuts) and the large
+  conformance set.
 
 The reviews of stage 1, in all, each finding fixed on the branch or in
 section 5:
@@ -471,19 +495,19 @@ Stage 1 (the local branch `035-stage1`):
     The lead's recommendation: `before-commit.sh`, the tail's model,
     the storage's tests, `kill-restart.sh` and the apps that kill,
     before stage 1 lands.
-13. Timing, 035-10's step 8: not run; it needs a quiet machine. The
-    full level of the tail's model on the branch's head, about six and
-    a half hours, is left too.
+13. Timing, 035-10's step 8: not run; it needs a quiet machine. (The
+    full level of the tail's model on the branch's head, left on
+    2026-12-07, ran in the night: section 4, 03:18.)
 14. One review prompt, for a second review of the design's correction,
     was stopped by Codex's content filter. It was not reworded (013-04,
     section 9); an Opus reviewer made that review.
 
 The C clone, bergdb-c (a local repository; nothing on GitHub):
 
-15. It is at release 2026.6 on its branch `port-2026.6`, the packages A
-    to E, with `C BEFORE COMMIT OK` and the long runs of section 4.
-    Its name on GitHub, public or private, the licence, and version
-    tags.
+15. It is at release 2026.6 on its `main`, the packages A to E, with
+    `C BEFORE COMMIT OK`, the long runs of section 4 and its report
+    (bergdb-c plan 04). Its name on GitHub, public or private, the
+    licence, and version tags.
 16. From its plan (section 11):
     * whether C gets `maintain()` at 2026.6; the plan leaves it out,
       and two of Java's reclaim tests wait for it;
@@ -499,3 +523,42 @@ From 006-38:
 18. The restated statement of 2026-11-27 and the draft of 030-26 (the
     local branch `028-97-030-26-current`); the Javadoc's three
     wordings.
+
+
+## 6. Summary, 8 December 07:00
+
+**Done.**
+
+* Stage 1 of 035-10 is built, reviewed eight times and tested at every
+  level, on the local branch `035-stage1` (`cf235423`; 109 commits
+  over `main`; not pushed; nothing of it on `main`). Its last gate, the
+  four level scripts, `kill-restart.sh` with 1,000 kills, the apps,
+  the contract's gate and the full level of the tail's model
+  (5,204,387 cases) all pass on the final code (section 4; 035-12).
+* The C clone is at release 2026.6 in its own local repository,
+  bergdb-c, with its gate, its long runs and its report (section 4).
+* On `main`: 028-98's items 5 and 8, 036-01 closed, 036-02 opened.
+  `NIGHT OK` and `WEEK OK` on `e0e0a67b`.
+
+**Went ahead by default.** Nothing: no decision of class 2 was open.
+The lead's own decisions of the day are in section 3; the one that
+changes a stated rule is the bound of the tail (section 5, point 3).
+
+**Waits for Frans.** Section 5, its 18 points. The first is his word
+on landing stage 1; points 4 to 10 are the questions that its landing
+settles or needs.
+
+**The lead's proposal for next**, in this order:
+
+1. Frans reads section 5 and answers points 1 to 10, or names the
+   ones to talk through.
+2. Stage 1's checks on Linux (point 12), when he gives a machine.
+3. Timing (point 13): `timing.sh` on `main` and the comparison of
+   stage 1 against `main` at 1M and 10M keys, at a time when the
+   machine is quiet; the lead starts it when he says the machine is
+   free.
+4. After his word on point 1: the documents' step (point 11), the
+   landing's privacy check, the gates on the combined tree, and the
+   landing on `main`.
+5. The C clone's decisions (points 15 to 17), in his time.
+
