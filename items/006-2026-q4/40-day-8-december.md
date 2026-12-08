@@ -135,3 +135,41 @@ Waiting for Frans (class 3): 006-39's section 5.
   machine is done): stage 1 against `main` directly, then `timing.sh`
   of `main` against release 2026.6, then a start's time if an existing
   scenario measures it.
+* 14:36 The timing's driver is ready: tried with small settings, each
+  of its three runs passed (no measurement). The reference `main` is a
+  local tag on `main`'s head in the clone of `035-stage1`, which
+  `timing.sh` takes as its `REFTAG`; no script is changed. A start's
+  time is in two existing restart scenarios (`r-100-fin` at 1M keys,
+  the `r-1k` pair); their start section, about 50 MB, is larger than W,
+  so they show little of stage 1's longer walk.
+* 16:15 The run on Linux reported (bergdb-c, branch `public-prep-linux`,
+  five commits, read by the lead). On s1 (Ubuntu 26.04, x86-64, clang
+  21, OpenJDK 27) `C BEFORE COMMIT OK (403 s)`, the cross tests against
+  Java's release 2026.6 built there: C's files are Java's byte for byte
+  on Linux too. The stress scripts in their short forms pass there
+  (random 1 to 40, corrupt, the whole corrupt set, allocfail, a long
+  run of 20,000 transactions, the power model, gcc). One change in the
+  library, a feature macro for glibc in `plat.c`; the rest in the
+  build, the gate's Linux forms of its macOS steps and the tests. Four
+  faults that macOS did not show, none in the library (a `qsort` of a
+  NULL array, an argument read before the call beside it set it, a
+  clock in a returned frame, a copy from NULL), and one script that
+  expected macOS's wording of `cmp`: fixed. Forces are `fsync` on
+  Linux in C and in Java, shown by a trace. The lead's decisions on
+  what it left open: the gate's compiler on Linux is clang, and gcc's
+  LTO build, which gives about ten false warnings in the library, is
+  not a gate; LeakSanitizer stands in for macOS's `leaks`; the run's
+  directory on s1 is deleted.
+* 16:25 LANDED ON bergdb-c's `main`: `534118f` (`3550537`, the five
+  commits of the run on Linux and item 005), `C BEFORE COMMIT OK
+  (313 s)` on the combined tree on macOS, no private data in the tree
+  or the messages; pushed to the private repository. bergdb-c-005 is
+  the list of what is done before the repository is public: the four
+  fixes with Frans's decision, RB-013's nearest case, the text to read
+  once more, what is Frans's (the moment, the tags), and the last
+  check. The work on bergdb-c is paused from here (section 3).
+* 16:20 An agent runs stage 1's checks on Linux on s1 (the branch as a
+  bundle; `before-commit.sh`, the tail's model, the storage's tests,
+  `kill-restart.sh`, the apps that kill), with this machine left quiet
+  for the timing.
+
