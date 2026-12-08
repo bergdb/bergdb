@@ -172,4 +172,46 @@ Waiting for Frans (class 3): 006-39's section 5.
   bundle; `before-commit.sh`, the tail's model, the storage's tests,
   `kill-restart.sh`, the apps that kill), with this machine left quiet
   for the timing.
+* 19:22 TIMING OF STAGE 1 DONE (035-10's step 8), on this machine,
+  quiet for each run (95 % idle or more), the timing agent's driver
+  around `timing.sh`. No alert in any run.
+  * **Stage 1 (`cf235423`) against `main` (`197f133a`)**, 16:22 to
+    17:33, `TIMING OK`. CORE: median 0.250 against 0.250, ratio 1.000.
+    The pause probe: longest get or commit 13.5 ms against 30.1 ms
+    (guide 50 ms). `performance.sh ab`, the release suite, 3 runs at 1M
+    keys and 2 at 10M: commits per second 134,637 against 136,304
+    (`w-uni-100-fin`, -1.2 %), 191,614 against 192,999
+    (`w-uni-100-inf`, -0.7 %), 77,682 against 78,094 (`w10m-fin`,
+    -0.5 %), 141,046 against 141,874 (`w10m-inf`, -0.6 %); the reads
+    and scans of `read-100` between -1.0 % and +0.8 %; the start of
+    `r-100-fin` (1M keys, a stream of 3.6 GB, read from 50 MB before
+    its end) 1.560 s against 1.559 s; the restarts inside the write
+    scenarios between -4.8 % and +5.7 %, with a spread between runs of
+    up to 9.5 %.
+  * **The start alone, stage 1 against `main`**, the principal suite's
+    two restart scenarios (100,000 keys of 1 kB, 3 runs each), 19:18
+    to 19:22: 0.560 s against 0.581 s (`r-1k-fin`), 0.574 s against
+    0.569 s (`r-1k-inf`). A first try at 18:21 was refused, as a job of
+    macOS held the machine at 84 % idle for 15 minutes.
+  * **`main` (`197f133a`) against release 2026.6**, 17:33 to 18:20,
+    `TIMING OK`: CORE ratio 1.000; pauses 12.9 ms against 12.1 ms;
+    commits per second +3.5 % to +9.6 % in the six scenarios,
+    `get_latest` +5.2 %, the forward scan +4.0 %; the start 1.565 s
+    against 1.562 s.
+  * What the figures say: stage 1 costs about 1 % of the write
+    throughput (the record's check) and nothing that these runs can
+    tell apart from noise in reads, pauses and starts. What they do
+    not cover: a start section shorter than W, where stage 1's start
+    walks further than `main`'s (the scenarios read 50 MB, more than
+    W, in both builds); a cold start at 10M keys and more; Linux (no
+    timing was run on s1). The reports and the comparisons are in the
+    run's directory on this machine, kept until stage 1's record
+    (035-12) has them.
+* 19:25 Stage 1 on s1 so far (the agent's notes; its report is to
+  come): `BEFORE COMMIT OK` (376 s; the package `unzip` installed for
+  the build), `TAIL MODEL OK` (50,028 cases), the storage's tests
+  (`POWERLOSS`, the crash points, ten tests of `night.sh`'s),
+  `KILL RESTART OK` (1,000 kills, seed 20261207; ten starts cut a
+  tail, 3,488 bytes in all), the f-apps; the apps that kill are
+  running. ext4 lists the stream files in no order, and the runs pass.
 
