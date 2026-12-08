@@ -81,6 +81,19 @@ Frans's (2026-12-08, 13:52 and 13:56):
 * The work on bergdb-c pauses when the run on Linux is finished: the
   Java work comes first.
 
+Frans's (2026-12-08, 13:59 and 14:17):
+
+* The rest of the day's work on bergdb-c is done without him: the
+  Linux work is landed by the lead, and a question that is his goes on
+  bergdb-c's list of what is done before it is public.
+* Stage 1's two open checks are run before he reads 006-39's section
+  5, which he does on 2026-12-09 or later in the week: its timing
+  against `main` (035-10's step 8: CORE, the pause probe and
+  `performance.sh ab` at 1M and 10M keys, on this machine when it is
+  quiet, in the night), and its checks on Linux on s1 (006-39, section
+  5, point 12), once bergdb-c's run has left that machine. Nothing of
+  stage 1 lands before his word.
+
 Waiting for Frans (class 3): 006-39's section 5.
 
 
@@ -117,3 +130,8 @@ Waiting for Frans (class 3): 006-39's section 5.
   combined tree, no private data in the tree or the messages; pushed
   to the private repository. The agent for Linux brings its branch
   onto it.
+* 14:18 An agent prepares the timing of stage 1 (a driver, tried with
+  small settings; the lead starts the run when bergdb-c's work on this
+  machine is done): stage 1 against `main` directly, then `timing.sh`
+  of `main` against release 2026.6, then a start's time if an existing
+  scenario measures it.
