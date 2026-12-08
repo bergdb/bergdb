@@ -49,17 +49,30 @@ The lead's (class 1):
   scripts and the code's comments (Opus high, with the C gate); the
   items (Opus xhigh, text only). Nothing is pushed by an agent.
 
-Waiting for Frans (class 3), besides 006-39's section 5:
+Frans's (2026-12-08, 13:28):
 
-1. bergdb-c's licence file.
-2. Whether bergdb-c's history is rewritten to remove the local paths
-   in it. They show a directory layout only; 42 of the commits are in
-   bergdb's public history already.
-3. Whether bergdb-c's items 001 to 003, written as briefs for agents,
-   are reworded, kept as they are, or left out.
-4. bergdb-c's version tags, and the moment it becomes public.
-5. A Linux machine for bergdb-c's build and test run, and for stage
-   1's checks (006-39, section 5, point 12).
+* bergdb-c has the same licence as bergdb, the Apache License 2.0:
+  `LICENSE` copied, a `NOTICE`, and the readme's paragraph on
+  copyright, licence and the name.
+* bergdb-c's history is not rewritten. Its local paths show a
+  directory layout only; the current files lose them.
+* bergdb-c's items 001 to 003, written as briefs for agents, are
+  kept. The reading pass fixes what is private or untrue in them and
+  says at each one's head what the document is.
+* bergdb-c's version tags and the moment it becomes public are
+  decided later.
+* The server s1 is used for the runs on Linux.
+* bergdb-c comes first for now; stage 1 of 035-10 and 006-39's
+  section 5 wait.
+
+The lead's (class 1), after them:
+
+* 13:32 A third agent builds and tests bergdb-c on Linux (s1), on its
+  own branch from `f17bc76`: the gate with the cross tests against
+  Java's release 2026.6 built there, the stress scripts in their
+  short forms, and the gate again on macOS with the final code.
+
+Waiting for Frans (class 3): 006-39's section 5.
 
 
 ## 4. Progress
@@ -67,3 +80,6 @@ Waiting for Frans (class 3), besides 006-39's section 5:
 * 13:20 lead-1208 started; lead-1207's hand-over read and checked
   against the repositories (`035-stage1` at `cf235423`, bergdb-c's
   `main` at `f17bc76`, equal to its origin).
+* 13:25 Two agents started on part 1 (the readme, scripts and
+  comments; the items), each in its own clone. 13:28 Frans's decisions
+  (section 3); 13:32 the agent for Linux started.
