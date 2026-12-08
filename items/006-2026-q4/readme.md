@@ -53,6 +53,7 @@ The list
 | [006-37](37-day-27-november.md) | 2026-11-27 | Day work of 27 November (a Friday) and the weekend, with the lead lead-1127: the questions for Frans on one page, the plan, the progress and the outcome |
 | [006-38](38-day-30-november.md) | 2026-11-30 | Day work of 30 November (a Monday) and its night, with the lead lead-1130: the plan, the progress and the outcome |
 | [006-39](39-day-7-december.md) | 2026-12-07 | Day work of 7 December (a Monday), with the lead lead-1207: 035-10's stage 1 on a branch, the C clone to 2026.6; the plan and the progress |
+| [006-40](40-day-8-december.md) | 2026-12-08 | Day work of 8 December (a Tuesday), with the lead lead-1208: the C clone prepared for going public; the plan and the progress |
 
 
 Files
