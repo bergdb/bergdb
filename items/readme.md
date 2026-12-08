@@ -19,15 +19,27 @@ Names
 
 * An item has a three-digit number and a short name: `024-short-name`. In
   this repo, and wherever the context makes it clear, `024` is enough.
-  Elsewhere: `bergdb:024`, or `BERGDB-024` if really needed.
-* Subitems are numbered within their item with two digits: `024-01`.
+* Subitems are numbered within their item, as a rule with two digits:
+  `024-01`. An item defines its own series of subitems: one that needs
+  more may use three or four digits (`028-100`), or another form, and
+  its readme says so.
+* The items here are one series, defined in this repository, with the
+  prefix `bergdb` (Frans, 2026-12-08). The prefix is dropped here and
+  written everywhere else: from another repository an item is
+  `bergdb-024`, a subitem `bergdb-024-01`. The prefix is chosen once and
+  stays.
+* An item of another series is cited with that series' prefix. The C
+  clone has its own repository, bergdb-c, and its own series, defined in
+  its `items/readme.md`: `bergdb-c-001` is its item 001. It cites the
+  items here as `bergdb-012-01`.
 * One number series. Take the number after the highest one issued, in the
   index and in the directory names. Never reuse a number and do not fill
   gaps; a deleted item or subitem keeps its number.
 * Short names are lowercase kebab-case.
 * Cite a document by its ID and section: `001-08, section 5.5`; in code
-  comments, `bergdb 001-08, section 5.5`. A path changes when a file moves,
-  an ID does not.
+  comments, `bergdb 001-08, section 5.5`, the form of before 2026-12-08,
+  which stays in this repository's code. A path changes when a file
+  moves, an ID does not.
 
 
 Layout
