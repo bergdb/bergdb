@@ -444,11 +444,11 @@ rules that stand, Frans's to overturn:
   files, comments and prose only, the strings that equal Java's texts
   left; `C BEFORE COMMIT OK (314 s)`). The repository is on GitHub as
   `bergdb/bergdb-c`, private, its `main` pushed at `f17bc76`.
-* 13:25 [items/readme.md](../readme.md), section "Names": the series
-  here has the prefix `bergdb`, written from other repositories
-  (`bergdb-024-01`); an item defines its series of subitems.
 * 13:20 A new lead started for 8 December; this lead closed (section
   7).
+* 13:22 [items/readme.md](../readme.md), section "Names": the series
+  here has the prefix `bergdb`, written from other repositories
+  (`bergdb-024-01`); an item defines its series of subitems.
 
 The reviews of stage 1, in all, each finding fixed on the branch or in
 section 5:
@@ -584,7 +584,7 @@ settles or needs.
 
 ## 7. Outcome
 
-The lead closed on 2026-12-08 at 13:30, when the next lead started.
+The lead closed on 2026-12-08 at 13:23; the next lead started at 13:20.
 
 * **The plan's four parts** (section 2) are done as far as they go
   without Frans's word. Stage 1 of 035-10 is whole on the local branch
