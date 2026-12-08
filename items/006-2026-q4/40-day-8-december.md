@@ -72,12 +72,16 @@ The lead's (class 1), after them:
   Java's release 2026.6 built there, the stress scripts in their
   short forms, and the gate again on macOS with the final code.
 
-Waiting for Frans (class 3), besides 006-39's section 5:
+Frans's (2026-12-08, 13:52 and 13:56):
 
-1. Whether the fixes of RB-005, RB-008, RB-012 and RB-014 are ported
-   from bergdb's `main` to C before bergdb-c is public. The lead's
-   recommendation: yes, each with a test that shows the bug first;
-   C is then no longer release 2026.6 exactly as released.
+* The fixes of RB-005, RB-008, RB-012 and RB-014 are not ported to C
+  now. They are fixed before bergdb-c is public. The findings are
+  noted in bergdb-c (its readme, 004's section 5, and its list of what
+  is done before it is public).
+* The work on bergdb-c pauses when the run on Linux is finished: the
+  Java work comes first.
+
+Waiting for Frans (class 3): 006-39's section 5.
 
 
 ## 4. Progress
