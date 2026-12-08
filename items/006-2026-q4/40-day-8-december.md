@@ -280,4 +280,15 @@ Waiting for Frans (class 3): 006-39's section 5.
   The timing and the checks on Linux were made on `cf235423`; the
   commit changes no Java code. The night run goes on with its other
   steps on `cf235423`; `week.sh` starts on `78640ee8`.
+* 00:24 (2026-12-09) The night run on stage 1 (`cf235423`) ended:
+  `NIGHT FAILED: core-build` (214 minutes, beside the week run). 21 of
+  its 22 steps passed: `before-commit`, `transcheck`, the four level
+  scripts, the day's tail model (49,627 cases), the count gates, the
+  Lean tests, the tree tests, the night tests, the harness soak, the
+  fuzzing and the unlink fuzzing, `kill-restart` (1,000 kills), the
+  medium conformance and contract sets, `pecmp`, the apps' traces and
+  the day's conformance and contract sets (215 traces each). The one
+  failure is `core-build`'s of 21:05 above, fixed in `78640ee8`, whose
+  own gate printed `CORE BUILD OK`. The week run on `78640ee8` goes
+  on: `before-commit`, the quick apps and the apps' soak have passed.
 
