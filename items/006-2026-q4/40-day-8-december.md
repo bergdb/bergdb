@@ -72,7 +72,12 @@ The lead's (class 1), after them:
   Java's release 2026.6 built there, the stress scripts in their
   short forms, and the gate again on macOS with the final code.
 
-Waiting for Frans (class 3): 006-39's section 5.
+Waiting for Frans (class 3), besides 006-39's section 5:
+
+1. Whether the fixes of RB-005, RB-008, RB-012 and RB-014 are ported
+   from bergdb's `main` to C before bergdb-c is public. The lead's
+   recommendation: yes, each with a test that shows the bug first;
+   C is then no longer release 2026.6 exactly as released.
 
 
 ## 4. Progress
@@ -92,3 +97,19 @@ Waiting for Frans (class 3): 006-39's section 5.
   is left out). No quote from a conversation was found. bergdb's 022
   and the items' index said bergdb-c was local with no licence
   decided: brought up to date.
+* 13:37 The readme's branch reported (bergdb-c, `public-prep-a`; its
+  gate `C BEFORE COMMIT OK (312 s)`; read by the lead): `LICENSE` byte
+  for byte bergdb's, `NOTICE`, the readme's section on copyright and
+  licence; a top of about 50 lines for a visitor, the record kept
+  under "The record of the port"; no local path in a current file, the
+  seven stress scripts write under `build/stress/` by default; a new
+  section on what is not ported and on the released bugs of 2026.6,
+  checked against C's code that day: C has RB-005, RB-008, RB-012 and
+  RB-014 (it ports the release as released), not RB-009 nor the four
+  of `maintain()`; RB-013's nearest case in C is not checked.
+* 13:45 LANDED ON bergdb-c's `main`: `3550537` (`f17bc76` and five
+  commits: the two branches and the lead's paragraph in 004's section
+  5, which did not name RB-005), `C BEFORE COMMIT OK (317 s)` on the
+  combined tree, no private data in the tree or the messages; pushed
+  to the private repository. The agent for Linux brings its branch
+  onto it.
