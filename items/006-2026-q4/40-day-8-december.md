@@ -214,4 +214,40 @@ Waiting for Frans (class 3): 006-39's section 5.
   `KILL RESTART OK` (1,000 kills, seed 20261207; ten starts cut a
   tail, 3,488 bytes in all), the f-apps; the apps that kill are
   running. ext4 lists the stream files in no order, and the runs pass.
+* 20:45 STAGE 1'S CHECKS ON LINUX DONE (006-39, section 5, point 12):
+  every check passes on `035-stage1` at `cf235423`, unchanged. The
+  machine: s1, Ubuntu 26.04, kernel 7.0, x86-64, 2 vCPUs, 3.8 GB, ext4,
+  JDK 27; one heavy run at a time, 16:25 to 20:40.
+  * `before-commit.sh`: `BEFORE COMMIT OK (376 s)` (1,872 unit tests,
+    98 f-tests, 14 demos).
+  * The tail's model, `stress/tail-model.sh`: `TAIL MODEL OK`, 50,028
+    cases, and 50,448 with a second seed.
+  * The storage's tests: level 3's power-loss step at its full level,
+    `POWERLOSS OK: 8 seeds, 488 cold recoveries; negative controls
+    caught`; `FileStreamCrashTester`, `CRASH POINTS OK` three times
+    (291, 151 and 77 lives); ten of `night.sh`'s tests of the stream's
+    end, the tail, a corrupt stream, storage faults and the storage's
+    contract.
+  * `stress/kill-restart.sh 1000`: `KILL RESTART OK`, twice (seeds
+    20261207 and 20261208): 1,000 kills each; 10 and 11 starts cut a
+    tail (3,488 and 20,072 bytes), none of zeros only.
+  * `stress/apps.sh kill 1`: `APPS OK` (5,155 s); `stress/apps.sh
+    quick`: `APPS OK` (52 runs).
+  * The level scripts' Java steps on files, at their full levels
+    (`RestartStress`, `ReclaimReaders`, `LargerThanMemory`,
+    `InterruptStress`): pass; level 2's run with a heap of 2.9 GB for
+    4 GB, for the machine.
+  * What the runs show of the platform: forcing a directory works on
+    ext4 in every run; ext4 lists the stream files out of the order of
+    their names, and every run passes, so `FileStream` does not rely on
+    it; a kill leaves a torn tail and never zeros there (on macOS it
+    can leave zeros), which the start cuts as any tail up to W.
+  * Left out: every step that needs Lean; the steps that need a heap
+    of 8 GB or more (`RestartInvariance`, `LoadTest`); the steps on
+    memory streams; the tail's model at its full level (7 hours on
+    this machine); a real power loss.
+  * One fault of the setup, not of stage 1: the build needs `unzip`,
+    which the server lacked (installed; 036-03 registered). One
+    difference that is the test's: `FileHandling` accepts two cases of
+    read-only files there, as the runs were root's.
 

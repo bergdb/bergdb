@@ -102,6 +102,7 @@ Open
 | ID | Kind | What | Frans | Status |
 |---|---|---|---|---|
 | [036-02](02-flush-after-failed-read/readme.md) | Decide | A failed read still writes the buffer | decision | open |
+| [036-03](03-build-needs-unzip.md) | Fix | `build.sh` needs `unzip` and does not say so | none | open |
 
 
 Closed
@@ -127,3 +128,6 @@ own I/O errors); options for Frans, A recommended.
 
 2026-12-07. 036-01 closed: a test bug, the test's limit file had a
 fixed week; the watchdog was right.
+
+2026-12-08. 036-03 registered: `java/build.sh` needs `unzip` and does
+not say so; found on a Linux server without it.
