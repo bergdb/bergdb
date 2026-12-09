@@ -305,4 +305,76 @@ Waiting for Frans (class 3): 006-39's section 5.
   in the test's own I/O (`CrashIo.delete`, which keeps a deleted file
   by a hard link); Android refuses the link there. 03:58 an agent looks
   at it in a clone: whether the fault is the test's, and its fix.
+* 04:10 (2026-12-09) The failure on Android is the test's, fixed on
+  the branch. `FileStreamCrashTester`'s own I/O keeps a deleted file's
+  bytes, and makes an image's files, by hard links, which Android
+  refuses to the shell's user; `FileStream` and its I/O make no hard
+  link. The test's three links are now made by a helper that copies
+  the file where the link is refused (one file, +16 -4, and a line in
+  035-12's log). Its gates: `ANDROID OK (1868 tests, 4 skipped)`,
+  `BEFORE COMMIT OK`, and `FileStreamCrashTester 1 12` with the same
+  291 lives, 17,442 images and counts as before the change. Read by
+  the lead. The local branch `035-stage1` is at `3a787a0d`: `cf235423`
+  and the two commits of the night, neither of which changes the
+  library's code.
+
+
+## 5. Summary, 9 December 07:00
+
+**Done.**
+
+* **bergdb-c is prepared for going public, as far as it goes without
+  the fixes, and paused.** Its `main` is at `534118f` on GitHub
+  (private): the licence files, a top of the readme for a visitor, no
+  local path in a current file, the items read and corrected, a
+  statement of what is not ported and of the released bugs it has, the
+  build and the gate on Linux (C's files are Java's byte for byte
+  there too; no fault in the library), and bergdb-c-005, the list of
+  what is done before it is public.
+* **Stage 1's two open checks are made** (006-39, section 5, points 12
+  and 13), on `cf235423`:
+  * Timing against `main`: `TIMING OK`, no alert. CORE ratio 1.000;
+    the longest pause 13.5 ms against 30.1 ms; write throughput 0.5 to
+    1.2 % lower at 1M and 10M keys; reads within 1 %; the start
+    unchanged (section 4, 19:22).
+  * Linux (s1, ext4): `before-commit.sh`, the tail's model, the
+    power-loss and crash-point tests, 1,000 kills twice, the apps that
+    kill and the quick apps, and the level scripts' Java steps on
+    files all pass (section 4, 20:45).
+* **`night.sh` and `week.sh` ran on the branch**, which they had not.
+  Each found one fault outside the library, both fixed on the branch
+  with their gates: `core-build.sh` left the Core packages' resource
+  files out of its jar (`78640ee8`), and a test of stage 1 made hard
+  links, which Android refuses (`3a787a0d`). The other 21 steps of the
+  night run and the other 13 of the week run passed, the large reclaim
+  run and the large conformance set among them. The two failed steps
+  passed on the fixed code; the two scripts as wholes have not run
+  again on `3a787a0d`.
+* 036-03 registered: `build.sh` needs `unzip` and does not say so.
+
+**Went ahead by default.** Nothing: no decision of class 2 was left
+open. The lead's own decisions are in section 3.
+
+**Waits for Frans.**
+
+* 006-39's section 5, as it stands, with these changes: points 12 and
+  13 are done; the branch's head is `3a787a0d`, 111 commits over
+  `main`, not pushed; of point 15, the licence and the preparation are
+  done, and what is left is in bergdb-c-005 (the four fixes before the
+  repository is public, which Java C follows when they are ported, the
+  tags and the public moment).
+* The first is point 1, his word on landing stage 1; points 2 to 10
+  are the questions that the landing settles or needs.
+
+**The lead's proposal for next**, in this order:
+
+1. Frans reads 006-39's section 5 and answers points 1 to 10, or
+   names the ones to talk through.
+2. After his word on point 1: the documents' step (point 11, with the
+   timing's figures into 035-12), the branch brought onto `main`'s
+   head, the gates on the combined tree (`before-commit.sh`, then
+   `night.sh` and `week.sh`), the privacy check and the landing.
+3. 036-03 by an agent, at any time.
+4. bergdb-c stays paused until the Java work lets it in; its next step
+   is the four fixes (bergdb-c-005, section 2).
 
