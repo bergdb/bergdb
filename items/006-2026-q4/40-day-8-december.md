@@ -291,4 +291,18 @@ Waiting for Frans (class 3): 006-39's section 5.
   failure is `core-build`'s of 21:05 above, fixed in `78640ee8`, whose
   own gate printed `CORE BUILD OK`. The week run on `78640ee8` goes
   on: `before-commit`, the quick apps and the apps' soak have passed.
+* 03:45 (2026-12-09) The week run on stage 1 (`78640ee8`) ended:
+  `WEEK FAILED: android` (340 minutes). 13 of its 14 steps passed:
+  `before-commit`, the quick apps, the apps' soak (8,305,456 commits
+  checked) and the apps that kill (513 JVMs), `kill-restart` twice
+  (1,000 kills each, one with the commit check), the fuzzing and the
+  unlink fuzzing, the harness soak twice, the apps' traces, the large
+  reclaim run (`LARGE RECLAIM OK`, 10 million keys, 100,082,107
+  transactions, 194 cuts) and the large conformance set
+  (`CONFORMANCE OK`). The failure: on the Android emulator one unit
+  test of 1,872 fails, `FileStreamCrashTester.testCrashPoints`, a test
+  of stage 1, with an `AccessDeniedException` from `Files.createLink`
+  in the test's own I/O (`CrashIo.delete`, which keeps a deleted file
+  by a hard link); Android refuses the link there. 03:58 an agent looks
+  at it in a clone: whether the fault is the test's, and its fix.
 
