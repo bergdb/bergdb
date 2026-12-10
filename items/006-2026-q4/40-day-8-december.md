@@ -378,3 +378,20 @@ open. The lead's own decisions are in section 3.
 4. bergdb-c stays paused until the Java work lets it in; its next step
    is the four fixes (bergdb-c-005, section 2).
 
+
+## 6. Summary, 10 December 07:00
+
+**Done.** Nothing since the summary of 9 December: no agent and no
+run was started on 2026-12-09, and `main`, the local branch
+`035-stage1` (`3a787a0d`) and bergdb-c's `main` (`534118f`) are as
+that summary gives them.
+
+**Went ahead by default.** Nothing.
+
+**Waits for Frans.** As in section 5: 006-39's section 5, point 1
+first.
+
+**The lead's proposal for next.** As in section 5. 036-03 is held
+until stage 1 has landed, as it changes `java/readme.txt`, which the
+branch changes too.
+
