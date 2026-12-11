@@ -395,3 +395,19 @@ first.
 until stage 1 has landed, as it changes `java/readme.txt`, which the
 branch changes too.
 
+
+## 7. Summary, 11 December 07:00
+
+**Done.** Nothing since the summary of 9 December: no agent and no
+run was started on 2026-12-10. `main`, the local branch `035-stage1`
+(`3a787a0d`) and bergdb-c's `main` (`534118f`) are unchanged.
+
+**Went ahead by default.** Nothing.
+
+**Waits for Frans.** As in section 5: 006-39's section 5, point 1
+first.
+
+**The lead's proposal for next.** As in section 5. Nothing is planned
+for the weekend: without Frans's word on point 1 the lead starts no
+work, and the week's usage stays where it is (14 % on 2026-12-11).
+
