@@ -411,3 +411,24 @@ first.
 for the weekend: without Frans's word on point 1 the lead starts no
 work, and the week's usage stays where it is (14 % on 2026-12-11).
 
+
+## 8. Outcome
+
+The lead closed on 2026-12-11 at 07:30, at Frans's word.
+
+* **bergdb-c** is prepared for going public as far as it goes without
+  the fixes, and paused: its `main` at `534118f` on GitHub, private;
+  what is left before it is public is bergdb-c-005.
+* **Stage 1 of 035-10** is whole on the local branch `035-stage1`
+  (`3a787a0d`, 111 commits over `main`, not pushed, nothing of it on
+  `main`): timed against `main` (`TIMING OK`), checked on Linux, and
+  run through `night.sh` and `week.sh`, whose two findings outside the
+  library are fixed on the branch.
+* **Waits for Frans**: 006-39's section 5, with the changes of this
+  plan's section 5; point 1 first.
+* **Open todo**: 036-03 (`build.sh` needs `unzip`), best done with or
+  after the landing of stage 1.
+* **Kept run data** for the landing: the timing's reports, the logs of
+  the checks on Linux and the night and week runs' reports, on the
+  lead's machine; on s1, the clone of the checks (182 MB).
+
